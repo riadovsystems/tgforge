@@ -22,6 +22,14 @@ update job; fixes, conveniences and deprecations by hand.
   and the reaction deletions; `edit_message_text` now says which address it uses and what it returns. The examples
   now pass what makes the call do something (the generated ones removed no reaction without a `user_id`, edited no
   widget data, passed no new ephemeral caption or keyboard, and sent ephemeral edits to a private chat).
+- Hand-written usage examples of 18 member and invite-link methods: `unban_chat_member`, `restrict_chat_member`,
+  `promote_chat_member`, `set_chat_administrator_custom_title`, `set_chat_member_tag`, the sender-chat bans,
+  `set_chat_permissions`, the invite-link and subscription-link methods, the join-request answers,
+  `answer_chat_join_request_query` and `send_chat_join_request_web_app`; `ban_chat_member` now says what its
+  `until_date` does and which right the bot needs. The examples name the administrator rights their calls need and
+  restricts, promotes and tags in a supergroup (the generated ones used a private chat, where the docs name a group,
+  a supergroup or a channel); the subscription link is for 30 days, the one period the docs allow (the generated one
+  passed 1 second).
 - 5 more named errors, each with a hint saying what to do: texts whose field name the Bot API server takes from a
   default argument or passes on to a helper, `CantParseMessageIdsJsonObject`, `ParameterMediaIsRequired`,
   `ParameterChecklistIsRequired`, `ParameterPaidMediaIsRequired`, `ParameterExtendedMediaIsRequired`, a

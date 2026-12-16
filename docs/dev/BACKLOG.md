@@ -2158,9 +2158,17 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     naming where they come from (`Message.ephemeral_message_id`, `CallbackQuery.inline_message_id`): the mock's
     answers carry only required fields; the suggested-post answers use the `message` payload of a handler in the
     channel's direct messages chat.
-  - [ ] Hand examples, batch 4 — members and invite links: unban, restrict, promote, custom title, member tag, sender
+  - [x] Hand examples, batch 4 — members and invite links: unban, restrict, promote, custom title, member tag, sender
     chats, `setChatPermissions`, the invite-link and subscription-link methods, join requests and their web app (about
     18), as batch 1. Verified the same way.
+    Done: 18 methods; `ban_chat_member` kept its example with a comment on `until_date` and the right it needs. The
+    examples name the administrator rights their calls need (`can_restrict_members` for bans and restrictions,
+    `can_promote_members` and the granted rights for promotions, `can_manage_tags`, `can_invite_users` for links and
+    join requests). An invite link the bot created and a join request's ids are literals with a comment naming where
+    they come from (`ChatInviteLink.invite_link`, `ChatJoinRequest.chat.id` / `.from_user.id` / `.user_chat_id` /
+    `.query_id`): the mock has no answer for a ChatInviteLink but the example's own call's, and `chat_join_request` is
+    no payload in scope (DEC-129). `edit_chat_invite_link` passes the name with the new expiry: the Bot API server sends
+    every setting of the link with the edit.
   - [ ] Hand examples, batch 5 — chat settings and info: chat photo / title / description / sticker set, pins,
     `leaveChat`, `getChat`, administrators, member count, theme backdrops, personal chat messages, user profile photos
     and audios, emoji status, chat boosts (about 20), as batch 1. Verified the same way.

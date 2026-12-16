@@ -7002,6 +7002,8 @@ examples:
   ban_chat_member: |
     import time
 
+    # banned for a day (under 30 seconds or over 366 days from now: for ever), can't rejoin by a link
+    # until then; the bot needs the can_restrict_members right
     bot.ban_chat_member(-1001234567890, 987654321, until_date=int(time.time()) + 86400)
   reply_to: |
     from tgforge.utils import keyboards
@@ -7406,3 +7408,101 @@ examples:
     # the bot needs the can_delete_messages right (and can_restrict_members for the ban)
     bot.ban_chat_member(-1001234567890, 987654321)
     bot.delete_all_message_reactions(-1001234567890, 987654321)
+  unban_chat_member: |
+    # the user isn't returned to the chat but can join by a link again; only_if_banned=True: a user who
+    # isn't banned stays (without it, a member is removed); the bot needs the can_restrict_members right
+    bot.unban_chat_member(-1001234567890, 987654321, only_if_banned=True)
+  restrict_chat_member: |
+    import time
+
+    # muted for an hour (under 30 seconds or over 366 days from now: for ever); can_react_to_messages,
+    # left out, follows can_send_messages; the bot needs the can_restrict_members right
+    muted = ChatPermissions(can_send_messages=False)
+    bot.restrict_chat_member(-1001234567890, 987654321, muted, until_date=int(time.time()) + 3600)
+  promote_chat_member: |
+    # a moderator who deletes and pins messages (any right implies can_manage_chat); the bot needs the
+    # can_promote_members right and the rights it grants
+    bot.promote_chat_member(-1001234567890, 987654321, can_delete_messages=True, can_pin_messages=True)
+  set_chat_administrator_custom_title: |
+    # in a supergroup, for an administrator the bot promoted (the bot needs the can_promote_members
+    # right and the rights it grants); 0-16 characters, no emoji
+    bot.promote_chat_member(-1001234567890, 987654321, can_delete_messages=True)
+    bot.set_chat_administrator_custom_title(-1001234567890, 987654321, "Tea moderator")
+  set_chat_member_tag: |
+    # a regular member of a group or supergroup; 0-16 characters, no emoji; the bot needs the
+    # can_manage_tags right
+    bot.set_chat_member_tag(-1001234567890, 987654321, "Tea expert")
+  ban_chat_sender_chat: |
+    # Message.sender_chat.id of a message sent on behalf of a channel: until it is unbanned, its owner
+    # can't send messages on behalf of any of their channels; the bot needs the can_restrict_members right
+    bot.ban_chat_sender_chat(-1001234567890, -1009876543210)
+  unban_chat_sender_chat: |
+    # a channel banned by ban_chat_sender_chat: its owner can send messages on behalf of their channels
+    # again; the bot needs the can_restrict_members right
+    bot.unban_chat_sender_chat(-1001234567890, -1009876543210)
+  set_chat_permissions: |
+    # what every member may do by default: text and photos; can_react_to_messages, left out, follows
+    # can_send_messages; the bot needs the can_restrict_members right
+    text_and_photos = ChatPermissions(can_send_messages=True, can_send_photos=True)
+    bot.set_chat_permissions(-1001234567890, text_and_photos)
+  export_chat_invite_link: |
+    # a new primary link: the one the bot generated before is revoked; returns the link as a str;
+    # the bot needs the can_invite_users right
+    link = bot.export_chat_invite_link(-1001234567890)
+    bot.send_message(123456789, f"Join our tea club: {link}")
+  create_chat_invite_link: |
+    import time
+
+    # an additional link for a week, with at most 100 members at a time who joined by it; the bot
+    # needs the can_invite_users right
+    week = int(time.time()) + 7 * 86400
+    link = bot.create_chat_invite_link(-1001234567890, name="Tasting", expire_date=week, member_limit=100)
+    bot.send_message(123456789, f"Join the tasting: {link.invite_link}")
+  edit_chat_invite_link: |
+    import time
+
+    # ChatInviteLink.invite_link of a non-primary link the bot created (create_chat_invite_link)
+    link = "https://t.me/+AbCdEfGhIjKlMnOp"
+    # the tasting moves to Sunday: the link now expires in two days; the bot needs the
+    # can_invite_users right
+    sunday = int(time.time()) + 2 * 86400
+    bot.edit_chat_invite_link(-1001234567890, link, name="Sunday tasting", expire_date=sunday)
+  create_chat_subscription_invite_link: |
+    # a channel's paid link: 250 Telegram Stars every 30 days (2592000 s, the only period allowed now);
+    # the bot needs the can_invite_users right
+    link = bot.create_chat_subscription_invite_link(-1001234567890, 2592000, 250, name="Tea club")
+    bot.send_message(123456789, f"Subscribe: {link.invite_link}")
+  edit_chat_subscription_invite_link: |
+    # ChatInviteLink.invite_link of a link the bot created (create_chat_subscription_invite_link)
+    link = "https://t.me/+QrStUvWxYz012345"
+    # only the name of a subscription link changes (0-32 characters); the bot needs the
+    # can_invite_users right
+    bot.edit_chat_subscription_invite_link(-1001234567890, link, name="Tea club: 250 Stars / 30 days")
+  revoke_chat_invite_link: |
+    # ChatInviteLink.invite_link of a link the bot created; a revoked primary link is replaced by a new
+    # one; the bot needs the can_invite_users right
+    link = "https://t.me/+AbCdEfGhIjKlMnOp"
+    revoked = bot.revoke_chat_invite_link(-1001234567890, link)  # the revoked ChatInviteLink
+    bot.send_message(123456789, f"The link {revoked.invite_link} no longer works")
+  approve_chat_join_request: |
+    # in an on_chat_join_request handler: ChatJoinRequest.chat.id and .from_user.id; the bot needs the
+    # can_invite_users right
+    bot.approve_chat_join_request(-1001234567890, 987654321)
+  decline_chat_join_request: |
+    # in an on_chat_join_request handler: ChatJoinRequest.user_chat_id lets the bot message the user
+    # for 5 minutes, until the request is processed
+    bot.send_message(987654321, "Sorry, the tasting club is for our tea shop's customers only")
+    # ChatJoinRequest.chat.id and .from_user.id; the bot needs the can_invite_users right
+    bot.decline_chat_join_request(-1001234567890, 987654321)
+  answer_chat_join_request_query: |
+    # ChatJoinRequest.query_id, set for a bot assigned to process the chat's join requests: answer it
+    # within 10 seconds (or call send_chat_join_request_web_app)
+    query_id = "4382bfdwdsb323b2d9"
+    bio = "Best casino bonuses, DM me"  # ChatJoinRequest.bio, None if the user has none
+    # "approve", "decline", or "queue" to leave the decision to other administrators
+    bot.answer_chat_join_request_query(query_id, "decline" if "casino" in bio.lower() else "queue")
+  send_chat_join_request_web_app: |
+    # ChatJoinRequest.query_id, set for a bot assigned to process the chat's join requests: within 10
+    # seconds; the Mini App talks to the user, then answer_chat_join_request_query gives the outcome
+    query_id = "4382bfdwdsb323b2d9"
+    bot.send_chat_join_request_web_app(query_id, "https://shop.example.com/join-check")

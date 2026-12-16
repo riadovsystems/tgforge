@@ -1832,6 +1832,8 @@ Example:
 ```python
 import time
 
+# banned for a day (under 30 seconds or over 366 days from now: for ever), can't rejoin by a link
+# until then; the bot needs the can_restrict_members right
 bot.ban_chat_member(-1001234567890, 987654321, until_date=int(time.time()) + 86400)
 ```
 
@@ -1856,7 +1858,9 @@ Parameters:
 Example:
 
 ```python
-bot.unban_chat_member(123456789, 987654321)
+# the user isn't returned to the chat but can join by a link again; only_if_banned=True: a user who
+# isn't banned stays (without it, a member is removed); the bot needs the can_restrict_members right
+bot.unban_chat_member(-1001234567890, 987654321, only_if_banned=True)
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#unbanchatmember)
@@ -1889,7 +1893,12 @@ Parameters:
 Example:
 
 ```python
-bot.restrict_chat_member(123456789, 987654321, ChatPermissions())
+import time
+
+# muted for an hour (under 30 seconds or over 366 days from now: for ever); can_react_to_messages,
+# left out, follows can_send_messages; the bot needs the can_restrict_members right
+muted = ChatPermissions(can_send_messages=False)
+bot.restrict_chat_member(-1001234567890, 987654321, muted, until_date=int(time.time()) + 3600)
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#restrictchatmember)
@@ -1952,7 +1961,9 @@ Parameters:
 Example:
 
 ```python
-bot.promote_chat_member(123456789, 987654321)
+# a moderator who deletes and pins messages (any right implies can_manage_chat); the bot needs the
+# can_promote_members right and the rights it grants
+bot.promote_chat_member(-1001234567890, 987654321, can_delete_messages=True, can_pin_messages=True)
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#promotechatmember)
@@ -1976,7 +1987,10 @@ Parameters:
 Example:
 
 ```python
-bot.set_chat_administrator_custom_title(123456789, 987654321, "example")
+# in a supergroup, for an administrator the bot promoted (the bot needs the can_promote_members
+# right and the rights it grants); 0-16 characters, no emoji
+bot.promote_chat_member(-1001234567890, 987654321, can_delete_messages=True)
+bot.set_chat_administrator_custom_title(-1001234567890, 987654321, "Tea moderator")
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#setchatadministratorcustomtitle)
@@ -2000,7 +2014,9 @@ Parameters:
 Example:
 
 ```python
-bot.set_chat_member_tag(123456789, 987654321)
+# a regular member of a group or supergroup; 0-16 characters, no emoji; the bot needs the
+# can_manage_tags right
+bot.set_chat_member_tag(-1001234567890, 987654321, "Tea expert")
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#setchatmembertag)
@@ -2023,7 +2039,9 @@ Parameters:
 Example:
 
 ```python
-bot.ban_chat_sender_chat(123456789, 1)
+# Message.sender_chat.id of a message sent on behalf of a channel: until it is unbanned, its owner
+# can't send messages on behalf of any of their channels; the bot needs the can_restrict_members right
+bot.ban_chat_sender_chat(-1001234567890, -1009876543210)
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#banchatsenderchat)
@@ -2046,7 +2064,9 @@ Parameters:
 Example:
 
 ```python
-bot.unban_chat_sender_chat(123456789, 1)
+# a channel banned by ban_chat_sender_chat: its owner can send messages on behalf of their channels
+# again; the bot needs the can_restrict_members right
+bot.unban_chat_sender_chat(-1001234567890, -1009876543210)
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#unbanchatsenderchat)
@@ -2075,7 +2095,10 @@ Parameters:
 Example:
 
 ```python
-bot.set_chat_permissions(123456789, ChatPermissions())
+# what every member may do by default: text and photos; can_react_to_messages, left out, follows
+# can_send_messages; the bot needs the can_restrict_members right
+text_and_photos = ChatPermissions(can_send_messages=True, can_send_photos=True)
+bot.set_chat_permissions(-1001234567890, text_and_photos)
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#setchatpermissions)
@@ -2099,7 +2122,10 @@ Parameters:
 Example:
 
 ```python
-bot.export_chat_invite_link(123456789)
+# a new primary link: the one the bot generated before is revoked; returns the link as a str;
+# the bot needs the can_invite_users right
+link = bot.export_chat_invite_link(-1001234567890)
+bot.send_message(123456789, f"Join our tea club: {link}")
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#exportchatinvitelink)
@@ -2132,7 +2158,13 @@ Parameters:
 Example:
 
 ```python
-bot.create_chat_invite_link(123456789)
+import time
+
+# an additional link for a week, with at most 100 members at a time who joined by it; the bot
+# needs the can_invite_users right
+week = int(time.time()) + 7 * 86400
+link = bot.create_chat_invite_link(-1001234567890, name="Tasting", expire_date=week, member_limit=100)
+bot.send_message(123456789, f"Join the tasting: {link.invite_link}")
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#createchatinvitelink)
@@ -2167,7 +2199,14 @@ Parameters:
 Example:
 
 ```python
-bot.edit_chat_invite_link(123456789, "example")
+import time
+
+# ChatInviteLink.invite_link of a non-primary link the bot created (create_chat_invite_link)
+link = "https://t.me/+AbCdEfGhIjKlMnOp"
+# the tasting moves to Sunday: the link now expires in two days; the bot needs the
+# can_invite_users right
+sunday = int(time.time()) + 2 * 86400
+bot.edit_chat_invite_link(-1001234567890, link, name="Sunday tasting", expire_date=sunday)
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#editchatinvitelink)
@@ -2198,7 +2237,10 @@ Parameters:
 Example:
 
 ```python
-bot.create_chat_subscription_invite_link(123456789, 1, 1)
+# a channel's paid link: 250 Telegram Stars every 30 days (2592000 s, the only period allowed now);
+# the bot needs the can_invite_users right
+link = bot.create_chat_subscription_invite_link(-1001234567890, 2592000, 250, name="Tea club")
+bot.send_message(123456789, f"Subscribe: {link.invite_link}")
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#createchatsubscriptioninvitelink)
@@ -2227,7 +2269,11 @@ Parameters:
 Example:
 
 ```python
-bot.edit_chat_subscription_invite_link(123456789, "example")
+# ChatInviteLink.invite_link of a link the bot created (create_chat_subscription_invite_link)
+link = "https://t.me/+QrStUvWxYz012345"
+# only the name of a subscription link changes (0-32 characters); the bot needs the
+# can_invite_users right
+bot.edit_chat_subscription_invite_link(-1001234567890, link, name="Tea club: 250 Stars / 30 days")
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#editchatsubscriptioninvitelink)
@@ -2250,7 +2296,11 @@ Parameters:
 Example:
 
 ```python
-bot.revoke_chat_invite_link(123456789, "example")
+# ChatInviteLink.invite_link of a link the bot created; a revoked primary link is replaced by a new
+# one; the bot needs the can_invite_users right
+link = "https://t.me/+AbCdEfGhIjKlMnOp"
+revoked = bot.revoke_chat_invite_link(-1001234567890, link)  # the revoked ChatInviteLink
+bot.send_message(123456789, f"The link {revoked.invite_link} no longer works")
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#revokechatinvitelink)
@@ -2273,7 +2323,9 @@ Parameters:
 Example:
 
 ```python
-bot.approve_chat_join_request(123456789, 987654321)
+# in an on_chat_join_request handler: ChatJoinRequest.chat.id and .from_user.id; the bot needs the
+# can_invite_users right
+bot.approve_chat_join_request(-1001234567890, 987654321)
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#approvechatjoinrequest)
@@ -2296,7 +2348,11 @@ Parameters:
 Example:
 
 ```python
-bot.decline_chat_join_request(123456789, 987654321)
+# in an on_chat_join_request handler: ChatJoinRequest.user_chat_id lets the bot message the user
+# for 5 minutes, until the request is processed
+bot.send_message(987654321, "Sorry, the tasting club is for our tea shop's customers only")
+# ChatJoinRequest.chat.id and .from_user.id; the bot needs the can_invite_users right
+bot.decline_chat_join_request(-1001234567890, 987654321)
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#declinechatjoinrequest)
@@ -2322,7 +2378,12 @@ Parameters:
 Example:
 
 ```python
-bot.answer_chat_join_request_query("4382bfdwdsb323b2d9", "approve")
+# ChatJoinRequest.query_id, set for a bot assigned to process the chat's join requests: answer it
+# within 10 seconds (or call send_chat_join_request_web_app)
+query_id = "4382bfdwdsb323b2d9"
+bio = "Best casino bonuses, DM me"  # ChatJoinRequest.bio, None if the user has none
+# "approve", "decline", or "queue" to leave the decision to other administrators
+bot.answer_chat_join_request_query(query_id, "decline" if "casino" in bio.lower() else "queue")
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#answerchatjoinrequestquery)
@@ -2345,7 +2406,10 @@ Parameters:
 Example:
 
 ```python
-bot.send_chat_join_request_web_app("4382bfdwdsb323b2d9", "https://example.com")
+# ChatJoinRequest.query_id, set for a bot assigned to process the chat's join requests: within 10
+# seconds; the Mini App talks to the user, then answer_chat_join_request_query gives the outcome
+query_id = "4382bfdwdsb323b2d9"
+bot.send_chat_join_request_web_app(query_id, "https://shop.example.com/join-check")
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#sendchatjoinrequestwebapp)
