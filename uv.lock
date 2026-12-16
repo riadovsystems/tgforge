@@ -595,6 +595,8 @@ dev = [
     { name = "pytest" },
     { name = "pyyaml" },
     { name = "ruff" },
+    { name = "tgforge", extra = ["redis"] },
+    { name = "zensical" },
 ]
 docs = [
     { name = "zensical" },
@@ -614,6 +616,8 @@ dev = [
     { name = "pytest", specifier = ">=8" },
     { name = "pyyaml", specifier = ">=6" },
     { name = "ruff", specifier = "==0.17.6" },
+    { name = "tgforge", extras = ["redis"] },
+    { name = "zensical", specifier = "==0.1.6" },
 ]
 docs = [{ name = "zensical", specifier = "==0.1.6" }]
 

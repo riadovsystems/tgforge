@@ -56,7 +56,8 @@ the package and printed by `python -m tgforge agents` (DEC-117).
 - Every change comes with tests. Tests never touch the network: use recorded fixtures, `httpx.MockTransport` and
   `MockBot` / `AsyncMockBot` (`tgforge.testing`, DEC-115).
 - Before committing: `uv run --group dev ruff check --fix .`, `uv run --group dev ruff format .`,
-  `uv run --group dev pytest -q` — all green.
+  `uv run --group dev pytest -q` — all green. The `dev` group includes the `docs` group and the `redis` extra, so the
+  whole suite runs and nothing skips (DEC-193); keep it so when a test needs a new package.
 - A dependency change (`pyproject.toml`) comes with `uv lock` in the same commit: the workflows run `uv run --locked`
   (DEC-158), so a stale `uv.lock` fails CI. `uv lock --check` tells.
 - Mark the item done in `docs/dev/BACKLOG.md`; record non-obvious choices in `docs/dev/DECISIONS.md`.

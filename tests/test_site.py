@@ -7,8 +7,8 @@ reference pages show the entries of ``python -m tgforge doc`` in the sections of
 holds the same entries). The offline link checker here (:func:`link_problems`) checks every relative link of the
 site, by the anchor rule of :func:`codegen.site.anchors`. The site is also in Ukrainian and Russian (DEC-142): each
 language has its pages under ``docs/site/<lang>/`` and its configuration ``mkdocs.<lang>.yml``, with a ``nav`` of its
-own, and one command builds them all (``scripts/build_site.py``). The engine is in the ``docs`` dependency group,
-not in ``dev``: the tests that run it skip when it is not installed.
+own, and one command builds them all (``scripts/build_site.py``). The engine is pinned in the ``docs`` dependency
+group, which the ``dev`` group includes (DEC-193): the tests that run it skip only in an environment without it.
 """
 
 from __future__ import annotations
@@ -1377,7 +1377,9 @@ def test_zensical_is_pinned_in_its_own_group() -> None:
     project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
     groups = project["dependency-groups"]
     assert [re.fullmatch(r"zensical==[\d.]+", item) is not None for item in groups["docs"]] == [True]
-    assert not any("zensical" in item for item in groups["dev"])
+    # The dev group runs the site tests too (DEC-193): it includes the docs group, never pins the engine again.
+    assert {"include-group": "docs"} in groups["dev"]
+    assert not any(isinstance(item, str) and "zensical" in item for item in groups["dev"])
     version = groups["docs"][0].removeprefix("zensical==")
     lock = (ROOT / "uv.lock").read_text(encoding="utf-8")
     assert f'name = "zensical"\nversion = "{version}"\n' in lock
@@ -1414,7 +1416,7 @@ def test_ci_builds_the_site_and_publishes_nothing() -> None:
     assert not re.search(r"deploy|publish|pages", text, re.I)
 
 
-# --- The build (only where the docs group is installed) ---------------------------------------------------------------
+# --- The build (where the docs group is installed: dev, DEC-193) ------------------------------------------------------
 
 
 ENGINE_ENV = {**{k: v for k, v in os.environ.items() if k != "FORCE_COLOR"}, "NO_COLOR": "1"}

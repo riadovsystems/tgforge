@@ -25,6 +25,7 @@ from tgforge._generated.types import Update, dec_hook
 from tgforge.bot import AsyncBot, Bot
 from tgforge.context import Context
 from tgforge.state._handle import _ThreadedStorage, async_storage
+from tgforge.state._storage import DEFAULT_STATE_TTL
 
 ROOT = Path(__file__).resolve().parent.parent
 UPDATES = Path(__file__).resolve().parent / "fixtures" / "updates"
@@ -303,12 +304,18 @@ def test_a_text_reply_is_rejected_at_read() -> None:
         storage.get(KEY)
 
 
+def test_the_dev_group_carries_redis_py() -> None:
+    """The client test below runs, not skips, in the dev group (DEC-193): it includes the project's redis extra."""
+    project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+    assert "tgforge[redis]" in project["dependency-groups"]["dev"]
+
+
 def test_real_redis_py_clients_are_told_apart() -> None:
-    redis = pytest.importorskip("redis")
+    redis = pytest.importorskip("redis")  # a narrower environment than the dev group may lack it
     redis_asyncio = importlib.import_module("redis.asyncio")
     sync_client, async_client = redis.Redis(), redis_asyncio.Redis()  # nothing is connected at construction
-    assert RedisStorage(sync_client).ttl is None
-    assert AsyncRedisStorage(async_client).ttl is None
+    assert RedisStorage(sync_client).ttl == DEFAULT_STATE_TTL  # 30 days when not given
+    assert AsyncRedisStorage(async_client).ttl == DEFAULT_STATE_TTL
     with pytest.raises(TypeError, match="redis.asyncio.client.Redis is an async one"):
         RedisStorage(async_client)
     with pytest.raises(TypeError, match="redis.client.Redis is a sync one"):

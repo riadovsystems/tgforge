@@ -1926,6 +1926,18 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     with a test of every catalogue text, bare, wrapped once and twice, against the 10.5.0 table (a fixture).
     Batches 10c-10f: a text reached only inside nested wrappers raises the outermost one, so an entry is nested under
     the wrapper whose text comes first; a wrapper's text sent only inside another's is hinted with `inside:`.
+  - [x] The dev group runs the whole test suite (maintainer's decision, 2026-12-16). `uv run --group dev pytest -q`
+    skipped tests by what was installed (the 7 engine tests of `tests/test_site.py` without the docs group, the
+    Python-Markdown test of `tests/test_rest.py`, the redis-py test of `tests/test_state_redis.py`, and the always
+    empty parametrized receiver check of `tests/test_docstring_calls.py`), so the pass count differed between
+    environments. Keep the tests; the `dev` group carries what they need. Verified by `pytest -rs` in the dev group
+    reporting no skip on the default Python and on 3.11. Done (DEC-193): `dev` includes the `docs` group
+    (`{include-group = "docs"}`, Zensical pinned once) and `tgforge[redis]` (redis-py of the `redis` extra; the test
+    builds clients without connecting, no server); the receiver check is one test over every call (none is written
+    today); `test_zensical_is_pinned_in_its_own_group` checks the include, `test_the_dev_group_carries_redis_py` the
+    extra. The redis-py test, never run before, was stale (it expected no default expiry, the default is 30 days):
+    fixed. The `importorskip` guards stay for a narrower environment; the docs job still runs the site tests with the
+    engine required.
   - [ ] Error hints, batch 10c — request parsing of Client.cpp: mistyped parameters ("… must be of type …", "… must be
     an Object"), as batch 1a. Verified the same way. An entry a bot gets only inside a batch 10b wrapper (the item
     parsers of Client.cpp: "BotCommandScope must be an Object", "LabeledPrice must be an Object", …) is nested under

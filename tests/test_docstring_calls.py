@@ -155,12 +155,12 @@ def _missing_attribute(call: str) -> str | None:
     return f"{node.func.value.id} is a {receiver.__name__}, which has no {node.func.attr}"
 
 
-RECEIVER_CALLS = _method_calls(frozenset(RECEIVERS))
-
-
-@pytest.mark.parametrize(("where", "call"), RECEIVER_CALLS)
-def test_calls_on_received_objects_name_real_attributes(where: str, call: str) -> None:
-    assert _missing_attribute(call) is None, f"{where}: {call}"
+def test_calls_on_received_objects_name_real_attributes() -> None:
+    # One test over every such call, not one per call: the docs write none today (received objects are plain data,
+    # so they call the bot, checked by test_example_call_binds), and a test parametrized over them collected no case,
+    # reported as skipped (DEC-193). The check stays for the first such call a docstring or page adds.
+    calls = _method_calls(frozenset(RECEIVERS))
+    assert [f"{where}: {call}: {problem}" for where, call in calls if (problem := _missing_attribute(call))] == []
 
 
 def test_receiver_check_catches_invented_methods() -> None:

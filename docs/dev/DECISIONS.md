@@ -5143,6 +5143,9 @@ that would disagree with `doc` and `llms-full.txt`, DEC-134; our docstrings are 
 Pages and Read the Docs (the maintainer serves it himself); versioned docs with `mike` (a version switcher to maintain
 for versions few people stay on).
 
+Amended by DEC-193: the `dev` group includes the `docs` group, so the tests install Zensical too; it is still pinned
+once, in `docs`, and the build and the deploy script use `docs` alone.
+
 ## DEC-138. Docs deploy: by hand on the VPS with `scripts/deploy_site.py`; nothing in GitHub — `active`
 
 Maintainer decision (2026-12-08, stage 9 split, question 2).
@@ -5251,6 +5254,7 @@ a `nav` entry naming a missing page; a link to a missing non-Markdown file (`mis
 strict build still leaves a (partial) `build/site/`: only the exit code says it failed, and the deploy script must
 check it. `tests/test_site.py` pins these findings with the real engine where the `docs` group is installed (always
 in the `docs` job, see "Checks"; skipped in the test jobs), so a Zensical upgrade that changes them fails CI.
+Amended by DEC-193: the test jobs install the `docs` group with `dev` and run them too.
 
 → One build command for every language: DEC-142.
 
@@ -8127,3 +8131,36 @@ PageBlockTableCell: …" would raise `CantParseInputRichBlock`, which Telegram d
 is shown nowhere (the hint rule is for the developer to read); detecting unreachability in the generator (the call
 paths are not in the catalogue); leaving the synthetic gap as unreachable (DEC-185's rule is about what a released
 class caught, not about what is likely).
+
+## DEC-193. The `dev` group runs the whole test suite: it includes the `docs` group and the `redis` extra — `active`
+
+Maintainer's decision, 2026-12-16 (Stage 11 item "The dev group runs the whole test suite"). Amends DEC-137 and
+DEC-139 (the engine was kept out of `dev`).
+
+**The case.** `uv run --group dev pytest -q` skipped tests by what happened to be installed: the 7 tests of
+`tests/test_site.py` that run Zensical (only the `docs` job installed it), the Python-Markdown test of
+`tests/test_rest.py` (Markdown comes with Zensical), and the redis-py test of `tests/test_state_redis.py` (the `redis`
+extra was in no group). So the pass count of the same commit differed between a dev machine, the test jobs and the
+`docs` job, and a regression in those tests showed only in the one job that installed their dependency.
+
+**Decision.** The tests stay; `dev` carries what they need. `dev` lists `{ include-group = "docs" }` (PEP 735), so
+Zensical stays pinned once, in `docs`, and `tgforge[redis]`, the project's own extra, so the redis-py version is the
+extra's range, not a second one. `tests/test_site.py` checks the include and that `dev` names no Zensical of its own.
+Zensical has abi3 wheels for Linux, macOS and Windows on x86-64 and arm64 from Python 3.11 (about 20 MB with
+`zensical-ui`, less than pyright's Node.js); redis-py is pure Python. The redis test builds clients without
+connecting: no server, nothing on the network (the rest use the fakes of the test module). The `importorskip` guards
+stay, for someone running the suite in a narrower environment; the `docs` job still installs `docs` alone for the
+build, and still runs the site tests with the engine required (`TGFORGE_REQUIRE_ZENSICAL=1`), which the test jobs now
+also run. The receiver check of `tests/test_docstring_calls.py`, parametrized over calls on received objects that the
+docs never write (decoded types are plain data), collected no case and was reported as skipped: it is one test over
+the list now, failing on the first wrong call a docstring or page adds. Running the skipped tests found one stale:
+the redis-py test still expected a storage built without `ttl=` to report no expiry, while the default had become 30
+days (`DEFAULT_STATE_TTL`); it now expects the default.
+
+**What may still skip.** In the dev group on Linux, nothing. Platform guards remain: `tests/test_deploy_site.py`
+(directory symlinks, on Windows without the right to make them) and `tests/test_guide.py` / `tests/test_release.py`
+(`uv` not on `PATH`, not the case where the documented commands run).
+
+**Rejected.** Deleting the tests (they pin the engine's findings, DEC-139, and the redis client check); fakes in place
+of Zensical, Markdown or redis-py (the tests exist to check the real packages); listing `zensical` and `redis` in
+`dev` directly (a second pin to keep in step).

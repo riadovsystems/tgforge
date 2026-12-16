@@ -39,11 +39,14 @@ Issues = "https://github.com/riadovsystems/tgforge/issues"
 Changelog = "https://github.com/riadovsystems/tgforge/blob/main/CHANGELOG.md"
 
 [dependency-groups]
+# The dev group runs the whole test suite (DEC-193): it carries the docs group and the redis extra.
 dev = [
     "pyright[nodejs]==1.1.414",
     "pytest>=8",
     "pyyaml>=6",
     "ruff==0.17.6",
+    "tgforge[redis]",
+    { include-group = "docs" },
 ]
 docs = [
     "zensical==0.1.6",
