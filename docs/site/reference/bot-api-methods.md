@@ -1028,7 +1028,7 @@ Example:
 ```python
 card = "<div style='padding:12px;font-family:sans-serif'><b>Sencha</b><br>75 °C, 2 minutes</div>"
 # in production, widgets can be sent to private chats only
-bot.send_widget(123456789, card, height=120, caption="Today's tea", allow_queries=True)
+bot.send_widget(123456789, card, height=120, caption="Today's tea")
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#sendwidget)
