@@ -1,5 +1,35 @@
 # Errors (6)
 
+## `InvalidUserIdentifierSpecified`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “invalid user identifier specified”: Telegram sends “Bad Request: invalid user identifier specified” (the error catalogue).
+
+What to do: A user_id of the request is not a valid user identifier (0 or out of range), as in delete_message_reaction: pass User.id as an int, as received in an update.
+
+```python
+class InvalidUserIdentifierSpecified(BadRequest)
+```
+
+## `InvalidVideoDurationSpecified`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “invalid video duration specified”: Telegram sends “Bad Request: invalid video duration specified” (the error catalogue).
+
+What to do: The duration of an InputStoryContentVideo (post_story, edit_story) is negative or above 60 seconds: pass the video's precise duration, 0-60, or leave it out.
+
+```python
+class InvalidVideoDurationSpecified(BadRequest)
+```
+
+## `InvalidWebhookUrlSpecified`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “invalid webhook url specified”: Telegram sends “Bad Request: invalid webhook URL specified” (the error catalogue).
+
+What to do: The Bot API server can't parse set_webhook's url: a scheme other than https:// or http://, an empty host, a port outside 1-65535, or a character not allowed in the host name, such as a space. Give a full URL such as "https://example.com/webhook".
+
+```python
+class InvalidWebhookUrlSpecified(BadRequest)
+```
+
 ## `InvalidWidgetIdentifierSpecified`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “invalid widget identifier specified”: Telegram sends “Bad Request: invalid widget identifier specified” (the error catalogue).
@@ -918,24 +948,4 @@ What to do: edit_message_widget_data found no message_id in chat_id: ids are cou
 
 ```python
 class MessageWithWidgetToEditNotFound(BadRequest)
-```
-
-## `MessagesCanBeScheduledTillOnlineOnlyInPrivateChats`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “messages can be scheduled till online only in private chats”: Telegram sends “Bad Request: messages can be scheduled till online only in private chats” (the error catalogue).
-
-What to do: "Send when online" waits for one user, so it exists in private chats only: send to groups and channels immediately.
-
-```python
-class MessagesCanBeScheduledTillOnlineOnlyInPrivateChats(BadRequest)
-```
-
-## `MessagesCanSelfDestructOnlyInPrivateChats`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “messages can self-destruct only in private chats”: Telegram sends “Bad Request: messages can self-destruct only in private chats” (the error catalogue).
-
-What to do: tdlib got media set to self-destruct for a chat that is not a private one; the Bot API server never marks media so, so a bot sees this only from a modified Bot API server; ask its operator.
-
-```python
-class MessagesCanSelfDestructOnlyInPrivateChats(BadRequest)
 ```

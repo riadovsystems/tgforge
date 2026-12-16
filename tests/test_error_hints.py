@@ -1826,3 +1826,22 @@ def test_every_text_a_class_of_10_5_0_caught_still_raises_it() -> None:
             for text in twice:
                 check(400, outer + inner(middle) + text)
     assert failures == []
+
+
+@pytest.mark.parametrize("entry", sorted(INSIDE_HINTS))
+def test_an_inside_hint_is_in_the_llms_output(entry: str) -> None:
+    """DEC-192: the hint of an entry with no class of its own is in the llms/ reference and llms-full.txt, under the
+    entry of its outer class (the reference files show only a docstring's first sentence)."""
+    from codegen.llms import inside_hints
+
+    hint = INSIDE_HINTS[entry]
+    assert any(what == hint.hint for _, what in inside_hints(ROOT)[hint.inside])
+    full = (ROOT / "llms-full.txt").read_text(encoding="utf-8")
+    reference = "".join(
+        path.read_text(encoding="utf-8") for path in sorted((ROOT / "llms").glob("reference-errors*.md"))
+    )
+    for text in (full, reference):
+        section = text[text.index(f"## `{hint.inside}`") :]
+        section = section[: section.index("\n## ", 1)]
+        assert f"What to do: {hint.hint}" in section
+        assert "Also sent only inside its text, with no class of its own" in section

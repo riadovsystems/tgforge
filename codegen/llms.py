@@ -36,6 +36,7 @@ from typing import TYPE_CHECKING
 import msgspec
 
 from codegen.docs import BLOCKS
+from codegen.errors_catalogue import read_catalogue
 from codegen.generator import python_name
 from codegen.overrides import OverridesError
 from codegen.overrides import load as load_overrides
@@ -63,6 +64,7 @@ __all__ = [
     "examples",
     "headings",
     "hint",
+    "inside_hints",
     "main",
     "reference_sections",
     "render",
@@ -140,6 +142,27 @@ def _shortcut_names(root: Path) -> list[str]:
         return [shortcut.name for shortcut in load_overrides(root / "spec" / "overrides.yaml").shortcuts]
     except (OSError, OverridesError) as error:
         raise LlmsError(str(error)) from error
+
+
+def inside_hints(root: Path = ROOT) -> dict[str, list[tuple[str, str]]]:
+    """Outer wrapper class → ``(text, hint)`` of the catalogue entries hinted with ``inside:`` (DEC-192), the texts
+    without their code's prefix: they have no class of their own, so their hints go under the outer class's entry."""
+    try:
+        errors = load_overrides(root / "spec" / "overrides.yaml").errors
+        catalogue = read_catalogue((root / "spec" / "bot_api_errors.json").read_bytes())
+    except (OSError, OverridesError, ValueError) as error:
+        raise LlmsError(str(error)) from error
+    texts = {(entry.error_code, entry.pattern): entry.texts for entry in catalogue}
+    found: dict[str, list[tuple[str, str]]] = {}
+    for error in errors:
+        if error.inside:
+            if (error.error_code, error.entry) not in texts:
+                raise LlmsError(f"errors: the hint for {error.error_code} {error.entry!r}: no such catalogue entry")
+            for text in texts[(error.error_code, error.entry)]:
+                head, sep, rest = text.partition(": ")
+                shown = rest if sep and head in {"Bad Request", "Forbidden", "Not Found", "Conflict"} else text
+                found.setdefault(error.inside, []).append((shown, error.hint))
+    return found
 
 
 def without_markers(text: str) -> str:
@@ -224,7 +247,9 @@ def hint(entry: _Entry) -> str:
     return value if isinstance(value, str) else ""
 
 
-def _entry_text(entry: _Entry) -> str:
+def _entry_text(entry: _Entry, inside: Iterable[tuple[str, str]] = ()) -> str:
+    """An entry of the reference; ``inside``: the ``(text, hint)`` of the errors sent only inside this error's text,
+    with no class of their own (DEC-192), shown under its hint."""
     from tgforge.__main__ import _docstring, _signature_text
 
     lines = [f"## `{entry.name}`", ""]
@@ -232,6 +257,8 @@ def _entry_text(entry: _Entry) -> str:
     lines.append(f"{entry.kind[:1].upper()}{entry.kind[1:]}." + (f" {description}" if description else ""))
     if what := hint(entry):
         lines += ["", f"What to do: {what}"]
+    for text, what in inside:
+        lines += ["", f"Also sent only inside its text, with no class of its own: “{text}”. What to do: {what}"]
     lines += ["", "```python", _signature_text(entry), "```", ""]
     return "\n".join(lines)
 
@@ -496,10 +523,13 @@ def _reference_topics(root: Path) -> list[Topic]:
     method_section = {python_name(method.name): method.section for method in spec.methods}
     docs_sections = list(dict.fromkeys(method.section for method in spec.methods))
     groups = type_groups(spec)
+    inside = inside_hints(root)
+    listed: set[str] = set()
     found: list[Topic] = []
 
     def add(title: str, name: str, intro: str, entries: list[_Entry], about: str) -> None:
-        parts = split_group(title, intro, [_entry_text(entry) for entry in entries])
+        listed.update(entry.name for entry in entries)
+        parts = split_group(title, intro, [_entry_text(entry, inside.get(entry.name, ())) for entry in entries])
         start = 0
         for number, (shown, text) in enumerate(parts, 1):
             mine = entries[start : start + text.count("\n## `")]
@@ -564,6 +594,8 @@ def _reference_topics(root: Path) -> list[Topic]:
         ),
     ):
         add(shown, name, sections[title].intro, sections[title].entries, about)
+    if missing := sorted(set(inside) - listed):
+        raise LlmsError(f"errors sent only inside {missing}: no such entry in the reference (DEC-192)")
     return found
 
 

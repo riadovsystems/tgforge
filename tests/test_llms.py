@@ -100,7 +100,14 @@ def test_main_writes_every_file_and_removes_a_stale_one(
     for directory in ("spec", "examples", "src/tgforge", LLMS_DIR):
         (tmp_path / directory).mkdir(parents=True)
     (tmp_path / PAGES_DIR).mkdir(parents=True)
-    for name in ("spec/bot_api.json", "spec/overrides.yaml", README, GUIDE, *(f"{PAGES_DIR}/{p}" for p in TOPIC_PAGES)):
+    for name in (
+        "spec/bot_api.json",
+        "spec/bot_api_errors.json",
+        "spec/overrides.yaml",
+        README,
+        GUIDE,
+        *(f"{PAGES_DIR}/{p}" for p in TOPIC_PAGES),
+    ):
         (tmp_path / name).write_bytes((ROOT / name).read_bytes())
     for path in (ROOT / "examples").rglob("*.py"):
         target = tmp_path / path.relative_to(ROOT)
