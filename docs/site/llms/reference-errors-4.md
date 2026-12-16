@@ -1,5 +1,65 @@
 # Errors (4)
 
+## `ChatMemberTagCantBeChangedInPrivateChats`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “chat member tag can't be changed in private chats”: Telegram sends “Bad Request: chat member tag can't be changed in private chats” (the error catalogue).
+
+What to do: tdlib was asked to set a member tag in a private chat; set_chat_member_tag works in groups and supergroups, and the Bot API server answers a private chat itself first, so a bot sees this only from a modified Bot API server; ask its operator.
+
+```python
+class ChatMemberTagCantBeChangedInPrivateChats(BadRequest)
+```
+
+## `ChatMigrated`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “group chat was upgraded to a supergroup chat”.
+
+What to do: The group became a supergroup: use error.migrate_to_chat_id as the new chat_id and store it instead of the old one.
+
+```python
+class ChatMigrated(BadRequest)
+```
+
+## `ChatMustBePrivateChat`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “chat must be a private chat”: Telegram sends “Bad Request: chat must be a private chat” (the error catalogue).
+
+What to do: A method called with business_connection_id got a chat_id that is not a private chat's (a group, supergroup or channel id, or 0): a business account's messages are sent, edited, pinned and read only in its private chats, so pass the chat.id of the business message (a positive int).
+
+```python
+class ChatMustBePrivateChat(BadRequest)
+```
+
+## `ChatNotFound`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “chat not found”.
+
+What to do: The chat_id is wrong, or the bot is not in that chat (never added or removed); a user must start the bot before it can write to them.
+
+```python
+class ChatNotFound(BadRequest)
+```
+
+## `ChatNotModified`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “chat_not_modified”: Telegram sends “Bad Request: CHAT_NOT_MODIFIED” (the error catalogue).
+
+What to do: The chat already has what the request sets (CHAT_NOT_MODIFIED), as when set_chat_permissions gets the permissions the chat has: skip a call that would change nothing, or ignore this error.
+
+```python
+class ChatNotModified(BadRequest)
+```
+
+## `ChatStickerSetCanBeSetOnlyForSupergroups`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “chat sticker set can be set only for supergroups”: Telegram sends “Bad Request: chat sticker set can be set only for supergroups” (the error catalogue).
+
+What to do: tdlib got a channel for a group sticker set; the Bot API server answers set_chat_sticker_set and delete_chat_sticker_set itself for any chat but a supergroup ("method is available only in supergroups"), so a bot sees this only from a modified Bot API server; ask its operator.
+
+```python
+class ChatStickerSetCanBeSetOnlyForSupergroups(BadRequest)
+```
+
 ## `ChatToCopyMessageFromNotFound`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “chat to copy message from not found”: Telegram sends “Bad Request: chat to copy message from not found” (the error catalogue).
@@ -410,6 +470,16 @@ What to do: Only tdlib's file download with a negative offset gives this; get_fi
 class DownloadOffsetMustBeNonNegative(BadRequest)
 ```
 
+## `EmojiListMustBeNonEmpty`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't parse emoji list: …emoji list must be non-empty”, the text of `CantParseEmojiList` around “Bad Request: emoji list must be non-empty” (directly or inside another text it wraps), or that text alone (the error catalogue).
+
+What to do: emoji_list of set_sticker_emoji_list is an empty list: pass 1-20 emoji, such as ["👍"]. The empty emoji_list of an InputSticker gets the same text inside "Can't parse sticker: …" or "Can't parse InputSticker: …", which raise CantParseSticker and CantParseInputSticker.
+
+```python
+class EmojiListMustBeNonEmpty(CantParseEmojiList)
+```
+
 ## `EmojiMustBeString`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't parse emoji list: …emoji must be a string”, the text of `CantParseEmojiList` around “Bad Request: emoji must be a string” (directly or inside another text it wraps), or that text alone (the error catalogue).
@@ -438,6 +508,16 @@ What to do: An HTML tag has an attribute without a name (such as a stray "=" or 
 
 ```python
 class EmptyAttributeNameInTag(CantParseEntities)
+```
+
+## `EmptyChatIdSpecified`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't parse botcommandscope: …empty chat_id specified”, the text of `CantParseBotCommandScope` around “Bad Request: empty chat_id specified” (directly or inside another text it wraps), or that text alone (the error catalogue).
+
+What to do: The chat_id of a BotCommandScopeChat, BotCommandScopeChatAdministrators or BotCommandScopeChatMember (scope of set_my_commands, get_my_commands or delete_my_commands) is an empty str: pass the chat's int id or @username.
+
+```python
+class EmptyChatIdSpecified(CantParseBotCommandScope)
 ```
 
 ## `EntityBeginningAtUtf16Offset`
@@ -848,84 +928,4 @@ What to do: The local file's modification time changed while the Bot API server 
 
 ```python
 class FileWasModified(BadRequest)
-```
-
-## `FirstFileIdIsInvalid`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “first file_id is invalid”: Telegram sends “Bad Request: first file_id is invalid” (the error catalogue).
-
-What to do: tdlib was asked to join two records of one file without a valid first id, an internal error of the Bot API server's tdlib: send the request again; if it keeps failing, upload the file with InputFile rather than reusing its file_id.
-
-```python
-class FirstFileIdIsInvalid(BadRequest)
-```
-
-## `FirstNameMustBeEncodedInUtf8`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “first name must be encoded in utf-8”: Telegram sends “Bad Request: first name must be encoded in UTF-8” (the error catalogue).
-
-What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in the first_name of a contact: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
-
-```python
-class FirstNameMustBeEncodedInUtf8(BadRequest)
-```
-
-## `Forbidden`
-
-Error (tgforge.errors). `error_code` 403: the bot may not act in this chat or towards this user.
-
-What to do: The bot was blocked, removed or never allowed here: stop sending to this chat until that changes.
-
-```python
-class Forbidden(TelegramError)
-```
-
-## `FormSubmitDuplicate`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “form_submit_duplicate”: Telegram sends “Bad Request: FORM_SUBMIT_DUPLICATE” (the error catalogue).
-
-What to do: Telegram's code for a payment form submitted a second time (FORM_SUBMIT_DUPLICATE): send_gift, upgrade_gift, transfer_gift and transfer_business_account_stars pay through such a form, and this payment was already submitted once, so check whether the earlier request went through before you repeat it.
-
-```python
-class FormSubmitDuplicate(BadRequest)
-```
-
-## `FrozenMethodInvalid`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “frozen_method_invalid”: Telegram sends “Bad Request: FROZEN_METHOD_INVALID” (the error catalogue).
-
-What to do: Telegram's servers refused the method because the account making the request is frozen (FROZEN_METHOD_INVALID, sent as code 406 and answered as a 400 by the Bot API server): a bot sees this only while Telegram keeps its own account frozen, which the bot's code can't change.
-
-```python
-class FrozenMethodInvalid(BadRequest)
-```
-
-## `FrozenParticipantMissing`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “frozen_participant_missing”: Telegram sends “Bad Request: FROZEN_PARTICIPANT_MISSING” (the error catalogue).
-
-What to do: Telegram's servers refused the chat because the account making the request is frozen and can't access it (FROZEN_PARTICIPANT_MISSING): a bot sees this only while Telegram keeps its own account frozen, which the bot's code can't change.
-
-```python
-class FrozenParticipantMissing(BadRequest)
-```
-
-## `GameScoreCantBeSet`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “game score can't be set”: Telegram sends “Bad Request: game score can't be set” (the error catalogue).
-
-What to do: The message of set_game_score is not a game the bot may score: pass chat_id and message_id of a game message the bot sent itself with send_game (not another kind of message, nor a game sent through another bot's inline mode); in a channel the bot must also still be allowed to edit that post.
-
-```python
-class GameScoreCantBeSet(BadRequest)
-```
-
-## `GameShortNameMustBeEncodedInUtf8`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “game short name must be encoded in utf-8”: Telegram sends “Bad Request: game short name must be encoded in UTF-8” (the error catalogue).
-
-What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in game_short_name of send_game: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
-
-```python
-class GameShortNameMustBeEncodedInUtf8(BadRequest)
 ```

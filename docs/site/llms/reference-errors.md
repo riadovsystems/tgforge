@@ -62,6 +62,16 @@ What to do: This release may be older than the Bot API; upgrading tgforge usuall
 class UndecodableUpdate
 ```
 
+## `AcceptedGiftTypesArentSpecified`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “accepted gift types aren't specified”: Telegram sends “Bad Request: accepted gift types aren't specified” (the error catalogue).
+
+What to do: accepted_gift_types of set_business_account_gift_settings is missing or an empty str (tgforge leaves out a None): pass an AcceptedGiftTypes with each kind of gift set to True or False.
+
+```python
+class AcceptedGiftTypesArentSpecified(BadRequest)
+```
+
 ## `AddressMustBeNonEmpty`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “address must be non-empty”: Telegram sends “Bad Request: address must be non-empty” (the error catalogue).
@@ -950,14 +960,4 @@ What to do: tdlib was asked to add a member to a basic group with a negative num
 
 ```python
 class CantForwardNegativeNumberOfMessages(BadRequest)
-```
-
-## `CantForwardScheduledMessages`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “can't forward scheduled messages”: Telegram sends “Bad Request: can't forward scheduled messages” (the error catalogue).
-
-What to do: A message of message_ids is a scheduled one, not posted yet: only sent messages can be forwarded, so forward it after it is posted, with the id of the posted message.
-
-```python
-class CantForwardScheduledMessages(BadRequest)
 ```

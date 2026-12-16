@@ -5016,10 +5016,10 @@ errors:
     name: CantParseBotCommandScope
     hint: >-
       scope of set_my_commands, get_my_commands or delete_my_commands is JSON but no valid BotCommandScope; the text
-      after the colon says why: an unknown type, or an empty or missing chat_id (BotCommandScopeChat,
-      BotCommandScopeChatAdministrators, BotCommandScopeChatMember) or user_id (a user_id of 0 or less raises its
-      subclass InvalidUserIdSpecified, a scope that is no JSON object BotCommandScopeMustBeObject). Pass one of the
-      BotCommandScope types with its fields set.
+      after the colon says why: a missing chat_id (BotCommandScopeChat, BotCommandScopeChatAdministrators,
+      BotCommandScopeChatMember) or user_id (an unknown type raises its subclass UnsupportedTypeSpecified, an empty
+      chat_id EmptyChatIdSpecified, a user_id of 0 or less InvalidUserIdSpecified, a scope that is no JSON object
+      BotCommandScopeMustBeObject). Pass one of the BotCommandScope types with its fields set.
   - entry: "invalid user_id specified"
     error_code: 400
     name: InvalidUserIdSpecified
@@ -5047,8 +5047,9 @@ errors:
     name: CantParseEmojiList
     hint: >-
       emoji_list of set_sticker_emoji_list is JSON but no valid list of emoji; the text after the colon says why: no
-      JSON array, an empty list, more than 20 items, or an item that is not a single Unicode emoji (an item that is not
-      a str raises its subclass EmojiMustBeString). Pass a list of 1-20 emoji, such as ["👍"].
+      JSON array, more than 20 items, or an item that is not a single Unicode emoji (an empty list raises its subclass
+      EmojiListMustBeNonEmpty, an item that is not a str EmojiMustBeString). Pass a list of 1-20 emoji, such as
+      ["👍"].
   - entry: "can't parse inline query results button"
     error_code: 400
     name: CantParseInlineQueryResultsButton
@@ -5081,11 +5082,12 @@ errors:
     name: CantParseInlineQueryResult
     hint: >-
       An item of results of answer_inline_query is no valid InlineQueryResult; the text after the colon says which field
-      and why: an unknown type, a missing field, or an item of its reply_markup, caption_entities or
-      input_message_content (the entities, prices or suggested tip amounts of the content, the blocks or media of a rich
-      message) whose own "Can't parse …: …" text follows, such as "Can't parse InlineKeyboardButton: …": they all raise
-      this class, the outermost wrapper (an item that is no JSON object raises its subclass
-      InlineQueryResultMustBeObject). Pass InlineQueryResult objects with their required fields set. A text that can't
+      and why: a missing field, or an item of its reply_markup, caption_entities or input_message_content (the
+      entities, prices or suggested tip amounts of the content, the blocks or media of a rich message) whose own "Can't
+      parse …: …" text follows, such as "Can't parse InlineKeyboardButton: …": they all raise this class, the outermost
+      wrapper (an item that is no JSON object raises its subclass InlineQueryResultMustBeObject, an unknown type
+      IsUnsupportedForInlineQueryResult, and an article whose input_message_content holds no content
+      InputMessageContentIsNotSpecified). Pass InlineQueryResult objects with their required fields set. A text that can't
       be parsed with parse_mode raises CantParseEntities, and an empty message_text MessageTextIsEmpty.
   - entry: "can't parse inputchecklist"
     error_code: 400
@@ -5153,8 +5155,11 @@ errors:
       valign of top, middle or bottom, each RichMessageButton with text and exactly one action field (no bot_username in
       a login_url). A block, a list item, a caption, a table cell or a button that is no JSON object raises its
       subclass ObjectExpectedAsInputRichMessageBlock, ObjectExpectedAsInputRichBlockListItem,
-      RichBlockCaptionMustBeObject, RichBlockTableCellMustBeObject or InlineButtonMustBeObject. A block inside
-      answer_inline_query's results raises CantParseInlineQueryResult.
+      RichBlockCaptionMustBeObject, RichBlockTableCellMustBeObject or InlineButtonMustBeObject; an align or a valign of
+      another value InvalidHorizontalAlignmentSpecified or InvalidVerticalAlignmentSpecified, the media of a media
+      block of another type UnexpectedMediaType, a RichText of an unknown type UnsupportedRichTextType, and a RichText
+      that is a number or a boolean InvalidRichTextSpecified. A block inside answer_inline_query's results raises
+      CantParseInlineQueryResult.
   - entry: "can't parse inputrichblocklistitem"
     error_code: 400
     inside: CantParseInputRichBlock
@@ -5185,10 +5190,10 @@ errors:
     name: CantParseSticker
     hint: >-
       sticker of add_sticker_to_set or replace_sticker_in_set is JSON but no valid InputSticker; the text after the
-      colon says why: an unknown format, an emoji_list that is empty, longer than 20 or holds no Unicode emoji, or an
-      invalid mask_position (an empty sticker, or an attach:// name whose file is not in the request, raises its
-      subclass StickerNotFound, a sticker that is no JSON object InputStickerMustBeObject, and a keyword that is not a
-      str KeywordMustBeString). Pass an InputSticker with sticker and emoji_list set.
+      colon says why: an emoji_list that is empty, longer than 20 or holds no Unicode emoji, or an invalid
+      mask_position (an empty sticker, or an attach:// name whose file is not in the request, raises its subclass
+      StickerNotFound, a format other than static, animated and video InvalidStickerFormatSpecified, a sticker that is
+      no JSON object InputStickerMustBeObject, and a keyword that is not a str KeywordMustBeString). Pass an InputSticker with sticker and emoji_list set.
   - entry: "sticker not found"
     error_code: 400
     name: StickerNotFound
@@ -5202,9 +5207,10 @@ errors:
     name: CantParseInputStoryArea
     hint: >-
       An item of areas of post_story or edit_story is no valid StoryArea; the text after the colon says why: no JSON
-      object, a missing position field, an unknown type, a background_color of a weather area outside 0-0xFFFFFFFF, or
-      the reaction_type of a suggested reaction ("can't parse ReactionType: …" follows: no emoji or custom_emoji_id, or
-      a type other than emoji and custom_emoji). Pass StoryArea objects with their position and type set, a suggested
+      object, a missing position field, or the reaction_type of a suggested reaction ("can't parse ReactionType: …"
+      follows: no emoji or custom_emoji_id, or a type other than emoji and custom_emoji); an unknown area type raises its
+      subclass InvalidStoryAreaTypeSpecified, and a background_color of a weather area outside 0-0xFFFFFFFF
+      InvalidBackgroundColorSpecified. Pass StoryArea objects with their position and type set, a suggested
       reaction with a ReactionTypeEmoji or ReactionTypeCustomEmoji.
   - entry: "can't parse keyboard button"
     error_code: 400
@@ -5226,8 +5232,8 @@ errors:
     hint: >-
       An item of prices of send_invoice or create_invoice_link (or of an InputInvoiceMessageContent of the one result of
       save_prepared_inline_message, answer_web_app_query or answer_guest_query) is no valid LabeledPrice; the text after
-      the colon says why: an empty label, or no amount (an item that is no JSON object raises its subclass
-      LabeledPriceMustBeObject). Pass LabeledPrice objects with a non-empty label and an int amount. The prices of a
+      the colon says why: no label or amount (an empty label raises its subclass LabeledPriceLabelMustBeNonEmpty, an
+      item that is no JSON object LabeledPriceMustBeObject). Pass LabeledPrice objects with a non-empty label and an int amount. The prices of a
       ShippingOption raise CantParseShippingOption, and those of a result of answer_inline_query
       CantParseInlineQueryResult, the outermost wrapper.
   - entry: "can't parse mask position"
@@ -5242,9 +5248,9 @@ errors:
     error_code: 400
     name: CantParseMenuButton
     hint: >-
-      menu_button of set_chat_menu_button is JSON but no valid MenuButton; the text after the colon says why: an
-      unknown type, or a MenuButtonWebApp without text or web_app (a menu_button that is no JSON object raises its
-      subclass MenuButtonMustBeObject). Pass MenuButtonCommands,
+      menu_button of set_chat_menu_button is JSON but no valid MenuButton; the text after the colon says why: a
+      MenuButtonWebApp without text or web_app (an unknown type raises its subclass MenuButtonHasUnsupportedType, a
+      menu_button that is no JSON object MenuButtonMustBeObject). Pass MenuButtonCommands,
       MenuButtonWebApp or MenuButtonDefault.
   - entry: "can't parse messageentity"
     error_code: 400
@@ -5252,16 +5258,17 @@ errors:
     hint: >-
       An item of an entities parameter of the method (entities, caption_entities, question_entities, …) is no valid
       MessageEntity; the text after the colon says why: no JSON object, no offset or length, an unknown type, or a field
-      its type needs (url, user, custom_emoji_id, unix_time) missing or not valid. Pass MessageEntity objects with
-      offset, length and type. The entities of an InputMedia, an InputPollOption, an InputChecklist or its tasks, or a
+      its type needs (url, user, custom_emoji_id, unix_time) missing or not valid (a date_time_format that is not valid
+      raises its subclass InvalidDateTimeFormatSpecified). Pass MessageEntity objects with offset, length and type. The entities of an InputMedia, an InputPollOption, an InputChecklist or its tasks, or a
       result of answer_inline_query come inside that object's text and raise its class instead, the outermost wrapper.
   - entry: "can't parse pageblocktablecell"
     error_code: 400
     inside: CantParseInputRichBlock
     hint: >-
-      A cell of cells of an InputRichBlockTable is no valid RichBlockTableCell (its text, an align other than left,
-      center and right, or a valign other than top, middle and bottom; a cell that is no JSON object raises the
-      subclass RichBlockTableCellMustBeObject). The Bot API server reads table cells
+      A cell of cells of an InputRichBlockTable is no valid RichBlockTableCell (a field of its text; an align other
+      than left, center and right, a valign other than top, middle and bottom, or a cell that is no JSON object raises
+      the subclass InvalidHorizontalAlignmentSpecified, InvalidVerticalAlignmentSpecified or
+      RichBlockTableCellMustBeObject). The Bot API server reads table cells
       only inside a block of an InputRichMessage, so this text comes only after "Can't parse InputRichBlock: " (in a
       result of answer_inline_query that text comes inside "Can't parse InlineQueryResult: …" in turn): pass
       RichBlockTableCell objects.
@@ -5305,9 +5312,10 @@ errors:
     name: CantParseShippingOption
     hint: >-
       An item of shipping_options of answer_shipping_query is no valid ShippingOption; the text after the colon says
-      why: an empty or missing id or title, prices missing or not a list, or an item of prices that is not valid ("Can't
-      parse shipping option prices: Can't parse LabeledPrice: …" follows: no JSON object, an empty label, or no amount);
-      an item of shipping_options that is no JSON object raises its subclass ShippingOptionMustBeObject. Pass
+      why: a missing id or title, prices missing or not a list, or an item of prices that is not valid ("Can't parse
+      shipping option prices: Can't parse LabeledPrice: …" follows: no JSON object, an empty label, or no amount); an
+      empty id or title raises its subclass ShippingOptionIdentifierMustBeNonEmpty or ShippingOptionTitleMustBeNonEmpty,
+      and an item of shipping_options that is no JSON object ShippingOptionMustBeObject. Pass
       ShippingOption objects with a non-empty id and title and a list of LabeledPrice, each with a non-empty label and
       an int amount.
   - entry: "can't parse suggested tip amount"
@@ -5648,6 +5656,419 @@ errors:
       An item of suggested_tip_amounts (send_invoice, create_invoice_link, an InputInvoiceMessageContent) is neither a
       number nor a str (None or a list, for example): pass a list of int amounts in the smallest units of the
       currency. Inside answer_inline_query's results the text raises CantParseInlineQueryResult.
+  # batch 10d: request parsing, missing, empty and invalid values ("… is empty", "… is not specified", "… must be
+  # non-empty", "invalid … specified", "unsupported …", "parameter … is required")
+  - entry: "accepted gift types aren't specified"
+    error_code: 400
+    name: AcceptedGiftTypesArentSpecified
+    hint: >-
+      accepted_gift_types of set_business_account_gift_settings is missing or an empty str (tgforge leaves out a None):
+      pass an AcceptedGiftTypes with each kind of gift set to True or False.
+  - entry: "chat identifier is empty"
+    error_code: 400
+    name: ChatIdentifierIsEmpty
+    hint: >-
+      chat_id is missing or an empty str while business_connection_id is set (a method sent on behalf of a business
+      account: a send or edit_message_… method, stop_poll, pin_chat_message, unpin_chat_message, send_chat_action,
+      read_business_message), or new_owner_chat_id of transfer_gift is missing or empty: pass the chat's int id, such as
+      the chat.id of the business message.
+  - entry: "invalid chat_id specified"
+    error_code: 400
+    name: InvalidChatIdSpecified
+    hint: >-
+      chat_id of get_chat_menu_button or set_chat_menu_button is 0, negative or no integer: these methods take a
+      private chat only, given by the user's id (a positive int, such as message.from_user.id), never a group's or a
+      channel's id or a @username. Leave chat_id out for the bot's default menu button.
+  - entry: "invalid correct option identifier specified"
+    error_code: 400
+    name: InvalidCorrectOptionIdentifierSpecified
+    hint: >-
+      An item of correct_option_ids of send_poll (a quiz) is a JSON number that is no 32-bit integer: a float such as
+      1.0 or 0.5, or a number out of range. Pass the 0-based int positions of the correct options, such as [0].
+  - entry: "invalid profile photo type specified"
+    error_code: 400
+    name: InvalidProfilePhotoTypeSpecified
+    hint: >-
+      The type of photo of set_my_profile_photo or set_business_account_profile_photo is neither "static" nor
+      "animated". InputProfilePhotoStatic and InputProfilePhotoAnimated send their type themselves, so a hand-built
+      dict or str was sent (bot.call()): pass one of them.
+  - entry: "invalid query result specified"
+    error_code: 400
+    name: InvalidQueryResultSpecified
+    hint: >-
+      result of answer_chat_join_request_query is none of "approve", "decline" and "queue" (the Bot API server ignores
+      their case and surrounding spaces): pass one of them.
+  - entry: "invalid receiver_user_id specified"
+    error_code: 400
+    name: InvalidReceiverUserIdSpecified
+    hint: >-
+      receiver_user_id of edit_ephemeral_message_text, edit_ephemeral_message_media, edit_ephemeral_message_caption,
+      edit_ephemeral_message_reply_markup or delete_ephemeral_message is missing, 0, negative or no integer: pass the
+      id of the user who received the ephemeral message.
+  - entry: "invalid story content type specified"
+    error_code: 400
+    name: InvalidStoryContentTypeSpecified
+    hint: >-
+      The type of content of post_story or edit_story is neither "photo" nor "video". InputStoryContentPhoto and
+      InputStoryContentVideo send their type themselves, so a hand-built dict or str was sent (bot.call()): pass one
+      of them.
+  - entry: "invalid suggested post price currency specified"
+    error_code: 400
+    name: InvalidSuggestedPostPriceCurrencySpecified
+    hint: >-
+      The currency of the price of suggested_post_parameters is neither "XTR" nor "TON" (the Bot API server compares
+      them case-sensitively): pass a SuggestedPostPrice with currency "XTR" and an amount in Telegram Stars, or "TON"
+      and an amount in nanograms.
+  - entry: "latitude is empty"
+    error_code: 400
+    name: LatitudeIsEmpty
+    hint: >-
+      latitude of send_location, send_venue or edit_message_live_location is missing (tgforge leaves out a None), an
+      empty str or only spaces: pass the latitude as a float.
+  - entry: "longitude is empty"
+    error_code: 400
+    name: LongitudeIsEmpty
+    hint: >-
+      longitude of send_location, send_venue or edit_message_live_location is missing (tgforge leaves out a None), an
+      empty str or only spaces: pass the longitude as a float.
+  - entry: "message identifier is not specified"
+    error_code: 400
+    name: MessageIdentifierIsNotSpecified
+    hint: >-
+      An edit_message_… method (edit_message_text, edit_message_caption, edit_message_media,
+      edit_message_live_location, stop_message_live_location, edit_message_widget_data, edit_message_reply_markup),
+      set_game_score or get_game_high_scores got neither chat_id and message_id nor a non-empty inline_message_id.
+      Pass chat_id and message_id for a message in a chat, or the inline_message_id of the update (CallbackQuery,
+      ChosenInlineResult) for a message sent via inline mode.
+  - entry: "message identifiers are not specified"
+    error_code: 400
+    name: MessageIdentifiersAreNotSpecified
+    hint: >-
+      message_ids of forward_messages, copy_messages, delete_messages or delete_business_messages is missing or an
+      empty str, or an empty list in forward_messages or copy_messages: pass a list of 1-100 message ids, such as
+      [message.message_id].
+  - entry: 'parameter "currency" is required'
+    error_code: 400
+    name: ParameterCurrencyIsRequired
+    hint: >-
+      currency of send_invoice or create_invoice_link is an empty str (or missing: tgforge leaves out a None): pass a
+      three-letter ISO 4217 code, or "XTR" for payments in Telegram Stars.
+  - entry: 'parameter "custom_emoji_ids" is required'
+    error_code: 400
+    name: ParameterCustomEmojiIdsIsRequired
+    hint: >-
+      custom_emoji_ids of get_custom_emoji_stickers is missing or an empty str (tgforge leaves out a None; a list is
+      sent as JSON, an empty one too): pass a list of custom emoji ids as str, such as entity.custom_emoji_id.
+  - entry: 'parameter "description" is required'
+    error_code: 400
+    name: ParameterDescriptionIsRequired
+    hint: >-
+      description of send_invoice or create_invoice_link is an empty str (or missing: tgforge leaves out a None): pass
+      the product description.
+  - entry: 'parameter "error_message" is required'
+    error_code: 400
+    name: ParameterErrorMessageIsRequired
+    hint: >-
+      answer_shipping_query or answer_pre_checkout_query was called with ok=False and no error_message (or an empty
+      one): pass the reason the order can't go on, which Telegram shows to the user, or ok=True.
+  - entry: 'parameter "first_name" is required'
+    error_code: 400
+    name: ParameterFirstNameIsRequired
+    hint: >-
+      first_name of send_contact or set_business_account_name is an empty str (or missing: tgforge leaves out a None):
+      pass a non-empty first name.
+  - entry: 'parameter "from_chat_id" is required'
+    error_code: 400
+    name: ParameterFromChatIdIsRequired
+    hint: >-
+      from_chat_id of forward_message, forward_messages, copy_message, copy_messages or repost_story is an empty str
+      (or missing: tgforge leaves out a None): pass the id or @username of the chat the message or story comes from,
+      such as message.chat.id.
+  - entry: 'parameter "game_short_name" is required'
+    error_code: 400
+    name: ParameterGameShortNameIsRequired
+    hint: >-
+      game_short_name of send_game is an empty str (or missing: tgforge leaves out a None): pass the short name of a
+      game set up for the bot via @BotFather.
+  - entry: 'parameter "html" is required'
+    error_code: 400
+    name: ParameterHtmlIsRequired
+    hint: >-
+      html of send_widget is an empty str (or missing: tgforge leaves out a None): pass the HTML of the widget.
+  - entry: 'parameter "method" is required'
+    error_code: 400
+    name: ParameterMethodIsRequired
+    hint: >-
+      The Bot API server's sendCustomRequest, which the Bot API docs don't list and tgforge has no method for, got no
+      method parameter: only bot.call("sendCustomRequest", …) sends it, and it needs a non-empty method.
+  - entry: 'parameter "payload" is required'
+    error_code: 400
+    name: ParameterPayloadIsRequired
+    hint: >-
+      payload of send_invoice or create_invoice_link is an empty str (or missing: tgforge leaves out a None): pass a
+      non-empty bot-defined payload, such as an order id, which comes back in the SuccessfulPayment.
+  - entry: 'parameter "phone_number" is required'
+    error_code: 400
+    name: ParameterPhoneNumberIsRequired
+    hint: >-
+      phone_number of send_contact is an empty str (or missing: tgforge leaves out a None): pass the contact's phone
+      number.
+  - entry: 'parameter "prices" is required'
+    error_code: 400
+    name: ParameterPricesIsRequired
+    hint: >-
+      prices of send_invoice or create_invoice_link is missing (tgforge leaves out a None) or an empty str; a list is
+      sent as JSON, an empty one too. Pass a list of LabeledPrice, such as [LabeledPrice(label="Total", amount=500)].
+  - entry: 'parameter "shipping_options" is required'
+    error_code: 400
+    name: ParameterShippingOptionsIsRequired
+    hint: >-
+      answer_shipping_query was called with ok=True and no shipping_options (or an empty str): pass the list of
+      ShippingOption objects available for the address, or ok=False with an error_message.
+  - entry: 'parameter "telegram_payment_charge_id" is required'
+    error_code: 400
+    name: ParameterTelegramPaymentChargeIdIsRequired
+    hint: >-
+      telegram_payment_charge_id of refund_star_payment is an empty str (or missing: tgforge leaves out a None): pass
+      the telegram_payment_charge_id of the SuccessfulPayment to refund.
+  - entry: 'parameter "title" is required'
+    error_code: 400
+    name: ParameterTitleIsRequired
+    hint: >-
+      title of send_invoice or create_invoice_link is an empty str (or missing: tgforge leaves out a None): pass the
+      product name.
+  - entry: 'parameter "web_app_url" is required'
+    error_code: 400
+    name: ParameterWebAppUrlIsRequired
+    hint: >-
+      web_app_url of send_chat_join_request_web_app is an empty str (or missing: tgforge leaves out a None): pass the
+      HTTPS URL of the Mini App to show to the user.
+  - entry: "photo isn't specified"
+    error_code: 400
+    name: PhotoIsntSpecified
+    hint: >-
+      photo of set_my_profile_photo or set_business_account_profile_photo is missing or an empty str (tgforge leaves
+      out a None): pass an InputProfilePhotoStatic or InputProfilePhotoAnimated with an InputFile.
+  - entry: "result isn't specified"
+    error_code: 400
+    name: ResultIsntSpecified
+    hint: >-
+      result of save_prepared_inline_message, answer_web_app_query or answer_guest_query is missing or an empty str
+      (tgforge leaves out a None): pass one InlineQueryResult.
+  - entry: "rich message must be non-empty"
+    error_code: 400
+    name: RichMessageMustBeNonEmpty
+    hint: >-
+      rich_message of send_rich_message or send_rich_message_draft is missing or an empty str (of edit_message_text or
+      edit_ephemeral_message_text an empty str), or an InputRichMessage has none of blocks, markdown and html, such as
+      InputRichMessage(): give it exactly one of them. In the InputRichMessageContent of a result of
+      answer_inline_query the text raises CantParseInlineQueryResult; tdlib's own check of the same text is never
+      reached, the Bot API server always sends one of them.
+  - entry: "sticker is not specified"
+    error_code: 400
+    name: StickerIsNotSpecified
+    hint: >-
+      sticker of set_sticker_position_in_set, delete_sticker_from_set, set_sticker_emoji_list, set_sticker_keywords or
+      set_sticker_mask_position, or old_sticker of replace_sticker_in_set, is missing, empty or only spaces: pass the
+      file_id of a sticker of the set, such as sticker.file_id.
+  - entry: "story content isn't specified"
+    error_code: 400
+    name: StoryContentIsntSpecified
+    hint: >-
+      content of post_story or edit_story is missing or an empty str (tgforge leaves out a None): pass an
+      InputStoryContentPhoto or InputStoryContentVideo with an InputFile.
+  - entry: "unsupported callback query mode specified"
+    error_code: 400
+    name: UnsupportedCallbackQueryModeSpecified
+    hint: >-
+      callback_query_mode of set_my_settings is none of "default", "auto" and "inline" (the Bot API server compares
+      them case-sensitively, and an empty str fails too): pass one of them, or leave callback_query_mode out to keep
+      the current mode.
+  - entry: "unsupported parse_mode"
+    error_code: 400
+    name: UnsupportedParseMode
+    hint: >-
+      A parse_mode (question_parse_mode, explanation_parse_mode, text_parse_mode and the like too, or the default of
+      Bot(parse_mode=…)) is none of "HTML", "MarkdownV2" and "Markdown" (the Bot API server ignores their case; "none"
+      or an empty str means no parse mode) while its text is not empty: pass one of them, such as parse_mode="HTML".
+      Inside the text of an object the server parses (the caption of an InputMedia, an InputPollOption, an
+      InputChecklist, a result of answer_inline_query) it raises that object's "Can't parse …" class instead.
+  - entry: "unsupported poll type specified"
+    error_code: 400
+    name: UnsupportedPollTypeSpecified
+    hint: >-
+      type of send_poll is neither "regular" nor "quiz" (the Bot API server compares them case-sensitively): pass one
+      of them, or leave type out for a regular poll.
+  - entry: "unsupported sticker type specified"
+    error_code: 400
+    name: UnsupportedStickerTypeSpecified
+    hint: >-
+      sticker_type of create_new_sticker_set is none of "regular", "mask" and "custom_emoji" (the Bot API server
+      compares them case-sensitively): pass one of them, or leave sticker_type out for regular stickers.
+  - entry: "user identifiers are not specified"
+    error_code: 400
+    name: UserIdentifiersAreNotSpecified
+    hint: >-
+      added_user_ids of set_managed_bot_access_settings was sent as an empty str with is_access_restricted True. A
+      list is sent as JSON, an empty one too, so only a hand-built value or bot.call() sends this: pass a list of up to
+      10 user ids, or leave added_user_ids out.
+  - entry: "emoji list must be non-empty"
+    error_code: 400
+    name: EmojiListMustBeNonEmpty
+    parent: CantParseEmojiList
+    hint: >-
+      emoji_list of set_sticker_emoji_list is an empty list: pass 1-20 emoji, such as ["👍"]. The empty emoji_list of an
+      InputSticker gets the same text inside "Can't parse sticker: …" or "Can't parse InputSticker: …", which raise
+      CantParseSticker and CantParseInputSticker.
+  - entry: "empty chat_id specified"
+    error_code: 400
+    name: EmptyChatIdSpecified
+    parent: CantParseBotCommandScope
+    hint: >-
+      The chat_id of a BotCommandScopeChat, BotCommandScopeChatAdministrators or BotCommandScopeChatMember (scope of
+      set_my_commands, get_my_commands or delete_my_commands) is an empty str: pass the chat's int id or @username.
+  - entry: "unsupported type specified"
+    error_code: 400
+    name: UnsupportedTypeSpecified
+    parent: CantParseBotCommandScope
+    hint: >-
+      The type of scope of set_my_commands, get_my_commands or delete_my_commands is no BotCommandScope type. The
+      BotCommandScope classes send their type themselves, so a hand-built dict or str was sent (bot.call()): pass one
+      of them, such as BotCommandScopeAllGroupChats(). A MessageEntity of an unknown type gets the same text inside
+      "Can't parse MessageEntity: …", which raises CantParseMessageEntity.
+  - entry: "invalid sticker format specified"
+    error_code: 400
+    name: InvalidStickerFormatSpecified
+    parent: CantParseSticker
+    hint: >-
+      A sticker format is none of "static", "animated" and "video" (the Bot API server compares them
+      case-sensitively): sticker_format of upload_sticker_file (an empty str fails too) and format of
+      set_sticker_set_thumbnail (sent alone), or the format of the InputSticker of add_sticker_to_set or
+      replace_sticker_in_set (inside "Can't parse sticker: …"), this class; in create_new_sticker_set
+      CantParseInputSticker. Pass one of them.
+  - entry: "labeledprice label must be non-empty"
+    error_code: 400
+    name: LabeledPriceLabelMustBeNonEmpty
+    parent: CantParseLabeledPrice
+    hint: >-
+      An item of prices of send_invoice or create_invoice_link (or of an InputInvoiceMessageContent of the one result
+      of save_prepared_inline_message, answer_web_app_query or answer_guest_query) has an empty label: give each
+      LabeledPrice a label, such as LabeledPrice(label="Total", amount=500). In a ShippingOption it raises
+      CantParseShippingOption, in a result of answer_inline_query CantParseInlineQueryResult.
+  - entry: "shippingoption identifier must be non-empty"
+    error_code: 400
+    name: ShippingOptionIdentifierMustBeNonEmpty
+    parent: CantParseShippingOption
+    hint: >-
+      An item of shipping_options of answer_shipping_query has an empty id: give each ShippingOption an id, which
+      comes back as the shipping_option_id of the order.
+  - entry: "shippingoption title must be non-empty"
+    error_code: 400
+    name: ShippingOptionTitleMustBeNonEmpty
+    parent: CantParseShippingOption
+    hint: >-
+      An item of shipping_options of answer_shipping_query has an empty title: give each ShippingOption the name of
+      the shipping option that the user sees.
+  - entry: "menubutton has unsupported type"
+    error_code: 400
+    name: MenuButtonHasUnsupportedType
+    parent: CantParseMenuButton
+    hint: >-
+      The type of menu_button of set_chat_menu_button is none of "commands", "web_app" and "default". The MenuButton
+      classes send their type themselves, so a hand-built dict or str was sent (bot.call()): pass MenuButtonCommands(),
+      MenuButtonWebApp or MenuButtonDefault().
+  - entry: "invalid background color specified"
+    error_code: 400
+    name: InvalidBackgroundColorSpecified
+    parent: CantParseInputStoryArea
+    hint: >-
+      The background_color of a StoryAreaTypeWeather (areas of post_story or edit_story) is negative or above
+      0xFFFFFFFF: pass the ARGB color as an int in 0-0xFFFFFFFF, such as 0xFF2196F3.
+  - entry: "invalid story area type specified"
+    error_code: 400
+    name: InvalidStoryAreaTypeSpecified
+    parent: CantParseInputStoryArea
+    hint: >-
+      The type of a StoryArea (areas of post_story or edit_story) is an object whose type is none of "location",
+      "suggested_reaction", "link", "weather" and "unique_gift". The StoryAreaType classes send their type themselves, so a hand-built dict
+      was sent (bot.call()): pass one of them.
+  - entry: "invalid horizontal alignment specified"
+    error_code: 400
+    name: InvalidHorizontalAlignmentSpecified
+    parent: CantParseInputRichBlock
+    hint: >-
+      The align of a RichBlockTableCell, or of an InputRichBlockButtons, in a block of an InputRichMessage is none of
+      "left", "center" and "right" (the Bot API server compares them case-sensitively): pass one of them. A table cell's
+      text comes after "Can't parse InputRichBlock: Can't parse PageBlockTableCell: ", this class too; in a result of
+      answer_inline_query it raises CantParseInlineQueryResult.
+  - entry: "invalid vertical alignment specified"
+    error_code: 400
+    name: InvalidVerticalAlignmentSpecified
+    parent: CantParseInputRichBlock
+    hint: >-
+      The valign of a RichBlockTableCell in a block of an InputRichMessage is none of "top", "middle" and "bottom" (the
+      Bot API server compares them case-sensitively): pass one of them. The text comes after "Can't parse
+      InputRichBlock: Can't parse PageBlockTableCell: ", this class too; in a result of answer_inline_query it raises
+      CantParseInlineQueryResult.
+  - entry: "unsupported rich text type"
+    error_code: 400
+    name: UnsupportedRichTextType
+    parent: CantParseInputRichBlock
+    hint: >-
+      A RichText given as an object has a type that is no RichText type. The RichText classes send their type
+      themselves, so a hand-built dict was sent (bot.call()): pass a str, a list, or one of the RichText classes, such
+      as RichTextBold. In a block of an InputRichMessage the text comes inside "Can't parse InputRichBlock: …", and in
+      quote_rich_texts of the reply_parameters alone: this class both ways; in a result of answer_inline_query it
+      raises CantParseInlineQueryResult.
+  - entry: "invalid rich text specified"
+    error_code: 400
+    name: InvalidRichTextSpecified
+    parent: CantParseInputRichBlock
+    hint: >-
+      A RichText is a number or a boolean: a RichText is a str, a list of RichText, or one of the RichText classes,
+      such as RichTextBold(text="Note"). In a block of an InputRichMessage the text comes inside "Can't parse
+      InputRichBlock: …", and in quote_rich_texts of the reply_parameters alone: this class both ways; in a result of
+      answer_inline_query it raises CantParseInlineQueryResult.
+  - entry: "unexpected media type"
+    error_code: 400
+    name: UnexpectedMediaType
+    parent: CantParseInputRichBlock
+    hint: >-
+      The media of a media block of an InputRichMessage has a type other than the block's: an InputRichBlockPhoto takes
+      an InputMediaPhoto, an InputRichBlockVideo an InputMediaVideo, and so on, and the type of an InputMediaVoiceNote
+      must be "voice_note". Pass the InputMedia class of the block. In a result of answer_inline_query it raises
+      CantParseInlineQueryResult.
+  - entry: "is unsupported for the inline query result"
+    error_code: 400
+    name: IsUnsupportedForInlineQueryResult
+    parent: CantParseInlineQueryResult
+    hint: >-
+      The type of an inline query result is none of the InlineQueryResult types (article, audio, contact, document,
+      game, gif, location, mpeg4_gif, photo, sticker, venue, video, voice; case ignored): result of
+      save_prepared_inline_message, answer_web_app_query or answer_guest_query (sent alone), or an item of results of
+      answer_inline_query (inside "Can't parse InlineQueryResult: …"), this class both ways. The InlineQueryResult
+      classes send their type themselves, so a hand-built dict was sent (bot.call()): pass one of them.
+  - entry: "input message content is not specified"
+    error_code: 400
+    name: InputMessageContentIsNotSpecified
+    parent: CantParseInlineQueryResult
+    hint: >-
+      The input_message_content of an InlineQueryResultArticle holds no content the Bot API server knows, such as an
+      InputTextMessageContent with an empty message_text: an article needs its content. Pass an InputMessageContent
+      with its required fields, a non-empty message_text for text. It comes alone from save_prepared_inline_message,
+      answer_web_app_query or answer_guest_query, and inside "Can't parse InlineQueryResult: …" from
+      answer_inline_query: this class both ways.
+  - entry: "invalid date-time format specified"
+    error_code: 400
+    name: InvalidDateTimeFormatSpecified
+    parent: CantParseMessageEntity
+    hint: >-
+      The date_time_format of a date_time MessageEntity, or of a RichTextDateTime, is neither "r" nor "R" (a relative
+      time) and holds a character other than t, T, d, D, w and W: pass "r", "R" or such letters, as the Bot API docs'
+      date-time entity formatting describes. An entity sends it inside "Can't parse MessageEntity: …", a
+      RichTextDateTime in quote_rich_texts of the reply_parameters alone: this class both ways; inside another object
+      (an InputMedia caption, a block of an InputRichMessage, a result of answer_inline_query) it raises that object's
+      "Can't parse …" class.
   # --- 409 Conflict ----------------------------------------------------------------------------------------------
   - name: TerminatedByOtherGetUpdates
     error_code: 409

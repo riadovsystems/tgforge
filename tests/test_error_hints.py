@@ -21,7 +21,12 @@ import tgforge.errors as e
 from tgforge import AsyncBot, Bot, InputFile
 from tgforge.filters import Owner, build_checks
 from tgforge.testing import AsyncMockBot, MockBot
-from tgforge.types import ReplyParameters
+from tgforge.types import (
+    InlineQueryResultArticle,
+    InputRichMessage,
+    InputTextMessageContent,
+    ReplyParameters,
+)
 from tgforge.utils.keyboards import button
 
 # (error_code, a description as the Bot API server sends it, the class it raises)
@@ -1054,6 +1059,65 @@ HINT_BATCHES = {
         "SuggestedTipAmountMustBeOfTypeNumberOrString",
         "UserIdentifierMustBeNumber",
     ],
+    "10d": [  # request parsing: missing, empty and invalid values
+        "AcceptedGiftTypesArentSpecified",
+        "ChatIdentifierIsEmpty",
+        "EmojiListMustBeNonEmpty",
+        "EmptyChatIdSpecified",
+        "InputMessageContentIsNotSpecified",
+        "InvalidBackgroundColorSpecified",
+        "InvalidChatIdSpecified",
+        "InvalidCorrectOptionIdentifierSpecified",
+        "InvalidDateTimeFormatSpecified",
+        "InvalidHorizontalAlignmentSpecified",
+        "InvalidProfilePhotoTypeSpecified",
+        "InvalidQueryResultSpecified",
+        "InvalidReceiverUserIdSpecified",
+        "InvalidRichTextSpecified",
+        "InvalidStickerFormatSpecified",
+        "InvalidStoryAreaTypeSpecified",
+        "InvalidStoryContentTypeSpecified",
+        "InvalidSuggestedPostPriceCurrencySpecified",
+        "InvalidVerticalAlignmentSpecified",
+        "IsUnsupportedForInlineQueryResult",
+        "LabeledPriceLabelMustBeNonEmpty",
+        "LatitudeIsEmpty",
+        "LongitudeIsEmpty",
+        "MenuButtonHasUnsupportedType",
+        "MessageIdentifierIsNotSpecified",
+        "MessageIdentifiersAreNotSpecified",
+        "ParameterCurrencyIsRequired",
+        "ParameterCustomEmojiIdsIsRequired",
+        "ParameterDescriptionIsRequired",
+        "ParameterErrorMessageIsRequired",
+        "ParameterFirstNameIsRequired",
+        "ParameterFromChatIdIsRequired",
+        "ParameterGameShortNameIsRequired",
+        "ParameterHtmlIsRequired",
+        "ParameterMethodIsRequired",
+        "ParameterPayloadIsRequired",
+        "ParameterPhoneNumberIsRequired",
+        "ParameterPricesIsRequired",
+        "ParameterShippingOptionsIsRequired",
+        "ParameterTelegramPaymentChargeIdIsRequired",
+        "ParameterTitleIsRequired",
+        "ParameterWebAppUrlIsRequired",
+        "PhotoIsntSpecified",
+        "ResultIsntSpecified",
+        "RichMessageMustBeNonEmpty",
+        "ShippingOptionIdentifierMustBeNonEmpty",
+        "ShippingOptionTitleMustBeNonEmpty",
+        "StickerIsNotSpecified",
+        "StoryContentIsntSpecified",
+        "UnexpectedMediaType",
+        "UnsupportedCallbackQueryModeSpecified",
+        "UnsupportedParseMode",
+        "UnsupportedPollTypeSpecified",
+        "UnsupportedRichTextType",
+        "UnsupportedStickerTypeSpecified",
+        "UnsupportedTypeSpecified",
+        "UserIdentifiersAreNotSpecified",
+    ],
 }
 CATALOGUE_HINTS = {error.name: error for error in OVERRIDES.errors if error.entry and not error.inside}
 # hinted entries with no class of their own: sent only inside another wrapper's text (DEC-192)
@@ -1097,6 +1161,7 @@ def test_every_catalogue_hint_is_in_a_batch() -> None:
     assert len(HINT_BATCHES["10a"]) == len(set(HINT_BATCHES["10a"])) == 41
     assert len(HINT_BATCHES["10b"]) == len(set(HINT_BATCHES["10b"])) == 31
     assert len(HINT_BATCHES["10c"]) == len(set(HINT_BATCHES["10c"])) == 41
+    assert len(HINT_BATCHES["10d"]) == len(set(HINT_BATCHES["10d"])) == 57
     assert {entry: hint.inside for entry, hint in INSIDE_HINTS.items()} == {  # and 5 of batch 10b without a class
         "can't parse inputchecklisttask": "CantParseInputChecklist",
         "can't parse inputrichblocklistitem": "CantParseInputRichBlock",
@@ -1221,9 +1286,9 @@ def test_the_member_list_limit_has_its_own_class() -> None:
 
 
 def test_the_shorter_topic_and_chat_texts_keep_their_own_classes() -> None:
-    """The longer texts of batch 3b win over the shorter ones they contain; until batch 10d hints it, the shipping
-    option text is taken by TitleMustBeNonEmpty (DEC-185); batches 6 and 9b gave the sticker set and game texts their
-    own classes."""
+    """The longer texts of batch 3b win over the shorter ones they contain; the shipping option text, taken by
+    TitleMustBeNonEmpty until batch 10d, has its own class nested under CantParseShippingOption, both unreleased
+    (DEC-185); batches 6 and 9b gave the sticker set and game texts their own classes."""
     assert type(e.error_for(400, "Bad Request: the chat is not a forum")) is e.TheChatIsNotAForum
     assert type(e.error_for(400, "Bad Request: chat is not a forum")) is e.ChatIsNotAForum
     assert type(e.error_for(400, "Bad Request: scheduled message can't be pinned")) is e.ScheduledMessageCantBePinned
@@ -1237,7 +1302,12 @@ def test_the_shorter_topic_and_chat_texts_keep_their_own_classes() -> None:
     assert type(e.error_for(400, "Bad Request: sticker set title must be non-empty")) is e.StickerSetTitleMustBeNonEmpty
     assert type(e.error_for(400, "Bad Request: name must be non-empty")) is e.NameMustBeNonEmpty
     assert type(e.error_for(400, "Bad Request: title must be non-empty")) is e.TitleMustBeNonEmpty
-    assert type(e.error_for(400, "Bad Request: shippingOption title must be non-empty")) is e.TitleMustBeNonEmpty
+    shipping = e.error_for(400, "Bad Request: shippingOption title must be non-empty")
+    assert type(shipping) is e.ShippingOptionTitleMustBeNonEmpty
+    assert not isinstance(shipping, e.TitleMustBeNonEmpty)
+    wrapped = e.error_for(400, "Bad Request: Can't parse ShippingOption: ShippingOption title must be non-empty")
+    assert type(wrapped) is e.ShippingOptionTitleMustBeNonEmpty
+    assert isinstance(wrapped, e.CantParseShippingOption)
 
 
 def test_the_docs_table_shows_a_hint_as_written() -> None:
@@ -1593,7 +1663,8 @@ def test_the_game_and_rich_block_texts_keep_their_own_classes() -> None:
     """Batch 9b: "game short name must be non-empty" raises its own class, no longer the shorter "name must be
     non-empty" of batch 3b, both unreleased (DEC-185); the date format of a <tg-time> tag is nested under
     CantParseEntities (DEC-187); the wrapped "emoji list must be non-empty" texts raise their wrapper since batch 10b,
-    no longer "list must be non-empty", before any release."""
+    no longer "list must be non-empty", and since batch 10d the class nested under "Can't parse emoji list", before
+    any release."""
     game = e.error_for(400, "Bad Request: Game short name must be non-empty")
     assert type(game) is e.GameShortNameMustBeNonEmpty
     assert not isinstance(game, e.NameMustBeNonEmpty)
@@ -1607,7 +1678,9 @@ def test_the_game_and_rich_block_texts_keep_their_own_classes() -> None:
     list_item = e.error_for(400, "Bad Request: List item must be non-empty")
     assert type(list_item) is e.ListItemMustBeNonEmpty
     emoji = e.error_for(400, "Bad Request: Can't parse emoji list: emoji list must be non-empty")
-    assert type(emoji) is e.CantParseEmojiList
+    assert type(emoji) is e.EmojiListMustBeNonEmpty
+    assert isinstance(emoji, e.CantParseEmojiList)
+    assert not isinstance(emoji, e.ListMustBeNonEmpty)
     tag = e.error_for(400, "Bad Request: TAG_INVALID")
     assert type(tag) is e.TagInvalid
     assert not isinstance(tag, e.CustomTitleInvalid)
@@ -1679,9 +1752,10 @@ def test_the_request_item_texts_keep_their_own_classes() -> None:
         ("Can't parse stickers JSON object", e.CantParseStickersJsonObject),
         ("Can't parse BotCommandScope JSON object", e.CantParseBotCommandScopeJsonObject),
         ("Can't parse keyboard button JSON object", e.CantParseKeyboardButtonJsonObject),
-        ("Can't parse sticker: Invalid sticker format specified", e.CantParseSticker),
+        # batch 10d nests the format and scope reasons under the wrapper of their first source
+        ("Can't parse sticker: Invalid sticker format specified", e.InvalidStickerFormatSpecified),
         ("Can't parse InputSticker: emoji list must be non-empty", e.CantParseInputSticker),
-        ("Can't parse BotCommandScope: Unsupported type specified", e.CantParseBotCommandScope),
+        ("Can't parse BotCommandScope: Unsupported type specified", e.UnsupportedTypeSpecified),
         ("Can't parse BotCommand: Can't find field \"description\"", e.CantParseBotCommand),
         (
             "Can't parse keyboard button: KeyboardButton must be a String or an Object",
@@ -1696,7 +1770,7 @@ def test_the_request_item_texts_keep_their_own_classes() -> None:
             "Can't parse InputChecklist: Can't parse InputChecklistTask: Can't find field \"id\"",
             e.CantParseInputChecklist,
         ),
-        ("Can't parse ShippingOption: ShippingOption title must be non-empty", e.CantParseShippingOption),
+        ("Can't parse ShippingOption: ShippingOption title must be non-empty", e.ShippingOptionTitleMustBeNonEmpty),
         (
             "Can't parse ShippingOption: Can't parse shipping option prices: Can't parse LabeledPrice: LabeledPrice "
             "label must be non-empty",
@@ -1840,6 +1914,121 @@ def test_a_mistyped_list_item_is_sent_as_its_python_type() -> None:
     assert as_int["custom_emoji_ids"] == [5368324170671202286]  # a JSON number: "must be of type String"
     assert poll["correct_option_ids"] == [0]
     assert quote["reply_parameters"]["quote_rich_texts"] == [None]  # JSON null: "must not contain null"
+
+
+def test_the_missing_and_invalid_value_texts_keep_their_own_classes() -> None:
+    """Batch 10d: a reason a wrapper sends is nested under the wrapper of the function that raises it, else under the
+    first wrapper in Client.cpp (DEC-189, DEC-194), and raises it also sent alone; inside another wrapper's text the
+    outermost one wins (DEC-191); "Unsupported parse_mode", sent alone by every method with a parse_mode, is a plain
+    class (DEC-195)."""
+    for text, cls in (
+        ("Can't parse emoji list: emoji list must be non-empty", e.EmojiListMustBeNonEmpty),
+        ("Can't parse sticker: emoji list must be non-empty", e.CantParseSticker),
+        ("Can't parse InputSticker: emoji list must be non-empty", e.CantParseInputSticker),
+        ("Can't parse BotCommandScope: Empty chat_id specified", e.EmptyChatIdSpecified),
+        ("Can't parse BotCommandScope: Unsupported type specified", e.UnsupportedTypeSpecified),
+        ("Can't parse MessageEntity: Unsupported type specified", e.CantParseMessageEntity),
+        ("Invalid sticker format specified", e.InvalidStickerFormatSpecified),  # upload_sticker_file
+        ("Can't parse sticker: Invalid sticker format specified", e.InvalidStickerFormatSpecified),
+        ("Can't parse InputSticker: Invalid sticker format specified", e.CantParseInputSticker),
+        ("Can't parse LabeledPrice: LabeledPrice label must be non-empty", e.LabeledPriceLabelMustBeNonEmpty),
+        (
+            "Can't parse ShippingOption: Can't parse shipping option prices: Can't parse LabeledPrice: LabeledPrice "
+            "label must be non-empty",
+            e.CantParseShippingOption,
+        ),
+        (
+            "Can't parse InlineQueryResult: Can't parse LabeledPrice: LabeledPrice label must be non-empty",
+            e.CantParseInlineQueryResult,
+        ),
+        (
+            "Can't parse ShippingOption: ShippingOption identifier must be non-empty",
+            e.ShippingOptionIdentifierMustBeNonEmpty,
+        ),
+        ("Can't parse ShippingOption: ShippingOption title must be non-empty", e.ShippingOptionTitleMustBeNonEmpty),
+        ("Can't parse menu button: MenuButton has unsupported type", e.MenuButtonHasUnsupportedType),
+        ("Can't parse InputStoryArea: invalid background color specified", e.InvalidBackgroundColorSpecified),
+        ("Can't parse InputStoryArea: invalid story area type specified", e.InvalidStoryAreaTypeSpecified),
+        (
+            "Can't parse InputRichBlock: Can't parse PageBlockTableCell: Invalid horizontal alignment specified",
+            e.InvalidHorizontalAlignmentSpecified,
+        ),
+        ("Can't parse InputRichBlock: Invalid horizontal alignment specified", e.InvalidHorizontalAlignmentSpecified),
+        (
+            "Can't parse InputRichBlock: Can't parse PageBlockTableCell: Invalid vertical alignment specified",
+            e.InvalidVerticalAlignmentSpecified,
+        ),
+        ("Unsupported rich text type", e.UnsupportedRichTextType),  # quote_rich_texts of reply_parameters
+        ("Can't parse InputRichBlock: Unsupported rich text type", e.UnsupportedRichTextType),
+        ("Invalid rich text specified", e.InvalidRichTextSpecified),
+        (
+            "Can't parse InputRichBlock: Can't parse InputRichBlockListItem: Can't parse InputRichBlock: Invalid rich "
+            "text specified",
+            e.InvalidRichTextSpecified,
+        ),
+        ('Can\'t parse InputRichBlock: Unexpected media type "voice" for block "voice_note"', e.UnexpectedMediaType),
+        (
+            "Can't parse InlineQueryResult: Can't parse InputRichBlock: Invalid vertical alignment specified",
+            e.CantParseInlineQueryResult,
+        ),
+        ('type "foo" is unsupported for the inline query result', e.IsUnsupportedForInlineQueryResult),
+        (
+            'Can\'t parse InlineQueryResult: type "foo" is unsupported for the inline query result',
+            e.IsUnsupportedForInlineQueryResult,
+        ),
+        ("Input message content is not specified", e.InputMessageContentIsNotSpecified),
+        ("Can't parse InlineQueryResult: Input message content is not specified", e.InputMessageContentIsNotSpecified),
+        ("Can't parse MessageEntity: Invalid date-time format specified", e.InvalidDateTimeFormatSpecified),
+        ("Invalid date-time format specified", e.InvalidDateTimeFormatSpecified),  # a RichTextDateTime of a quote
+        (
+            "Can't parse InputMedia: Can't parse MessageEntity: Invalid date-time format specified",
+            e.CantParseInputMedia,
+        ),
+        ("Can't parse InputRichBlock: Invalid date-time format specified", e.CantParseInputRichBlock),
+        ("Unsupported parse_mode", e.UnsupportedParseMode),
+        ("Can't parse InputMedia: Unsupported parse_mode", e.CantParseInputMedia),
+        ("Can't parse InputPollOption: Unsupported parse_mode", e.CantParseInputPollOption),
+        ("Rich message must be non-empty", e.RichMessageMustBeNonEmpty),
+        ("Can't parse InlineQueryResult: Rich message must be non-empty", e.CantParseInlineQueryResult),
+        ("chat identifier is empty", e.ChatIdentifierIsEmpty),
+        ('Parameter "prices" is required', e.ParameterPricesIsRequired),
+    ):
+        assert type(e.error_for(400, f"Bad Request: {text}")) is cls, text
+    nested = {name: CATALOGUE_HINTS[name].parent for name in HINT_BATCHES["10d"] if CATALOGUE_HINTS[name].parent}
+    assert len(nested) == 18
+    assert nested["UnsupportedTypeSpecified"] == "CantParseBotCommandScope"  # its catalogue source, Client.cpp:11917
+    assert nested["InvalidDateTimeFormatSpecified"] == "CantParseMessageEntity"  # its first call, Client.cpp:12520
+    assert "UnsupportedParseMode" not in nested
+
+
+def test_a_missing_value_is_left_out_and_an_empty_list_is_sent() -> None:
+    """The batch 10d hints say tgforge leaves out a None (the Bot API server then reports the parameter missing), sends
+    a list, an empty one too, as JSON (so "… are not specified" or "parameter … is required" never comes from it), and
+    sends InputRichMessage() and an empty message_text as they are."""
+    requests: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        requests.append(request)
+        return httpx.Response(200, json={"ok": True, "result": True})
+
+    with Bot(TOKEN, transport=httpx.MockTransport(handler)) as bot:
+        bot.call("sendInvoice", chat_id=1, title="t", description="d", payload="p", currency="XTR", prices=[])
+        bot.call("setManagedBotAccessSettings", user_id=1, is_access_restricted=True, added_user_ids=[])
+        bot.call("sendLocation", chat_id=1, latitude=None, longitude=2.5)
+        bot.call("sendRichMessage", chat_id=1, rich_message=InputRichMessage())
+        bot.call(
+            "savePreparedInlineMessage",
+            user_id=1,
+            result=InlineQueryResultArticle(
+                id="1", title="t", input_message_content=InputTextMessageContent(message_text="")
+            ),
+        )
+    invoice, access, location, rich, article = (msgspec.json.decode(request.content) for request in requests)
+    assert invoice["prices"] == []
+    assert access["added_user_ids"] == []
+    assert "latitude" not in location
+    assert rich["rich_message"] == {}  # none of blocks, markdown and html: "Rich message must be non-empty"
+    assert article["result"]["input_message_content"] == {"message_text": ""}  # "Input message content is not …"
 
 
 @pytest.mark.parametrize(

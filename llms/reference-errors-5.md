@@ -1,5 +1,85 @@
 # Errors (5)
 
+## `FirstFileIdIsInvalid`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “first file_id is invalid”: Telegram sends “Bad Request: first file_id is invalid” (the error catalogue).
+
+What to do: tdlib was asked to join two records of one file without a valid first id, an internal error of the Bot API server's tdlib: send the request again; if it keeps failing, upload the file with InputFile rather than reusing its file_id.
+
+```python
+class FirstFileIdIsInvalid(BadRequest)
+```
+
+## `FirstNameMustBeEncodedInUtf8`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “first name must be encoded in utf-8”: Telegram sends “Bad Request: first name must be encoded in UTF-8” (the error catalogue).
+
+What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in the first_name of a contact: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
+
+```python
+class FirstNameMustBeEncodedInUtf8(BadRequest)
+```
+
+## `Forbidden`
+
+Error (tgforge.errors). `error_code` 403: the bot may not act in this chat or towards this user.
+
+What to do: The bot was blocked, removed or never allowed here: stop sending to this chat until that changes.
+
+```python
+class Forbidden(TelegramError)
+```
+
+## `FormSubmitDuplicate`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “form_submit_duplicate”: Telegram sends “Bad Request: FORM_SUBMIT_DUPLICATE” (the error catalogue).
+
+What to do: Telegram's code for a payment form submitted a second time (FORM_SUBMIT_DUPLICATE): send_gift, upgrade_gift, transfer_gift and transfer_business_account_stars pay through such a form, and this payment was already submitted once, so check whether the earlier request went through before you repeat it.
+
+```python
+class FormSubmitDuplicate(BadRequest)
+```
+
+## `FrozenMethodInvalid`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “frozen_method_invalid”: Telegram sends “Bad Request: FROZEN_METHOD_INVALID” (the error catalogue).
+
+What to do: Telegram's servers refused the method because the account making the request is frozen (FROZEN_METHOD_INVALID, sent as code 406 and answered as a 400 by the Bot API server): a bot sees this only while Telegram keeps its own account frozen, which the bot's code can't change.
+
+```python
+class FrozenMethodInvalid(BadRequest)
+```
+
+## `FrozenParticipantMissing`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “frozen_participant_missing”: Telegram sends “Bad Request: FROZEN_PARTICIPANT_MISSING” (the error catalogue).
+
+What to do: Telegram's servers refused the chat because the account making the request is frozen and can't access it (FROZEN_PARTICIPANT_MISSING): a bot sees this only while Telegram keeps its own account frozen, which the bot's code can't change.
+
+```python
+class FrozenParticipantMissing(BadRequest)
+```
+
+## `GameScoreCantBeSet`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “game score can't be set”: Telegram sends “Bad Request: game score can't be set” (the error catalogue).
+
+What to do: The message of set_game_score is not a game the bot may score: pass chat_id and message_id of a game message the bot sent itself with send_game (not another kind of message, nor a game sent through another bot's inline mode); in a channel the bot must also still be allowed to edit that post.
+
+```python
+class GameScoreCantBeSet(BadRequest)
+```
+
+## `GameShortNameMustBeEncodedInUtf8`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “game short name must be encoded in utf-8”: Telegram sends “Bad Request: game short name must be encoded in UTF-8” (the error catalogue).
+
+What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in game_short_name of send_game: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
+
+```python
+class GameShortNameMustBeEncodedInUtf8(BadRequest)
+```
+
 ## `GameShortNameMustBeNonEmpty`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “game short name must be non-empty”: Telegram sends “Bad Request: game short name must be non-empty” (the error catalogue).
@@ -370,6 +450,16 @@ What to do: tdlib got a thumbnail given as a file_id or URL; the Bot API server 
 class InputFileRemoteIsNotSupportedForThumbnails(BadRequest)
 ```
 
+## `InputMessageContentIsNotSpecified`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't parse inlinequeryresult: …input message content is not specified”, the text of `CantParseInlineQueryResult` around “Bad Request: input message content is not specified” (directly or inside another text it wraps), or that text alone (the error catalogue).
+
+What to do: The input_message_content of an InlineQueryResultArticle holds no content the Bot API server knows, such as an InputTextMessageContent with an empty message_text: an article needs its content. Pass an InputMessageContent with its required fields, a non-empty message_text for text. It comes alone from save_prepared_inline_message, answer_web_app_query or answer_guest_query, and inside "Can't parse InlineQueryResult: …" from answer_inline_query: this class both ways.
+
+```python
+class InputMessageContentIsNotSpecified(CantParseInlineQueryResult)
+```
+
 ## `InputMessageContentMustBeNonEmpty`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “input message content must be non-empty”: Telegram sends “Bad Request: input message content must be non-empty” (the error catalogue).
@@ -470,6 +560,16 @@ What to do: tdlib got music for a story that is not an audio file on Telegram's 
 class InvalidAudioFileIdentifierSpecified(BadRequest)
 ```
 
+## `InvalidBackgroundColorSpecified`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't parse inputstoryarea: …invalid background color specified”, the text of `CantParseInputStoryArea` around “Bad Request: invalid background color specified” (directly or inside another text it wraps), or that text alone (the error catalogue).
+
+What to do: The background_color of a StoryAreaTypeWeather (areas of post_story or edit_story) is negative or above 0xFFFFFFFF: pass the ARGB color as an int in 0-0xFFFFFFFF, such as 0xFF2196F3.
+
+```python
+class InvalidBackgroundColorSpecified(CantParseInputStoryArea)
+```
+
 ## `InvalidBasicGroupIdentifier`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “invalid basic group identifier”: Telegram sends “Bad Request: invalid basic group identifier” (the error catalogue).
@@ -510,6 +610,16 @@ What to do: The cache_time of edit_shared_widget_data is outside 5-3600 seconds:
 class InvalidCacheTimeSpecified(BadRequest)
 ```
 
+## `InvalidChatIdSpecified`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “invalid chat_id specified”: Telegram sends “Bad Request: invalid chat_id specified” (the error catalogue).
+
+What to do: chat_id of get_chat_menu_button or set_chat_menu_button is 0, negative or no integer: these methods take a private chat only, given by the user's id (a positive int, such as message.from_user.id), never a group's or a channel's id or a @username. Leave chat_id out for the bot's default menu button.
+
+```python
+class InvalidChatIdSpecified(BadRequest)
+```
+
 ## `InvalidChatIdentifierSpecified`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “invalid chat identifier specified”: Telegram sends “Bad Request: invalid chat identifier specified” (the error catalogue).
@@ -528,6 +638,16 @@ What to do: tdlib got a community id that is no valid one; communities are read 
 
 ```python
 class InvalidCommunityIdentifier(BadRequest)
+```
+
+## `InvalidCorrectOptionIdentifierSpecified`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “invalid correct option identifier specified”: Telegram sends “Bad Request: invalid correct option identifier specified” (the error catalogue).
+
+What to do: An item of correct_option_ids of send_poll (a quiz) is a JSON number that is no 32-bit integer: a float such as 1.0 or 0.5, or a number out of range. Pass the 0-based int positions of the correct options, such as [0].
+
+```python
+class InvalidCorrectOptionIdentifierSpecified(BadRequest)
 ```
 
 ## `InvalidCountryCodeSpecified`
@@ -570,6 +690,16 @@ What to do: unix_time of a "date_time" MessageEntity or of a RichTextDateTime is
 class InvalidDateSpecified(BadRequest)
 ```
 
+## `InvalidDateTimeFormatSpecified`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't parse messageentity: …invalid date-time format specified”, the text of `CantParseMessageEntity` around “Bad Request: invalid date-time format specified” (directly or inside another text it wraps), or that text alone (the error catalogue).
+
+What to do: The date_time_format of a date_time MessageEntity, or of a RichTextDateTime, is neither "r" nor "R" (a relative time) and holds a character other than t, T, d, D, w and W: pass "r", "R" or such letters, as the Bot API docs' date-time entity formatting describes. An entity sends it inside "Can't parse MessageEntity: …", a RichTextDateTime in quote_rich_texts of the reply_parameters alone: this class both ways; inside another object (an InputMedia caption, a block of an InputRichMessage, a result of answer_inline_query) it raises that object's "Can't parse …" class.
+
+```python
+class InvalidDateTimeFormatSpecified(CantParseMessageEntity)
+```
+
 ## `InvalidFileHttpUrlSpecified`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “invalid file http url specified: ”: Telegram sends “Bad Request: invalid file HTTP URL specified: …” (the error catalogue).
@@ -608,6 +738,16 @@ What to do: owned_gift_id (of convert_gift_to_stars, delete_business_account_gif
 
 ```python
 class InvalidGiftIdentifierSpecified(BadRequest)
+```
+
+## `InvalidHorizontalAlignmentSpecified`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't parse inputrichblock: …invalid horizontal alignment specified”, the text of `CantParseInputRichBlock` around “Bad Request: invalid horizontal alignment specified” (directly or inside another text it wraps), or that text alone (the error catalogue).
+
+What to do: The align of a RichBlockTableCell, or of an InputRichBlockButtons, in a block of an InputRichMessage is none of "left", "center" and "right" (the Bot API server compares them case-sensitively): pass one of them. A table cell's text comes after "Can't parse InputRichBlock: Can't parse PageBlockTableCell: ", this class too; in a result of answer_inline_query it raises CantParseInlineQueryResult.
+
+```python
+class InvalidHorizontalAlignmentSpecified(CantParseInputRichBlock)
 ```
 
 ## `InvalidIconColorSpecified`
@@ -688,174 +828,4 @@ What to do: The location's latitude or longitude is out of range: give latitude 
 
 ```python
 class InvalidLocationSpecified(BadRequest)
-```
-
-## `InvalidMapPropertiesSpecified`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “invalid map properties specified”: Telegram sends “Bad Request: invalid map properties specified” (the error catalogue).
-
-What to do: An InputRichBlockMap of a rich message has a zoom outside 0-24, a negative width or height, a width or height above 10000, a width and height above 10000 together, or one of them more than 20 times the other (a width with no height counts as such): pass values within those rules, or leave width and height out.
-
-```python
-class InvalidMapPropertiesSpecified(BadRequest)
-```
-
-## `InvalidMaxTipAmountOfCurrencySpecified`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “invalid max_tip_amount of the currency specified”: Telegram sends “Bad Request: invalid max_tip_amount of the currency specified” (the error catalogue).
-
-What to do: The max_tip_amount of send_invoice, create_invoice_link or an InputInvoiceMessageContent is negative or over 999999999999: pass a positive amount in the smallest units of the currency (145 for US$ 1.45), or leave it out (always for payments in Telegram Stars, which take no tips).
-
-```python
-class InvalidMaxTipAmountOfCurrencySpecified(BadRequest)
-```
-
-## `InvalidMediaPriceSpecified`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “invalid media price specified”: Telegram sends “Bad Request: invalid media price specified” (the error catalogue).
-
-What to do: send_paid_media got a star_count that is missing, zero or negative, or over 1000000: pass the price in Telegram Stars within the range its star_count documents.
-
-```python
-class InvalidMediaPriceSpecified(BadRequest)
-```
-
-## `InvalidMediaTimestampSpecified`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “invalid media timestamp specified”: Telegram sends “Bad Request: invalid media timestamp specified” (the error catalogue).
-
-What to do: A media timestamp entity (a link to a moment of the replied video or audio) has a negative time: send back the entities of a received message unchanged, and build new ones only of the MessageEntity types the Bot API documents.
-
-```python
-class InvalidMediaTimestampSpecified(BadRequest)
-```
-
-## `InvalidMessageContentSelfDestructTimeSpecified`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “invalid message content self-destruct time specified”: Telegram sends “Bad Request: invalid message content self-destruct time specified” (the error catalogue).
-
-What to do: The self-destruct timer of the media is outside what Telegram accepts (view once, or a few seconds up to a minute, in private chats): send the media without a timer.
-
-```python
-class InvalidMessageContentSelfDestructTimeSpecified(BadRequest)
-```
-
-## `InvalidMessageContentSpecified`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “invalid message content specified”: Telegram sends “Bad Request: invalid message content specified” (the error catalogue).
-
-What to do: An inline message (inline_message_id) was edited with a file not on Telegram's servers yet: edit_message_media takes a file_id or an HTTP URL there, never a new upload, and the rich_message of edit_message_text only previously uploaded files (by file_id).
-
-```python
-class InvalidMessageContentSpecified(BadRequest)
-```
-
-## `InvalidMessageContentType`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “invalid message content type”: Telegram sends “Bad Request: invalid message content type” (the error catalogue).
-
-What to do: An item of the send_media_group album is of a kind an album can't hold: pass only InputMediaAudio, InputMediaDocument, InputMediaLivePhoto, InputMediaPhoto and InputMediaVideo items.
-
-```python
-class InvalidMessageContentType(BadRequest)
-```
-
-## `InvalidMessageIdentifier`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “invalid message identifier”: Telegram sends “Bad Request: invalid message identifier” (the error catalogue).
-
-What to do: message_id is not an identifier any sent message can have (zero, negative, or out of range): pass the int Message.message_id of a message of that chat, never an update_id or a value computed by hand.
-
-```python
-class InvalidMessageIdentifier(BadRequest)
-```
-
-## `InvalidMessageIdentifierSpecified`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “invalid message identifier specified”: Telegram sends “Bad Request: invalid message identifier specified” (the error catalogue).
-
-What to do: A message_id of the request is not a valid message identifier: pass message_id exactly as a Message the bot received gave it (a positive int), never a computed one.
-
-```python
-class InvalidMessageIdentifierSpecified(BadRequest)
-```
-
-## `InvalidMessageRepeatPeriodSpecified`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “invalid message repeat period specified”: Telegram sends “Bad Request: invalid message repeat period specified” (the error catalogue).
-
-What to do: The repeat period of a scheduled message is not one Telegram offers; bots cannot schedule at all, so send each repetition from a periodic job of your own.
-
-```python
-class InvalidMessageRepeatPeriodSpecified(BadRequest)
-```
-
-## `InvalidMessageSpecified`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “invalid message specified”: Telegram sends “Bad Request: invalid message specified” (the error catalogue).
-
-What to do: The message named cannot be used for this request in that chat: check that message_id names a message already sent in chat_id, and not one of another chat.
-
-```python
-class InvalidMessageSpecified(BadRequest)
-```
-
-## `InvalidMessageThreadIdentifierSpecified`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “invalid message thread identifier specified”: Telegram sends “Bad Request: invalid message thread identifier specified” (the error catalogue).
-
-What to do: tdlib got a message thread id that is not valid; the Bot API server checks message_thread_id first (a wrong one gets MessageThreadNotFound) and passes only valid ids, so a bot sees this only from a modified Bot API server; ask its operator.
-
-```python
-class InvalidMessageThreadIdentifierSpecified(BadRequest)
-```
-
-## `InvalidNumberOfColorsSpecified`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “invalid number of colors specified”: Telegram sends “Bad Request: invalid number of colors specified” (the error catalogue).
-
-What to do: tdlib got a chat or profile photo made from a sticker, on a freeform gradient of other than 3 or 4 colors; no Bot API method sets such a photo, so a bot sees this only from a modified Bot API server; ask its operator.
-
-```python
-class InvalidNumberOfColorsSpecified(BadRequest)
-```
-
-## `InvalidNumberOfPaidMediaSpecified`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “invalid number of paid media specified”: Telegram sends “Bad Request: invalid number of paid media specified” (the error catalogue).
-
-What to do: The media of send_paid_media is an empty list or holds more than 10 items: pass 1-10 InputPaidMedia items, and send the rest with another call.
-
-```python
-class InvalidNumberOfPaidMediaSpecified(BadRequest)
-```
-
-## `InvalidPaidMediaFileSpecified`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “invalid paid media file specified”: Telegram sends “Bad Request: invalid paid media file specified” (the error catalogue).
-
-What to do: Telegram's servers refused a paid media item of send_paid_media as unusable (EXTENDED_MEDIA_INVALID): give only InputPaidMediaPhoto, InputPaidMediaLivePhoto and InputPaidMediaVideo items whose media is a photo or a video of that kind.
-
-```python
-class InvalidPaidMediaFileSpecified(BadRequest)
-```
-
-## `InvalidPollMediaContentSpecified`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “invalid poll media content specified”: Telegram sends “Bad Request: invalid poll media content specified” (the error catalogue).
-
-What to do: tdlib got media of a kind a poll can't carry as the media or explanation_media of send_poll; the Bot API server rejects such types itself ("Failed to parse InputPollMedia: …"), so a bot sees this only from a modified Bot API server; ask its operator.
-
-```python
-class InvalidPollMediaContentSpecified(BadRequest)
-```
-
-## `InvalidPollOptionMediaContentSpecified`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “invalid poll option media content specified”: Telegram sends “Bad Request: invalid poll option media content specified” (the error catalogue).
-
-What to do: tdlib got media of a kind a poll option can't carry as the media of an InputPollOption; the Bot API server rejects such types itself ("Failed to parse poll option media: …"), so a bot sees this only from a modified Bot API server; ask its operator.
-
-```python
-class InvalidPollOptionMediaContentSpecified(BadRequest)
 ```

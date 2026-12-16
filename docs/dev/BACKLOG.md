@@ -1962,7 +1962,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     Left of area "request parsing": 126, all pending: 10d (about 57 with the 16 "parameter … is required"), 10e
     (about 40), 10f (29). Checked against telegram-bot-api 5df614c (Client.cpp) and tdlib f10611e (tdutils'
     `JsonBuilder.cpp`: `extract_optional_field` refuses a non-object `price` first).
-  - [ ] Error hints, batch 10d — request parsing of Client.cpp: missing, empty and invalid values ("… is empty", "… is
+  - [x] Error hints, batch 10d — request parsing of Client.cpp: missing, empty and invalid values ("… is empty", "… is
     not specified", "… must be non-empty", "invalid … specified", "unsupported …"), as batch 1a. Verified the same
     way. It hints "shippingOption title must be non-empty", and must land before the next release: until then the
     unreleased `TitleMustBeNonEmpty` (batch 3b) takes that text, and a class of its own after a release would narrow
@@ -1971,9 +1971,41 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     wrapped ("Can't parse emoji list: …", "Can't parse sticker: …", "Can't parse InputSticker: …"), which raise their
     wrappers since batch 10b: nested under one of them (DEC-189: one parent). Its other entries a bot gets only inside
     a batch 10b wrapper ("LabeledPrice label must be non-empty", "ShippingOption identifier must be non-empty",
-    "Empty chat_id specified", …) are nested the same way (DEC-187).
+    "Empty chat_id specified", …) are nested the same way (DEC-187). Done: 57 hints, the "… is empty", "… is not
+    specified", "… isn't / aren't specified", "… must be non-empty", "empty … specified", "invalid … specified",
+    "unsupported …", "… has unsupported type", "unexpected media type" and the 16 "parameter … is required" entries of
+    the area. 39 plain classes (parameters read bare: the "parameter … is required" of get_required_string_arg,
+    business chat_id, inline_message_id, message_ids and added_user_ids, receiver_user_id and the menu button's
+    chat_id, latitude / longitude, profile photo, story content, the single inline result, rich_message, sticker
+    file_ids, poll type, sticker type, callback query mode, join request result, suggested post price currency,
+    correct option ids; and "Unsupported parse_mode", DEC-195), 18 nested under the wrapper of the function that
+    raises them, else the first in Client.cpp (DEC-194): `EmojiListMustBeNonEmpty` (CantParseEmojiList),
+    `EmptyChatIdSpecified` and `UnsupportedTypeSpecified` (CantParseBotCommandScope; a MessageEntity's unknown type
+    raises CantParseMessageEntity), `InvalidStickerFormatSpecified` (CantParseSticker; also bare from
+    upload_sticker_file and set_sticker_set_thumbnail), `LabeledPriceLabelMustBeNonEmpty`, the two ShippingOption
+    ones, `MenuButtonHasUnsupportedType`, the two story area ones, five under CantParseInputRichBlock (alignments, rich
+    text type and value, media type; the rich text ones also bare from quote_rich_texts), two under
+    CantParseInlineQueryResult (unknown result type, an article without content; also bare from the single-result
+    methods) and `InvalidDateTimeFormatSpecified` (CantParseMessageEntity; also bare from a RichTextDateTime of
+    quote_rich_texts). DEC-195: "Unsupported parse_mode" is a plain class, since every send method's own parse_mode
+    sends it bare, and only objects with their own parse_mode send it wrapped (which raises the wrapper). 12 wrapper
+    hints of batch 10b (and the `inside:` hint of PageBlockTableCell) rewritten to name their new subclasses.
+    Narrowed, all unreleased: `TitleMustBeNonEmpty` (3b) loses "shippingOption title must be non-empty" and
+    `ListMustBeNonEmpty` (9b) "emoji list must be non-empty" (now done, as the items above required), and the 10b
+    wrappers lose the 18 reasons to their new subclasses; the old/new error_class diff over every catalogue text,
+    bare and inside each wrapper, shows nothing else. td's own "Rich message must be non-empty" (RichMessage.cpp) is
+    never reached: Client.cpp always sends a source. Left of area "request parsing": 69, all pending: 10e (40) and 10f
+    (29). Note: Client.cpp also sends "Parameter \"checklist\" / \"media\" is required" (get_required_string_arg with
+    the field name passed through), which the catalogue's extractor misses, like `get_message_ids`' default name.
+    Checked against telegram-bot-api 5df614c (Client.cpp) and tdlib f10611e (RichMessage.cpp).
   - [ ] Error hints, batch 10e — request parsing of Client.cpp: the rest (files that must be uploaded as `InputFile`,
-    encodings, field combinations, limits), as batch 1a. Verified the same way.
+    encodings, field combinations, limits), as batch 1a. Verified the same way. 40 entries: the "there is no … in the
+    request" (10), "… must be uploaded as …", "too many …", "wrong …", the chat-type and administrator texts, "text
+    is too long", the UTF-8 payloads, "terminated by other setWebhook" (409). Several reach a bot only inside a batch
+    10b wrapper and are nested under it (DEC-187, DEC-194): "expected a Unicode emoji" and "too many emoji specified"
+    (get_sticker_emojis: CantParseEmojiList, as batch 10d's `EmojiListMustBeNonEmpty`), "wrong point specified in
+    MaskPosition" (CantParseMaskPosition), "wrong source specified", "wrong Telegram Passport element type specified"
+    and "hash isn't a valid base64-encoded string" (CantParsePassportElementError); check each one's call path.
   - [ ] Error hints, batch 10f — request parsing of Client.cpp, split from batch 10b by batch 10a: the "Expected an
     Array of …" texts (25: an array parameter or field that is no JSON array, e.g. a single value where a list is
     expected) and the four "Can't parse … as (a) Number" texts (`max_tip_amount`, message and user identifiers,

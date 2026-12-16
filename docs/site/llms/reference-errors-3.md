@@ -1,5 +1,35 @@
 # Errors (3)
 
+## `CantParseSticker`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't parse sticker: ”: Telegram sends “Bad Request: can't parse sticker: …” (the error catalogue).
+
+What to do: sticker of add_sticker_to_set or replace_sticker_in_set is JSON but no valid InputSticker; the text after the colon says why: an emoji_list that is empty, longer than 20 or holds no Unicode emoji, or an invalid mask_position (an empty sticker, or an attach:// name whose file is not in the request, raises its subclass StickerNotFound, a format other than static, animated and video InvalidStickerFormatSpecified, a sticker that is no JSON object InputStickerMustBeObject, and a keyword that is not a str KeywordMustBeString). Pass an InputSticker with sticker and emoji_list set.
+
+```python
+class CantParseSticker(BadRequest)
+```
+
+## `CantParseStickerJsonObject`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't parse sticker json object”: Telegram sends “Bad Request: can't parse sticker JSON object” (the error catalogue).
+
+What to do: sticker of add_sticker_to_set or replace_sticker_in_set is empty or not valid JSON: pass an InputSticker with the file inside it. An InputFile passed as sticker itself is sent as a file part, leaving the parameter empty, and a str is sent as it is, so it would have to be JSON text.
+
+```python
+class CantParseStickerJsonObject(BadRequest)
+```
+
+## `CantParseStickersJsonObject`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't parse stickers json object”: Telegram sends “Bad Request: can't parse stickers JSON object” (the error catalogue).
+
+What to do: stickers of create_new_sticker_set is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass a list of InputSticker objects.
+
+```python
+class CantParseStickersJsonObject(BadRequest)
+```
+
 ## `CantParseStoryAreasJsonObject`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't parse story areas json object”: Telegram sends “Bad Request: can't parse story areas JSON object” (the error catalogue).
@@ -770,6 +800,16 @@ What to do: The request had no chat_id, or an empty one: pass the chat's id as a
 class ChatIdIsEmpty(BadRequest)
 ```
 
+## `ChatIdentifierIsEmpty`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “chat identifier is empty”: Telegram sends “Bad Request: chat identifier is empty” (the error catalogue).
+
+What to do: chat_id is missing or an empty str while business_connection_id is set (a method sent on behalf of a business account: a send or edit_message_… method, stop_poll, pin_chat_message, unpin_chat_message, send_chat_action, read_business_message), or new_owner_chat_id of transfer_gift is missing or empty: pass the chat's int id, such as the chat.id of the business message.
+
+```python
+class ChatIdentifierIsEmpty(BadRequest)
+```
+
 ## `ChatIdentifierMustBeValidInteger`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “chat identifier must be a valid integer”: Telegram sends “Bad Request: chat identifier must be a valid Integer” (the error catalogue).
@@ -878,64 +918,4 @@ What to do: leave_chat or unban_chat_sender_chat got a private chat's chat_id: a
 
 ```python
 class ChatMemberStatusCantBeChangedInPrivateChats(BadRequest)
-```
-
-## `ChatMemberTagCantBeChangedInPrivateChats`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “chat member tag can't be changed in private chats”: Telegram sends “Bad Request: chat member tag can't be changed in private chats” (the error catalogue).
-
-What to do: tdlib was asked to set a member tag in a private chat; set_chat_member_tag works in groups and supergroups, and the Bot API server answers a private chat itself first, so a bot sees this only from a modified Bot API server; ask its operator.
-
-```python
-class ChatMemberTagCantBeChangedInPrivateChats(BadRequest)
-```
-
-## `ChatMigrated`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “group chat was upgraded to a supergroup chat”.
-
-What to do: The group became a supergroup: use error.migrate_to_chat_id as the new chat_id and store it instead of the old one.
-
-```python
-class ChatMigrated(BadRequest)
-```
-
-## `ChatMustBePrivateChat`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “chat must be a private chat”: Telegram sends “Bad Request: chat must be a private chat” (the error catalogue).
-
-What to do: A method called with business_connection_id got a chat_id that is not a private chat's (a group, supergroup or channel id, or 0): a business account's messages are sent, edited, pinned and read only in its private chats, so pass the chat.id of the business message (a positive int).
-
-```python
-class ChatMustBePrivateChat(BadRequest)
-```
-
-## `ChatNotFound`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “chat not found”.
-
-What to do: The chat_id is wrong, or the bot is not in that chat (never added or removed); a user must start the bot before it can write to them.
-
-```python
-class ChatNotFound(BadRequest)
-```
-
-## `ChatNotModified`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “chat_not_modified”: Telegram sends “Bad Request: CHAT_NOT_MODIFIED” (the error catalogue).
-
-What to do: The chat already has what the request sets (CHAT_NOT_MODIFIED), as when set_chat_permissions gets the permissions the chat has: skip a call that would change nothing, or ignore this error.
-
-```python
-class ChatNotModified(BadRequest)
-```
-
-## `ChatStickerSetCanBeSetOnlyForSupergroups`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “chat sticker set can be set only for supergroups”: Telegram sends “Bad Request: chat sticker set can be set only for supergroups” (the error catalogue).
-
-What to do: tdlib got a channel for a group sticker set; the Bot API server answers set_chat_sticker_set and delete_chat_sticker_set itself for any chat but a supergroup ("method is available only in supergroups"), so a bot sees this only from a modified Bot API server; ask its operator.
-
-```python
-class ChatStickerSetCanBeSetOnlyForSupergroups(BadRequest)
 ```
