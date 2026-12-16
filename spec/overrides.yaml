@@ -5088,7 +5088,8 @@ errors:
       wrapper (an item that is no JSON object raises its subclass InlineQueryResultMustBeObject, an unknown type
       IsUnsupportedForInlineQueryResult, and an article whose input_message_content holds no content
       InputMessageContentIsNotSpecified). Pass InlineQueryResult objects with their required fields set. A text that can't
-      be parsed with parse_mode raises CantParseEntities, and an empty message_text MessageTextIsEmpty.
+      be parsed with parse_mode raises CantParseEntities, and an empty legacy message_text field (no
+      input_message_content) MessageTextIsEmpty.
   - entry: "can't parse inputchecklist"
     error_code: 400
     name: CantParseInputChecklist
@@ -5190,10 +5191,11 @@ errors:
     name: CantParseSticker
     hint: >-
       sticker of add_sticker_to_set or replace_sticker_in_set is JSON but no valid InputSticker; the text after the
-      colon says why: an emoji_list that is empty, longer than 20 or holds no Unicode emoji, or an invalid
-      mask_position (an empty sticker, or an attach:// name whose file is not in the request, raises its subclass
-      StickerNotFound, a format other than static, animated and video InvalidStickerFormatSpecified, a sticker that is
-      no JSON object InputStickerMustBeObject, and a keyword that is not a str KeywordMustBeString). Pass an InputSticker with sticker and emoji_list set.
+      colon says why: a format other than static, animated, video and auto, an emoji_list that is empty, longer than
+      20 or holds no Unicode emoji, or an invalid mask_position (an empty sticker, or an attach:// name whose file is
+      not in the request, raises its subclass StickerNotFound, a sticker that is no JSON object
+      InputStickerMustBeObject, and a keyword that is not a str KeywordMustBeString). Pass an InputSticker with sticker
+      and emoji_list set.
   - entry: "sticker not found"
     error_code: 400
     name: StickerNotFound
@@ -5258,9 +5260,9 @@ errors:
     hint: >-
       An item of an entities parameter of the method (entities, caption_entities, question_entities, …) is no valid
       MessageEntity; the text after the colon says why: no JSON object, no offset or length, an unknown type, or a field
-      its type needs (url, user, custom_emoji_id, unix_time) missing or not valid (a date_time_format that is not valid
-      raises its subclass InvalidDateTimeFormatSpecified). Pass MessageEntity objects with offset, length and type. The entities of an InputMedia, an InputPollOption, an InputChecklist or its tasks, or a
-      result of answer_inline_query come inside that object's text and raise its class instead, the outermost wrapper.
+      its type needs (url, user, custom_emoji_id, unix_time, date_time_format) missing or not valid. Pass MessageEntity
+      objects with offset, length and type. The entities of an InputMedia, an InputPollOption, an InputChecklist or its
+      tasks, or a result of answer_inline_query come inside that object's text and raise its class instead, the outermost wrapper.
   - entry: "can't parse pageblocktablecell"
     error_code: 400
     inside: CantParseInputRichBlock
@@ -5912,6 +5914,23 @@ errors:
       added_user_ids of set_managed_bot_access_settings was sent as an empty str with is_access_restricted True. A
       list is sent as JSON, an empty one too, so only a hand-built value or bot.call() sends this: pass a list of up to
       10 user ids, or leave added_user_ids out.
+  - entry: "invalid sticker format specified"
+    error_code: 400
+    name: InvalidStickerFormatSpecified
+    hint: >-
+      sticker_format of upload_sticker_file, or format of set_sticker_set_thumbnail, is none of "static", "animated"
+      and "video" (the Bot API server compares them case-sensitively and also accepts "auto"; an empty format of
+      set_sticker_set_thumbnail means "auto", an empty sticker_format of upload_sticker_file fails): pass one of them. The format of an InputSticker gets the same text inside "Can't
+      parse sticker: …" or "Can't parse InputSticker: …", which raise CantParseSticker and CantParseInputSticker.
+  - entry: "invalid date-time format specified"
+    error_code: 400
+    name: InvalidDateTimeFormatSpecified
+    hint: >-
+      The date_time_format of a RichTextDateTime in quote_rich_texts of the reply_parameters is neither "r" nor "R" (a
+      relative time) and holds a character other than t, T, d, D, w and W: pass "r", "R" or such letters, as the Bot
+      API docs' date-time entity formatting describes. The same date_time_format of a date_time MessageEntity, or of a
+      RichTextDateTime in a block of an InputRichMessage, comes inside "Can't parse MessageEntity: …" or another
+      object's "Can't parse …: …" text, which raises that object's class.
   - entry: "emoji list must be non-empty"
     error_code: 400
     name: EmojiListMustBeNonEmpty
@@ -5936,16 +5955,6 @@ errors:
       BotCommandScope classes send their type themselves, so a hand-built dict or str was sent (bot.call()): pass one
       of them, such as BotCommandScopeAllGroupChats(). A MessageEntity of an unknown type gets the same text inside
       "Can't parse MessageEntity: …", which raises CantParseMessageEntity.
-  - entry: "invalid sticker format specified"
-    error_code: 400
-    name: InvalidStickerFormatSpecified
-    parent: CantParseSticker
-    hint: >-
-      A sticker format is none of "static", "animated" and "video" (the Bot API server compares them
-      case-sensitively): sticker_format of upload_sticker_file (an empty str fails too) and format of
-      set_sticker_set_thumbnail (sent alone), or the format of the InputSticker of add_sticker_to_set or
-      replace_sticker_in_set (inside "Can't parse sticker: …"), this class; in create_new_sticker_set
-      CantParseInputSticker. Pass one of them.
   - entry: "labeledprice label must be non-empty"
     error_code: 400
     name: LabeledPriceLabelMustBeNonEmpty
@@ -6058,17 +6067,6 @@ errors:
       with its required fields, a non-empty message_text for text. It comes alone from save_prepared_inline_message,
       answer_web_app_query or answer_guest_query, and inside "Can't parse InlineQueryResult: …" from
       answer_inline_query: this class both ways.
-  - entry: "invalid date-time format specified"
-    error_code: 400
-    name: InvalidDateTimeFormatSpecified
-    parent: CantParseMessageEntity
-    hint: >-
-      The date_time_format of a date_time MessageEntity, or of a RichTextDateTime, is neither "r" nor "R" (a relative
-      time) and holds a character other than t, T, d, D, w and W: pass "r", "R" or such letters, as the Bot API docs'
-      date-time entity formatting describes. An entity sends it inside "Can't parse MessageEntity: …", a
-      RichTextDateTime in quote_rich_texts of the reply_parameters alone: this class both ways; inside another object
-      (an InputMedia caption, a block of an InputRichMessage, a result of answer_inline_query) it raises that object's
-      "Can't parse …" class.
   # --- 409 Conflict ----------------------------------------------------------------------------------------------
   - name: TerminatedByOtherGetUpdates
     error_code: 409

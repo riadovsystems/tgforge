@@ -362,12 +362,12 @@ class InvalidStickerEmojis(BadRequest)
 
 ## `InvalidStickerFormatSpecified`
 
-Error (tgforge.errors). `error_code` 400 with a description containing “can't parse sticker: …invalid sticker format specified”, the text of `CantParseSticker` around “Bad Request: invalid sticker format specified” (directly or inside another text it wraps), or that text alone (the error catalogue).
+Error (tgforge.errors). `error_code` 400 with a description containing “invalid sticker format specified”: Telegram sends “Bad Request: invalid sticker format specified” (the error catalogue).
 
-What to do: A sticker format is none of "static", "animated" and "video" (the Bot API server compares them case-sensitively): sticker_format of upload_sticker_file (an empty str fails too) and format of set_sticker_set_thumbnail (sent alone), or the format of the InputSticker of add_sticker_to_set or replace_sticker_in_set (inside "Can't parse sticker: …"), this class; in create_new_sticker_set CantParseInputSticker. Pass one of them.
+What to do: sticker_format of upload_sticker_file, or format of set_sticker_set_thumbnail, is none of "static", "animated" and "video" (the Bot API server compares them case-sensitively and also accepts "auto"; an empty format of set_sticker_set_thumbnail means "auto", an empty sticker_format of upload_sticker_file fails): pass one of them. The format of an InputSticker gets the same text inside "Can't parse sticker: …" or "Can't parse InputSticker: …", which raise CantParseSticker and CantParseInputSticker.
 
 ```python
-class InvalidStickerFormatSpecified(CantParseSticker)
+class InvalidStickerFormatSpecified(BadRequest)
 ```
 
 ## `InvalidStickerSetNameIsSpecified`

@@ -8172,8 +8172,8 @@ of Zensical, Markdown or redis-py (the tests exist to check the real packages); 
 
 ## DEC-194. A class nested under a wrapper from the catalogue takes its text anywhere inside the wrapper's — `active`
 
-→ A text sent bare by a method's own parameter of every send method, and inside wrappers only as a field of their
-objects, gets a plain class, not a parent ("Unsupported parse_mode"): DEC-195.
+→ A reason read from a method's own parameter, and inside wrappers only as a field of their objects, or sent bare
+where no wrapper names it, gets a plain class, not a parent ("Unsupported parse_mode"): DEC-195.
 
 Stage 11 item "Error hints, batch 10c". Amends DEC-187 (the rows of a nested entry); extends DEC-189 (one parent for
 a text several wrappers send); keeps DEC-191 (the outermost wrapper wins) and DEC-192.
@@ -8213,30 +8213,39 @@ wrapper is still worth its own class, as the outermost wrapper's subclass); a ne
 naming the path in each hint, for a choice the `…` makes in one rule); the `…` for every nested row, the wrapper by
 hand's too (changes released-order rows for no real text).
 
-## DEC-195. A reason sent bare by every method's own parameter gets a plain class, not a parent — `active`
+## DEC-195. A reason read from a method's own parameter, or sent bare where no wrapper names it, gets a plain class — `active`
 
-Stage 11 item "Error hints, batch 10d". Narrows DEC-194's "one parent when several wrappers send a text"; keeps DEC-187
-(a plain class never takes a wrapper's text) and DEC-191.
+Stage 11 item "Error hints, batch 10d" (and its review round 1). Narrows DEC-194's "one parent when several wrappers
+send a text"; keeps DEC-187 (a plain class never takes a wrapper's text) and DEC-191.
 
-**The case.** Batch 10d hints the texts of a missing, empty or unknown value. 18 of them come from a parser whose
-objects Client.cpp reads inside a wrapper (an emoji list, a BotCommandScope, a LabeledPrice, a ShippingOption, a
-MenuButton, a StoryArea, a block of a rich message, an InlineQueryResult, a MessageEntity, an InputSticker): they are
-nested by DEC-194's rule, also those sent bare as well (the format of upload_sticker_file and
-set_sticker_set_thumbnail, a RichText in quote_rich_texts of the reply_parameters, the one result of
-save_prepared_inline_message, answer_web_app_query and answer_guest_query, a RichTextDateTime of a quote), as batch 10c
-did with "keyword must be a string". "Unsupported parse_mode" is different: `get_formatted_text` raises it, which has
-no wrapper of its own and reads the parse_mode of every method that sends a text or a caption (send_message,
-send_photo, edit_message_text, the poll's question and explanation, …); only the objects that carry their own
-parse_mode (an InputMedia, an InputPollOption, an InputChecklist, an InlineQueryResult) send it inside their wrapper.
+**The case.** Batch 10d hints the texts of a missing, empty or unknown value. 16 of them come from a parser of an
+object Client.cpp reads inside a wrapper (an emoji list, a BotCommandScope, a LabeledPrice, a ShippingOption, a
+MenuButton, a StoryArea, a block of a rich message, an InlineQueryResult): they are nested by DEC-194's rule, also
+those whose object a method sends alone as well (a RichText in quote_rich_texts of the reply_parameters, the one
+result of save_prepared_inline_message, answer_web_app_query and answer_guest_query), as batch 10c did with "keyword
+must be a string". Three are different:
 
-**Decision.** Such a text gets a plain class: `UnsupportedParseMode`, a `BadRequest`. Nested under "the first wrapper
-in Client.cpp", it would make `except CantParseInputMedia` (or whichever came first) catch a send_message error that
-names no media at all. Inside a wrapper's text the wrapper's row comes first (DEC-187), so "Can't parse InputMedia:
-Unsupported parse_mode" raises `CantParseInputMedia`, and the hint says so. The rule for the next batches: nest a
-reason under a wrapper when the function that raises it parses an object a wrapper reports, even if a method also
-sends that object alone; give it a plain class when the function reads a parameter of the method itself and the
-wrappers only reuse it for a field of their objects.
+- "Unsupported parse_mode": `get_formatted_text` raises it, which has no wrapper of its own and reads the parse_mode
+  of every method that sends a text or a caption (send_message, send_photo, edit_message_text, the poll's question and
+  explanation, …); only the objects that carry their own parse_mode (an InputMedia, an InputPollOption, an
+  InputChecklist, an InlineQueryResult) send it inside their wrapper.
+- "Invalid sticker format specified": `get_sticker_format` reads sticker_format of upload_sticker_file and format of
+  set_sticker_set_thumbnail, the methods' own parameters; an InputSticker only reuses it for its format.
+- "Invalid date-time format specified": `get_date_time_formatting_type` serves a MessageEntity (always inside "Can't
+  parse MessageEntity: …") and a RichTextDateTime; its one bare path is a RichTextDateTime in quote_rich_texts, which
+  names no MessageEntity.
+
+**Decision.** Such a text gets a plain class (`UnsupportedParseMode`, `InvalidStickerFormatSpecified`,
+`InvalidDateTimeFormatSpecified`, a `BadRequest` each). Nested under a wrapper, it would make `except
+CantParseInputMedia`, `except CantParseSticker` or `except CantParseMessageEntity` catch an error of a send_message,
+an upload_sticker_file or a quote that names no such object. Inside a wrapper's text the wrapper's row comes first
+(DEC-187), so "Can't parse InputMedia: Unsupported parse_mode" raises `CantParseInputMedia`, "Can't parse sticker:
+Invalid sticker format specified" `CantParseSticker`, and the hints say so; the wrappers' hints keep the reason. The
+rule for the next batches: nest a reason under a wrapper when the function that raises it parses an object a wrapper
+reports, even if a method also sends that object alone; give it a plain class when the function reads a parameter of
+the method itself and the wrappers only reuse it for a field of their objects, or when its bare path is an object the
+wrapper does not name.
 
 **Rejected.** Nesting under one of the wrappers (a class that says "Can't parse InputMedia" for a send_message); one
-class per wrapper (DEC-189: one parent; DEC-192: no class for a text that is never outermost); `inside:` (the text is
-mostly sent bare).
+class per wrapper (DEC-189: one parent; DEC-192: no class for a text that is never outermost); `inside:` (the texts
+are sent bare too).

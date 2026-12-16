@@ -692,12 +692,12 @@ class InvalidDateSpecified(BadRequest)
 
 ## `InvalidDateTimeFormatSpecified`
 
-Error (tgforge.errors). `error_code` 400 with a description containing “can't parse messageentity: …invalid date-time format specified”, the text of `CantParseMessageEntity` around “Bad Request: invalid date-time format specified” (directly or inside another text it wraps), or that text alone (the error catalogue).
+Error (tgforge.errors). `error_code` 400 with a description containing “invalid date-time format specified”: Telegram sends “Bad Request: invalid date-time format specified” (the error catalogue).
 
-What to do: The date_time_format of a date_time MessageEntity, or of a RichTextDateTime, is neither "r" nor "R" (a relative time) and holds a character other than t, T, d, D, w and W: pass "r", "R" or such letters, as the Bot API docs' date-time entity formatting describes. An entity sends it inside "Can't parse MessageEntity: …", a RichTextDateTime in quote_rich_texts of the reply_parameters alone: this class both ways; inside another object (an InputMedia caption, a block of an InputRichMessage, a result of answer_inline_query) it raises that object's "Can't parse …" class.
+What to do: The date_time_format of a RichTextDateTime in quote_rich_texts of the reply_parameters is neither "r" nor "R" (a relative time) and holds a character other than t, T, d, D, w and W: pass "r", "R" or such letters, as the Bot API docs' date-time entity formatting describes. The same date_time_format of a date_time MessageEntity, or of a RichTextDateTime in a block of an InputRichMessage, comes inside "Can't parse MessageEntity: …" or another object's "Can't parse …: …" text, which raises that object's class.
 
 ```python
-class InvalidDateTimeFormatSpecified(CantParseMessageEntity)
+class InvalidDateTimeFormatSpecified(BadRequest)
 ```
 
 ## `InvalidFileHttpUrlSpecified`

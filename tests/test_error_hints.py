@@ -1752,8 +1752,8 @@ def test_the_request_item_texts_keep_their_own_classes() -> None:
         ("Can't parse stickers JSON object", e.CantParseStickersJsonObject),
         ("Can't parse BotCommandScope JSON object", e.CantParseBotCommandScopeJsonObject),
         ("Can't parse keyboard button JSON object", e.CantParseKeyboardButtonJsonObject),
-        # batch 10d nests the format and scope reasons under the wrapper of their first source
-        ("Can't parse sticker: Invalid sticker format specified", e.InvalidStickerFormatSpecified),
+        # batch 10d gives the format a plain class (DEC-195): wrapped, it raises the wrapper
+        ("Can't parse sticker: Invalid sticker format specified", e.CantParseSticker),
         ("Can't parse InputSticker: emoji list must be non-empty", e.CantParseInputSticker),
         ("Can't parse BotCommandScope: Unsupported type specified", e.UnsupportedTypeSpecified),
         ("Can't parse BotCommand: Can't find field \"description\"", e.CantParseBotCommand),
@@ -1919,7 +1919,8 @@ def test_a_mistyped_list_item_is_sent_as_its_python_type() -> None:
 def test_the_missing_and_invalid_value_texts_keep_their_own_classes() -> None:
     """Batch 10d: a reason a wrapper sends is nested under the wrapper of the function that raises it, else under the
     first wrapper in Client.cpp (DEC-189, DEC-194), and raises it also sent alone; inside another wrapper's text the
-    outermost one wins (DEC-191); "Unsupported parse_mode", sent alone by every method with a parse_mode, is a plain
+    outermost one wins (DEC-191); a reason read from the method's own parameter ("Unsupported parse_mode", the format of
+    upload_sticker_file) or sent bare by a path no wrapper names (a RichTextDateTime of quote_rich_texts) is a plain
     class (DEC-195)."""
     for text, cls in (
         ("Can't parse emoji list: emoji list must be non-empty", e.EmojiListMustBeNonEmpty),
@@ -1929,7 +1930,7 @@ def test_the_missing_and_invalid_value_texts_keep_their_own_classes() -> None:
         ("Can't parse BotCommandScope: Unsupported type specified", e.UnsupportedTypeSpecified),
         ("Can't parse MessageEntity: Unsupported type specified", e.CantParseMessageEntity),
         ("Invalid sticker format specified", e.InvalidStickerFormatSpecified),  # upload_sticker_file
-        ("Can't parse sticker: Invalid sticker format specified", e.InvalidStickerFormatSpecified),
+        ("Can't parse sticker: Invalid sticker format specified", e.CantParseSticker),
         ("Can't parse InputSticker: Invalid sticker format specified", e.CantParseInputSticker),
         ("Can't parse LabeledPrice: LabeledPrice label must be non-empty", e.LabeledPriceLabelMustBeNonEmpty),
         (
@@ -1978,7 +1979,7 @@ def test_the_missing_and_invalid_value_texts_keep_their_own_classes() -> None:
         ),
         ("Input message content is not specified", e.InputMessageContentIsNotSpecified),
         ("Can't parse InlineQueryResult: Input message content is not specified", e.InputMessageContentIsNotSpecified),
-        ("Can't parse MessageEntity: Invalid date-time format specified", e.InvalidDateTimeFormatSpecified),
+        ("Can't parse MessageEntity: Invalid date-time format specified", e.CantParseMessageEntity),
         ("Invalid date-time format specified", e.InvalidDateTimeFormatSpecified),  # a RichTextDateTime of a quote
         (
             "Can't parse InputMedia: Can't parse MessageEntity: Invalid date-time format specified",
@@ -1995,16 +1996,17 @@ def test_the_missing_and_invalid_value_texts_keep_their_own_classes() -> None:
     ):
         assert type(e.error_for(400, f"Bad Request: {text}")) is cls, text
     nested = {name: CATALOGUE_HINTS[name].parent for name in HINT_BATCHES["10d"] if CATALOGUE_HINTS[name].parent}
-    assert len(nested) == 18
+    assert len(nested) == 16
     assert nested["UnsupportedTypeSpecified"] == "CantParseBotCommandScope"  # its catalogue source, Client.cpp:11917
-    assert nested["InvalidDateTimeFormatSpecified"] == "CantParseMessageEntity"  # its first call, Client.cpp:12520
-    assert "UnsupportedParseMode" not in nested
+    for plain in ("UnsupportedParseMode", "InvalidStickerFormatSpecified", "InvalidDateTimeFormatSpecified"):
+        assert plain not in nested
 
 
 def test_a_missing_value_is_left_out_and_an_empty_list_is_sent() -> None:
     """The batch 10d hints say tgforge leaves out a None (the Bot API server then reports the parameter missing), sends
-    a list, an empty one too, as JSON (so "… are not specified" or "parameter … is required" never comes from it), and
-    sends InputRichMessage() and an empty message_text as they are."""
+    a list, an empty one too, as JSON (so "parameter … is required" never comes from it, and "… are not specified" only
+    from forward_messages or copy_messages, which refuse an empty list, Client.cpp:15097, 15164), and sends
+    InputRichMessage() and an empty message_text as they are."""
     requests: list[httpx.Request] = []
 
     def handler(request: httpx.Request) -> httpx.Response:
