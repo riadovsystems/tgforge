@@ -1,5 +1,45 @@
 # Errors (4)
 
+## `ChecklistMustHaveAtLeast1Task`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “checklist must have at least 1 task”: Telegram sends “Bad Request: checklist must have at least 1 task” (the error catalogue).
+
+What to do: InputChecklist.tasks is empty: a checklist needs 1-30 tasks, each an InputChecklistTask with its own positive id.
+
+```python
+class ChecklistMustHaveAtLeast1Task(BadRequest)
+```
+
+## `ChecklistMustHaveAtMost`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “checklist must have at most”: Telegram sends “Bad Request: checklist must have at most … tasks” (the error catalogue).
+
+What to do: InputChecklist.tasks holds more tasks than the number in the message (the Bot API documents 1-30): split them into several checklists.
+
+```python
+class ChecklistMustHaveAtMost(BadRequest)
+```
+
+## `ChecklistTaskIdentifierMustBePositive`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “checklist task identifier must be positive”: Telegram sends “Bad Request: checklist task identifier must be positive” (the error catalogue).
+
+What to do: An InputChecklistTask.id is 0 or negative: number the tasks from 1, each id unique among the tasks of the checklist.
+
+```python
+class ChecklistTaskIdentifierMustBePositive(BadRequest)
+```
+
+## `ChecklistTaskMustBeNonEmpty`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “checklist task must be non-empty”: Telegram sends “Bad Request: checklist task must be non-empty” (the error catalogue).
+
+What to do: An item of InputChecklist.tasks reached Telegram without content: give every item an InputChecklistTask with a positive id and a text of 1-100 characters.
+
+```python
+class ChecklistTaskMustBeNonEmpty(BadRequest)
+```
+
 ## `ChecklistTaskTextLengthMustNotExceed`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “checklist task text length must not exceed”: Telegram sends “Bad Request: checklist task text length must not exceed …” (the error catalogue).
@@ -918,24 +958,4 @@ What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises Unicod
 
 ```python
 class InlineKeyboardButtonForwardTextMustBeEncodedInUtf8(BadRequest)
-```
-
-## `InlineKeyboardButtonLogin`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “inline keyboard button login”: Telegram sends “Bad Request: inline keyboard button login …” (the error catalogue).
-
-What to do: The login_url.url of an inline keyboard button or a RichMessageButton is not a valid HTTPS URL (the rest of the text says why): give an https:// URL with a full host name; tg:// and http:// links are refused (http:// only works on the test server).
-
-```python
-class InlineKeyboardButtonLogin(BadRequest)
-```
-
-## `InlineKeyboardButtonLoginUrlMustBeEncodedInUtf8`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “inline keyboard button login url must be encoded in utf-8”: Telegram sends “Bad Request: inline keyboard button login URL must be encoded in UTF-8” (the error catalogue).
-
-What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in login_url.url of an inline keyboard button or a RichMessageButton: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
-
-```python
-class InlineKeyboardButtonLoginUrlMustBeEncodedInUtf8(BadRequest)
 ```

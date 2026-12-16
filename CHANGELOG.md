@@ -9,6 +9,12 @@ update job; fixes, conveniences and deprecations by hand.
 - `repost_story` now works with the Bot API server: it sends the story id as `story_id` too, the name the server
   reads (the docs name it `from_story_id`, which the server ignored, so every call failed with
   `InvalidStoryToRepostSpecified`).
+- A "Can't parse <X>: …" error inside another one (a bad button of an inline query result, a bad price of a shipping
+  option) now raises the outer class, the parameter the bot passed (`CantParseInlineQueryResult`,
+  `CantParseShippingOption`), whatever the lengths of the names; `CantParseEntities` and `MessageTextIsEmpty` still
+  take their texts inside any of them. The two keyboard button errors are named by where the button is:
+  `CantParsePreparedKeyboardButton` (`save_prepared_keyboard_button`) and `CantParseReplyKeyboardButton` (a
+  `ReplyKeyboardMarkup`).
 - 36 more named errors, each with a hint saying what to do: an item of a list or an object the Bot API server could
   not read as its type ("Can't parse <X>: …"), e.g. `CantParseInputMedia`, `CantParseInlineKeyboardButton`,
   `CantParseInputSticker`, `CantParseMessageEntity`, `CantParseBotCommandScope`, a `BadRequest` each, and the classes

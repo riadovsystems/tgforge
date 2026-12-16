@@ -15,14 +15,15 @@ rules, applied to all entries at once, in this order:
    word that fits; an MTProto code is never cut.
 4. *Collisions between entries* (any codes): the colliding names take their next words, one at a time, until they
    differ or have none left; then the entries of a code other than the group's lowest get the name of their code's
-   class appended (``…Forbidden``); then a group of one code takes its words with the stopwords; then, sorted by
-   pattern, the second and later get ``2``, ``3``, ….
+   class appended (``…Forbidden``); then a group of one code takes its words with the stopwords; entries still alike
+   then fail generation until each one without a class gets a hint with a hand name that says which it is (DEC-191:
+   ``CantParseReplyKeyboardButton`` / ``CantParsePreparedKeyboardButton``), never a number.
 5. *Names already taken* (the named errors of ``overrides.yaml``, the names ``errors.py`` defines itself, every public
    name of the other generated modules: the Bot API types, the enums, …) get :data:`TAKEN_SUFFIX` appended; the hand
    names win. A name still taken after that fails generation.
 6. *Names that exist never change* (ROADMAP API rule 1). An entry whose class exists (its hint in ``overrides.yaml``
    carries the name) keeps that name whatever the other entries are: in rules 4 and 5 only the newcomers take more
-   words, a class suffix, the stopwords or a number (the next one free), and a kept name that becomes taken (a new
+   words, a class suffix, the stopwords or a hand name, and a kept name that becomes taken (a new
    Bot API type of that name) fails generation instead of changing.
 
 The order of the catalogue and of ``overrides.yaml`` never matters: every rule depends on the set of entries only.
@@ -183,22 +184,15 @@ def _stopwords(group: list[_State]) -> bool:
     return bool(changed)
 
 
-def _ordinal(states: dict[Entry, _State], taken: Collection[str]) -> Callable[[list[_State]], bool]:
-    def step(group: list[_State]) -> bool:
-        used = {state.name() for state in states.values()} | set(taken)
-        open_ = sorted((state for state in group if not state.fixed), key=lambda s: s.entry.pattern)
-        if not any(state.fixed for state in group):
-            open_ = open_[1:]  # the first by pattern keeps the name
-        base = group[0].name()
-        number = 2
-        for state in open_:
-            while f"{base}{number}" in used:
-                number += 1
-            state.suffix += str(number)
-            used.add(state.name())
-        return bool(open_)
-
-    return step
+def _unresolved(states: dict[Entry, _State]) -> None:
+    """Rule 4's last step: entries the other steps left alike need a hand name in their hints (DEC-191)."""
+    for group in _groups(states):
+        patterns = ", ".join(repr(state.entry.pattern) for state in group)
+        open_ = ", ".join(repr(state.entry.pattern) for state in group if not state.fixed)
+        raise NamingError(
+            f"the catalogue entries {patterns} are all named {group[0].name()} by the rules: give {open_} a hint "
+            "with a hand name that says which one it is (name:, never a number; DEC-191)"
+        )
 
 
 def entry_names(
@@ -210,7 +204,8 @@ def entry_names(
     """The class name of every entry of ``entries`` and ``fixed`` by rules 1-6; ``parent(code)`` is the class of a code.
 
     ``fixed`` maps the entries whose class already exists to its name (rule 6): they keep it, and an entry colliding
-    with one of them takes the longer form, the suffix or the number instead. A fixed name that is taken fails.
+    with one of them takes the longer form or the suffix instead, else fails, needing a hand name (DEC-191). A fixed
+    name that is taken fails.
     """
     fixed = fixed or {}
     entries = sorted(set(entries) | set(fixed), key=lambda e: (e.error_code, e.pattern))
@@ -222,7 +217,7 @@ def entry_names(
     _resolve(states, _more_words)
     _resolve(states, _code_class(parent))
     _resolve(states, _stopwords)
-    _resolve(states, _ordinal(states, taken))
+    _unresolved(states)
     for state in states.values():
         if not state.fixed and state.name() in taken:
             state.suffix += TAKEN_SUFFIX

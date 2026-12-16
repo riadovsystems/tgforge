@@ -1,5 +1,35 @@
 # Errors (7)
 
+## `MessageWasNotSent`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “message was not sent”: Telegram sends “Bad Request: message was not sent” (the error catalogue).
+
+What to do: Telegram answered the send without the new message, so it did not go out: retry once; if it repeats, the content is filtered in that chat (its rules, slow mode, the bot's rights).
+
+```python
+class MessageWasNotSent(BadRequest)
+```
+
+## `MessageWithPollToStopNotFound`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “message with poll to stop not found”: Telegram sends “Bad Request: message with poll to stop not found” (the error catalogue).
+
+What to do: stop_poll found no message_id in chat_id: the poll message was deleted or belongs to another chat; take both from the Message that send_poll returned.
+
+```python
+class MessageWithPollToStopNotFound(BadRequest)
+```
+
+## `MessageWithWidgetToEditNotFound`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “message with widget to edit not found”: Telegram sends “Bad Request: message with widget to edit not found” (the error catalogue).
+
+What to do: edit_message_widget_data found no message_id in chat_id: ids are counted per chat, the message may have been deleted, or the bot is no longer a member of the supergroup or channel; for a widget sent in inline mode, pass inline_message_id instead.
+
+```python
+class MessageWithWidgetToEditNotFound(BadRequest)
+```
+
 ## `MessagesCanBeScheduledTillOnlineOnlyInPrivateChats`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “messages can be scheduled till online only in private chats”: Telegram sends “Bad Request: messages can be scheduled till online only in private chats” (the error catalogue).
@@ -948,34 +978,4 @@ What to do: The sender_chat_id of ban_chat_sender_chat or unban_chat_sender_chat
 
 ```python
 class SenderChatIdIsNotValidInteger(BadRequest)
-```
-
-## `SenderChatMustBeSupergroupOrChannel`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “sender chat must be a supergroup or channel”: Telegram sends “Bad Request: sender chat must be a supergroup or channel” (the error catalogue).
-
-What to do: tdlib got a local message whose sender chat is neither a supergroup nor a channel; the Bot API's methods never add local messages: seen from a bot, the Bot API server in use is a modified one; ask its operator.
-
-```python
-class SenderChatMustBeSupergroupOrChannel(BadRequest)
-```
-
-## `SendingOfInternalDatabaseFilesIsForbidden`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “sending of internal database files is forbidden”: Telegram sends “Bad Request: sending of internal database files is forbidden” (the error catalogue).
-
-What to do: The file:// URI given to the local Bot API server names one of the server's own database files, which it never uploads: copy the file you meant to send out of the server's working directory, or upload it with InputFile.
-
-```python
-class SendingOfInternalDatabaseFilesIsForbidden(BadRequest)
-```
-
-## `SentMessageContentMustBeExplicitlySpecified`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “sent message content must be explicitly specified”: Telegram sends “Bad Request: sent message content must be explicitly specified” (the error catalogue).
-
-What to do: tdlib raises this for an inline query result without media whose message was left to be its media, but its earlier checks never let such a result through (its message is then built only from an InputMessageContent), so the Bot API never returns it.
-
-```python
-class SentMessageContentMustBeExplicitlySpecified(BadRequest)
 ```

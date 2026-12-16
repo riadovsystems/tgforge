@@ -1,5 +1,35 @@
 # Errors (9)
 
+## `UnclosedEndTagAtByteOffset`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't parse entities: unclosed end tag at byte offset”, the text of `CantParseEntities` around “Bad Request: unclosed end tag at byte offset …”, or that text alone (the error catalogue).
+
+What to do: A closing HTML tag is cut off before its ">": finish it (</b>), or escape "<" as &lt; where it is plain text.
+
+```python
+class UnclosedEndTagAtByteOffset(CantParseEntities)
+```
+
+## `UnclosedStartTag`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't parse entities: unclosed start tag”, the text of `CantParseEntities` around “Bad Request: unclosed start tag "…" at byte offset …”, or that text alone (the error catalogue).
+
+What to do: An HTML start tag with attributes is cut off before its ">" (a missing quote or bracket): finish it, e.g. <a href="https://example.com">.
+
+```python
+class UnclosedStartTag(CantParseEntities)
+```
+
+## `UnclosedStartTagAtByteOffset`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't parse entities: unclosed start tag at byte offset”, the text of `CantParseEntities` around “Bad Request: unclosed start tag at byte offset …”, or that text alone (the error catalogue).
+
+What to do: An opening HTML tag is cut off before its ">": finish it, or escape "<" as &lt; (and ">" as &gt;) where the text means them literally.
+
+```python
+class UnclosedStartTagAtByteOffset(CantParseEntities)
+```
+
 ## `UnexpectedConversionType`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “unexpected conversion type”: Telegram sends “Bad Request: unexpected conversion type” (the error catalogue).
@@ -832,7 +862,7 @@ class WrongVideoNoteLength(BadRequest)
 
 ## `error_class`
 
-Function (tgforge.errors). The class for an error answer: the first row of `NAMED_ERRORS` with this `error_code` whose pattern the description contains (case-insensitive; a `…` in a pattern stands for any text), else the class for the code (`ServerError` for 500–599), else `TelegramError`.
+Function (tgforge.errors). The class for an error answer: the first row of `NAMED_ERRORS` with this `error_code` whose pattern the description contains (case-insensitive; a `…` in a pattern stands for any text), but among the rows of the wrappers from the error catalogue (“Can't parse InputMedia: …”) and the classes nested under them, the one found earliest in the description, the outermost wrapper; else the class for the code (`ServerError` for 500–599), else `TelegramError`.
 
 ```python
 error_class(error_code: int, description: str) -> type[TelegramError]

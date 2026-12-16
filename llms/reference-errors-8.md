@@ -1,5 +1,35 @@
 # Errors (8)
 
+## `SenderChatMustBeSupergroupOrChannel`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “sender chat must be a supergroup or channel”: Telegram sends “Bad Request: sender chat must be a supergroup or channel” (the error catalogue).
+
+What to do: tdlib got a local message whose sender chat is neither a supergroup nor a channel; the Bot API's methods never add local messages: seen from a bot, the Bot API server in use is a modified one; ask its operator.
+
+```python
+class SenderChatMustBeSupergroupOrChannel(BadRequest)
+```
+
+## `SendingOfInternalDatabaseFilesIsForbidden`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “sending of internal database files is forbidden”: Telegram sends “Bad Request: sending of internal database files is forbidden” (the error catalogue).
+
+What to do: The file:// URI given to the local Bot API server names one of the server's own database files, which it never uploads: copy the file you meant to send out of the server's working directory, or upload it with InputFile.
+
+```python
+class SendingOfInternalDatabaseFilesIsForbidden(BadRequest)
+```
+
+## `SentMessageContentMustBeExplicitlySpecified`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “sent message content must be explicitly specified”: Telegram sends “Bad Request: sent message content must be explicitly specified” (the error catalogue).
+
+What to do: tdlib raises this for an inline query result without media whose message was left to be its media, but its earlier checks never let such a result through (its message is then built only from an InputMessageContent), so the Bot API never returns it.
+
+```python
+class SentMessageContentMustBeExplicitlySpecified(BadRequest)
+```
+
 ## `ServerError`
 
 Error (tgforge.errors). `error_code` 500–599: a failure on Telegram's side.
@@ -928,34 +958,4 @@ What to do: The token is wrong or was revoked: copy the current token from @BotF
 
 ```python
 class Unauthorized(TelegramError)
-```
-
-## `UnclosedEndTagAtByteOffset`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “can't parse entities: unclosed end tag at byte offset”, the text of `CantParseEntities` around “Bad Request: unclosed end tag at byte offset …”, or that text alone (the error catalogue).
-
-What to do: A closing HTML tag is cut off before its ">": finish it (</b>), or escape "<" as &lt; where it is plain text.
-
-```python
-class UnclosedEndTagAtByteOffset(CantParseEntities)
-```
-
-## `UnclosedStartTag`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “can't parse entities: unclosed start tag”, the text of `CantParseEntities` around “Bad Request: unclosed start tag "…" at byte offset …”, or that text alone (the error catalogue).
-
-What to do: An HTML start tag with attributes is cut off before its ">" (a missing quote or bracket): finish it, e.g. <a href="https://example.com">.
-
-```python
-class UnclosedStartTag(CantParseEntities)
-```
-
-## `UnclosedStartTagAtByteOffset`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “can't parse entities: unclosed start tag at byte offset”, the text of `CantParseEntities` around “Bad Request: unclosed start tag at byte offset …”, or that text alone (the error catalogue).
-
-What to do: An opening HTML tag is cut off before its ">": finish it, or escape "<" as &lt; (and ">" as &gt;) where the text means them literally.
-
-```python
-class UnclosedStartTagAtByteOffset(CantParseEntities)
 ```

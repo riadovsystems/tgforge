@@ -1905,6 +1905,22 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     entry. Done: section `wire_aliases` (DEC-190), `repostStory: {from_story_id: [story_id]}`; a JSON body only
     (repostStory sends no file), the generator test shows the entry is a plain `params` entry, so a multipart body
     carries it alike; removal noted in `docs/dev/UPDATING.md` step 3.
+  - [x] Error classes: outermost wrapper wins; hand names for colliding catalogue names (maintainer's decision,
+    2026-12-16) (tgforge): when one "Can't parse X: …" catalogue wrapper sits inside another, the outermost wrapper
+    (the first in the text) wins, not the longer pattern; the rows by hand keep DEC-189's priority (a text a class of
+    10.5.0 caught keeps it) and a class nested under a wrapper still wins over its own parent; and an entry the naming
+    rules leave alike to another gets a hand name in its hint, never a numbered suffix, with a generator failure for a
+    new collision without one (DEC-185 rule 4 amended). Verified by the parametrized wrapped-in-wrapped test
+    rewritten, negative tests (an inner wrapper never takes the outer text; the generator fails with the longer pattern
+    winning; a collision without a hand name fails), `python -m codegen` twice without diff, the full tests. Done
+    (DEC-191): `errors.py`'s `_OUTERMOST` and `error_class` (the earliest match among the catalogue wrappers' rows,
+    `NAMED_ERRORS` unchanged), the generator's lookup and `_check_wrapped` the same; `CantParseKeyboardButton` /
+    `CantParseKeyboardButton2` renamed `CantParsePreparedKeyboardButton` / `CantParseReplyKeyboardButton` (both
+    unreleased); 19 hints rewritten. `CantParseInputChecklistTask`, `CantParseShippingOptionPrices`,
+    `CantParseInputRichBlockListItem`, `CantParsePageBlockTableCell` and `CantParseRichMessageButton` are reached by no
+    Bot API path at the pinned commit (their objects are parsed only inside another wrapper's), kept, their hints say
+    which class the text raises. Batches 10c-10f: a text reached only inside nested wrappers raises the outermost one,
+    so an entry is nested under the wrapper whose text comes first.
   - [ ] Error hints, batch 10c — request parsing of Client.cpp: mistyped parameters ("… must be of type …", "… must be
     an Object"), as batch 1a. Verified the same way. An entry a bot gets only inside a batch 10b wrapper (the item
     parsers of Client.cpp: "BotCommandScope must be an Object", "LabeledPrice must be an Object", …) is nested under
@@ -1933,11 +1949,10 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     tests, `tests/test_i18n.py`. Note (batch 10a review): the catalogue's extractor misses texts whose field name is a default argument,
     e.g. "Can't parse message_ids JSON object" of `get_message_ids` (default `td::Slice("message_ids")`, Client.h:837;
     forward_messages, copy_messages, delete_messages, delete_business_messages): plain `BadRequest` today, no entry.
-    Note (batch 10b review): a wrapper's text inside another wrapper's raises the longer pattern (DEC-187,
-    DEC-189), so "Can't parse InputChecklist: Can't parse InputChecklistTask: …" raises the inner class and "Can't
-    parse InputStoryArea: can't parse ReactionType: …" the outer one; the maintainer decides before the release
-    whether the outermost or the innermost wrapper should win (the hints follow the length rule until then). The name
-    `CantParseKeyboardButton2` (DEC-185 rule 4) awaits the maintainer's choice of keeping it or a hand override.
+    Note (batch 10b review): which wrapper wins for a wrapper's text inside another's, and the name
+    `CantParseKeyboardButton2`, awaited the maintainer; decided 2026-12-16 and done in the item "Error classes:
+    outermost wrapper wins; hand names for colliding catalogue names" (DEC-191: the outermost wrapper wins; hand names
+    `CantParsePreparedKeyboardButton` / `CantParseReplyKeyboardButton`).
   - [ ] Hand examples, batch 1 — setup and bot profile: `getUpdates`, `setWebhook`, `deleteWebhook`,
     `getWebhookInfo`, `getMe`, `logOut`, `close`, `setMySettings`, the `…MyCommands`, `…MyName`, `…MyDescription`,
     `…MyShortDescription`, `…MyProfilePhoto`, `…ChatMenuButton`, `…MyDefaultAdministratorRights` methods, the

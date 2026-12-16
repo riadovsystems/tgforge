@@ -997,15 +997,15 @@ HINT_BATCHES = {
         "CantParseInputRichMessageMedia",
         "CantParseInputSticker",
         "CantParseInputStoryArea",
-        "CantParseKeyboardButton",
-        "CantParseKeyboardButton2",
         "CantParseLabeledPrice",
         "CantParseMaskPosition",
         "CantParseMenuButton",
         "CantParseMessageEntity",
         "CantParsePageBlockTableCell",
         "CantParsePassportElementError",
+        "CantParsePreparedKeyboardButton",
         "CantParseReactionType",
+        "CantParseReplyKeyboardButton",
         "CantParseRichMessageButton",
         "CantParseShippingOption",
         "CantParseShippingOptionPrices",
@@ -1625,7 +1625,7 @@ def test_a_json_parameter_is_json_from_a_type_and_a_str_as_it_is(photo: InputFil
 def test_the_request_item_texts_keep_their_own_classes() -> None:
     """Batch 10b: the 32 "Can't parse <X>: …" wrappers match their text and ": " (DEC-189), so the "… JSON object"
     texts of batch 10a that start with the same words keep their classes; an item wrapper inside another wrapper's text
-    raises the longer pattern (DEC-187); a text a class by hand caught inside one keeps that class."""
+    raises the outer one (DEC-191); a text a class by hand caught inside one keeps that class."""
     for text, cls in (
         ("Can't parse sticker JSON object", e.CantParseStickerJsonObject),
         ("Can't parse stickers JSON object", e.CantParseStickersJsonObject),
@@ -1635,17 +1635,20 @@ def test_the_request_item_texts_keep_their_own_classes() -> None:
         ("Can't parse InputSticker: emoji list must be non-empty", e.CantParseInputSticker),
         ("Can't parse BotCommandScope: Unsupported type specified", e.CantParseBotCommandScope),
         ("Can't parse BotCommand: Can't find field \"description\"", e.CantParseBotCommand),
-        ("Can't parse keyboard button: KeyboardButton must be a String or an Object", e.CantParseKeyboardButton),
-        ("Can't parse KeyboardButton: KeyboardButton must be a String or an Object", e.CantParseKeyboardButton2),
+        (
+            "Can't parse keyboard button: KeyboardButton must be a String or an Object",
+            e.CantParsePreparedKeyboardButton,
+        ),
+        ("Can't parse KeyboardButton: KeyboardButton must be a String or an Object", e.CantParseReplyKeyboardButton),
         (
             "Can't parse InputChecklist: Can't parse InputChecklistTask: Can't find field \"id\"",
-            e.CantParseInputChecklistTask,
+            e.CantParseInputChecklist,
         ),
         ("Can't parse ShippingOption: ShippingOption title must be non-empty", e.CantParseShippingOption),
         (
             "Can't parse ShippingOption: Can't parse shipping option prices: Can't parse LabeledPrice: LabeledPrice "
             "label must be non-empty",
-            e.CantParseShippingOptionPrices,
+            e.CantParseShippingOption,
         ),
         ("Can't parse suggested tip amount: Can't parse suggested tip amount as Number", e.CantParseSuggestedTipAmount),
         ("Can't parse InlineQueryResult: Message text is empty", e.MessageTextIsEmpty),
@@ -1656,11 +1659,7 @@ def test_the_request_item_texts_keep_their_own_classes() -> None:
         400, "Bad Request: Can't parse InputMedia: Can't parse entities: Can't find end of the entity"
     )
     assert isinstance(caption, e.CantParseEntities)
-    for text in (
-        "Can't parse ReactionType: Invalid reaction type specified",
-        "Can't parse InputStoryArea: can't parse ReactionType: invalid reaction type specified",
-        "Invalid reaction type specified",
-    ):
+    for text in ("Can't parse ReactionType: Invalid reaction type specified", "Invalid reaction type specified"):
         reaction = e.error_for(400, f"Bad Request: {text}")
         assert type(reaction) is e.InvalidReactionTypeSpecified, text
         assert isinstance(reaction, e.CantParseReactionType)
@@ -1676,32 +1675,93 @@ def test_the_request_item_texts_keep_their_own_classes() -> None:
 @pytest.mark.parametrize(
     ("text", "name"),
     [
-        ("Can't parse InputMedia: Can't parse MessageEntity: expected an Object", "CantParseMessageEntity"),
+        ("Can't parse InputMedia: Can't parse MessageEntity: expected an Object", "CantParseInputMedia"),
         ("Can't parse InputMedia: Photo not found", "CantParseInputMedia"),
         ("Can't parse InputPollOption: Can't parse MessageEntity: expected an Object", "CantParseInputPollOption"),
         ("Can't parse InputChecklist: Can't parse MessageEntity: expected an Object", "CantParseInputChecklist"),
+        (
+            "Can't parse InputChecklist: Can't parse InputChecklistTask: Can't parse MessageEntity: expected an Object",
+            "CantParseInputChecklist",
+        ),
         ("Can't parse InlineQueryResult: Can't parse MessageEntity: expected an Object", "CantParseInlineQueryResult"),
         (
             "Can't parse InlineQueryResult: Can't parse InlineKeyboardButton: InlineKeyboardButton must be an Object",
-            "CantParseInlineKeyboardButton",
+            "CantParseInlineQueryResult",
         ),
-        ("Can't parse InlineQueryResult: Can't parse suggested tip amount: x", "CantParseSuggestedTipAmount"),
+        (
+            "Can't parse InlineQueryResult: Can't parse InlineKeyboardButton: LoginUrl bot username is invalid",
+            "CantParseInlineQueryResult",
+        ),
+        ("Can't parse InlineKeyboardButton: LoginUrl bot username is invalid", "LoginUrlBotUsernameIsInvalid"),
+        ("Can't parse InlineQueryResult: Can't parse suggested tip amount: x", "CantParseInlineQueryResult"),
         ("Can't parse InlineQueryResult: Can't parse LabeledPrice: x", "CantParseInlineQueryResult"),
         ("Can't parse InlineQueryResult: Can't parse InputRichBlock: x", "CantParseInlineQueryResult"),
+        ("Can't parse InlineQueryResult: Can't parse InputRichMessageMedia: x", "CantParseInlineQueryResult"),
         ("Can't parse InlineQueryResult: Can't parse RichMessageButton: x", "CantParseInlineQueryResult"),
-        ("Can't parse InputRichBlock: Can't parse RichMessageButton: x", "CantParseRichMessageButton"),
-        ("Can't parse InputRichBlock: Can't parse PageBlockTableCell: x", "CantParsePageBlockTableCell"),
+        ("Can't parse InputRichBlock: Can't parse RichMessageButton: x", "CantParseInputRichBlock"),
+        ("Can't parse InputRichBlock: Can't parse PageBlockTableCell: x", "CantParseInputRichBlock"),
         (
             "Can't parse InputRichBlock: Can't parse InputRichBlockListItem: Can't parse InputRichBlock: Can't parse "
             "PageBlockTableCell: x",
-            "CantParseInputRichBlockListItem",
+            "CantParseInputRichBlock",
         ),
         ("Can't parse InputStoryArea: can't parse ReactionType: Can't find field \"emoji\"", "CantParseInputStoryArea"),
+        (
+            "Can't parse InputStoryArea: can't parse ReactionType: invalid reaction type specified",
+            "CantParseInputStoryArea",
+        ),
         ("Can't parse ReactionType: Can't find field \"emoji\"", "CantParseReactionType"),
-        ("Can't parse ShippingOption: Can't parse shipping option prices: x", "CantParseShippingOptionPrices"),
+        ("Can't parse ReactionType: invalid reaction type specified", "InvalidReactionTypeSpecified"),
+        ("Can't parse ShippingOption: Can't parse shipping option prices: x", "CantParseShippingOption"),
+        (
+            "Can't parse ShippingOption: Can't parse shipping option prices: Can't parse LabeledPrice: LabeledPrice "
+            "label must be non-empty",
+            "CantParseShippingOption",
+        ),
         ("Can't parse PassportElementError: hash isn't a valid base64-encoded string", "CantParsePassportElementError"),
+        ("Can't parse sticker: sticker not found", "StickerNotFound"),
+        ("Can't parse InputSticker: sticker not found", "CantParseInputSticker"),
+        # a text a class by hand caught at 10.5.0 keeps it, whatever wraps it (DEC-189)
+        ("Can't parse InputMedia: Can't parse entities: Can't find end of the entity", "CantFindEndOf"),
+        ("Can't parse InputMedia: Can't parse entities: an unknown reason", "CantParseEntities"),
+        ("Can't parse InlineQueryResult: Message text is empty", "MessageTextIsEmpty"),
     ],
 )
 def test_a_wrapper_inside_another_raises_the_class_its_hints_name(text: str, name: str) -> None:
-    """Review round 1 of batch 10b: the longer wrapper pattern wins (DEC-187, DEC-189), and each hint says so."""
+    """The outermost wrapper wins (DEC-191, the maintainer's decision after batch 10b), a class nested under it on its
+    own text, a class by hand on a text it caught at 10.5.0; each hint says so."""
     assert type(e.error_for(400, f"Bad Request: {text}")) is getattr(e, name)
+
+
+@pytest.mark.parametrize(
+    ("text", "never"),
+    [
+        ("Can't parse InputMedia: Can't parse MessageEntity: expected an Object", "CantParseMessageEntity"),
+        ("Can't parse InlineQueryResult: Can't parse InlineKeyboardButton: x", "CantParseInlineKeyboardButton"),
+        ("Can't parse InlineQueryResult: Can't parse suggested tip amount: x", "CantParseSuggestedTipAmount"),
+        ("Can't parse InputChecklist: Can't parse InputChecklistTask: x", "CantParseInputChecklistTask"),
+        ("Can't parse InputRichBlock: Can't parse PageBlockTableCell: x", "CantParsePageBlockTableCell"),
+        ("Can't parse InputRichBlock: Can't parse RichMessageButton: x", "CantParseRichMessageButton"),
+        ("Can't parse InputRichBlock: Can't parse InputRichBlockListItem: x", "CantParseInputRichBlockListItem"),
+        ("Can't parse ShippingOption: Can't parse shipping option prices: x", "CantParseShippingOptionPrices"),
+        (
+            "Can't parse ShippingOption: Can't parse shipping option prices: Can't parse LabeledPrice: x",
+            "CantParseLabeledPrice",
+        ),
+        (
+            "Can't parse InputStoryArea: can't parse ReactionType: invalid reaction type specified",
+            "CantParseReactionType",
+        ),
+        (
+            "Can't parse InlineQueryResult: Can't parse InlineKeyboardButton: LoginUrl bot username is invalid",
+            "CantParseInlineKeyboardButton",
+        ),
+    ],
+)
+def test_an_inner_wrapper_never_takes_the_outer_text(text: str, never: str) -> None:
+    """DEC-191: an inner wrapper (and a class nested under it) never takes a text another wrapper's text comes first
+    in: ``except <inner class>`` does not catch it, ``except <outer class>`` does."""
+    error = e.error_for(400, f"Bad Request: {text}")
+    assert not isinstance(error, getattr(e, never)), text
+    outer = next(name for name, hint in CATALOGUE_HINTS.items() if text.lower().startswith(f"{hint.entry}: "))
+    assert type(error) is getattr(e, outer)

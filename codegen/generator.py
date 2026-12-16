@@ -14,7 +14,7 @@ import keyword
 import re
 import sys
 import unicodedata
-from collections.abc import Iterable
+from collections.abc import Callable, Collection, Iterable
 from pathlib import Path
 from typing import Literal, NamedTuple
 
@@ -117,7 +117,9 @@ __all__ = [
     "member_tags",
     "module_exports",
     "named_errors",
+    "outermost_rows",
     "parameter_annotation",
+    "pattern_find",
     "pattern_matches",
     "positional_parameters",
     "positional_parts",
@@ -3585,6 +3587,8 @@ class ErrorPlan(NamedTuple):
     """Every other catalogue entry → its class name (``codegen.error_names``), hint or not."""
     wrappers: tuple[Wrapper, ...] = ()
     """The named errors whose text wraps another error's text (DEC-187)."""
+    outermost: frozenset[tuple[int, str]] = frozenset()
+    """The rows of the wrappers from the catalogue and those nested under them: the outermost wins (DEC-191)."""
 
     @property
     def without_hint(self) -> tuple[Entry, ...]:
@@ -3593,25 +3597,65 @@ class ErrorPlan(NamedTuple):
         return tuple(entry for entry in self.names if entry not in hinted)
 
 
-def pattern_matches(pattern: str, text: str) -> bool:
-    """Whether a lower-case ``text`` holds ``pattern``; a ``…`` in it stands for any text, its parts in order (a nested
-    pattern, DEC-187). The same test as ``errors.py``'s ``_matches``."""
-    if "…" not in pattern:
-        return pattern in text
-    start = 0
-    for part in pattern.split("…"):
+def pattern_find(pattern: str, text: str) -> int:
+    """Where in a lower-case ``text`` the first match of ``pattern`` starts, ``-1`` for none; a ``…`` in it stands
+    for any text, its parts in order (a nested pattern, DEC-187). The same test as ``errors.py``'s ``_find``."""
+    first, *rest = pattern.split("…")
+    at = text.find(first)
+    if at < 0:
+        return -1
+    start = at + len(first)
+    for part in rest:
         found = text.find(part, start)
         if found < 0:
-            return False
+            return -1
         start = found + len(part)
-    return True
+    return at
 
 
-def _lookup(rows: Iterable[tuple[int, str, str]], code: int, text: str) -> str | None:
+def pattern_matches(pattern: str, text: str) -> bool:
+    """Whether a lower-case ``text`` holds ``pattern``; a ``…`` in it stands for any text, its parts in order (a nested
+    pattern, DEC-187)."""
+    return pattern_find(pattern, text) >= 0
+
+
+def _lookup(
+    rows: Iterable[tuple[int, str, str]], code: int, text: str, outermost: Collection[tuple[int, str]] = ()
+) -> str | None:
+    """The class ``errors.py``'s ``error_class`` gives: the first row that matches, but among the ``outermost`` rows
+    (contiguous in the table) the one matched earliest in the text, the first of them on a tie (DEC-191)."""
     lower = text.lower()
-    return next(
-        (name for row_code, pattern, name in rows if row_code == code and pattern_matches(pattern, lower)), None
-    )
+    found: str | None = None
+    start = -1
+    for row_code, pattern, name in rows:
+        if row_code != code:
+            continue
+        if (row_code, pattern) in outermost:
+            at = pattern_find(pattern, lower)
+            if at >= 0 and (found is None or at < start):
+                found, start = name, at
+        elif found is not None:
+            return found
+        elif pattern_matches(pattern, lower):
+            return name
+    return found
+
+
+def _row_group(wrappers: Iterable[Wrapper] = (), hand: Iterable[str] = ()) -> Callable[[int, str, str], int]:
+    """A row's group in the lookup order (DEC-189): 0, a wrapper by hand's family (its rows and those nested under
+    it); 1, another row by hand; 2, a wrapper from the catalogue's family; 3, the rest."""
+    first = {(wrapper.error_code, wrapper.pattern, wrapper.by_hand) for wrapper in wrappers}
+    by_hand = set(hand)
+
+    def group(code: int, pattern: str, name: str) -> int:
+        found = [hand for c, p, hand in first if c == code and (pattern.startswith(f"{p}: ") or pattern == p)]
+        if any(found):
+            return 0
+        if name in by_hand:
+            return 1
+        return 2 if found else 3
+
+    return group
 
 
 def _sorted_table(
@@ -3621,21 +3665,20 @@ def _sorted_table(
     (DEC-187), so no other class takes a text the wrapper wraps. A named error by hand (``hand``, the class names) keeps
     every text it caught (DEC-185, DEC-189): a wrapper by hand's rows and those nested under it come first, then the
     other rows by hand, then the wrappers from the catalogue and their nested rows, then the rest; so a text by hand
-    inside a wrapper from the catalogue (“Can't parse InputMedia: Can't parse entities: …”) still raises its class."""
-    first = {(wrapper.error_code, wrapper.pattern, wrapper.by_hand) for wrapper in wrappers}
-    by_hand = set(hand)
-
-    def group(code: int, pattern: str, name: str) -> int:
-        """0: a wrapper by hand's family, 1: another row by hand, 2: a wrapper from the catalogue's family, 3: the
-        rest."""
-        found = [hand for c, p, hand in first if c == code and (pattern.startswith(f"{p}: ") or pattern == p)]
-        if any(found):
-            return 0
-        if name in by_hand:
-            return 1
-        return 2 if found else 3
-
+    inside a wrapper from the catalogue (“Can't parse InputMedia: Can't parse entities: …”) still raises its class.
+    Among the wrappers from the catalogue the outermost one wins (``outermost_rows``, DEC-191)."""
+    group = _row_group(wrappers, hand)
     return tuple(sorted(rows, key=lambda row: (row[0], group(*row), -len(row[1]), row[1])))
+
+
+def outermost_rows(
+    table: Iterable[tuple[int, str, str]], wrappers: Iterable[Wrapper] = (), hand: Iterable[str] = ()
+) -> frozenset[tuple[int, str]]:
+    """The ``(error_code, pattern)`` of the rows of the wrappers from the catalogue and of the classes nested under
+    them (DEC-191): among them the row matched earliest in the text wins, the outermost wrapper, not the first in the
+    table; a row nested under a wrapper starts where its wrapper does and, longer, wins over it."""
+    group = _row_group(wrappers, hand)
+    return frozenset((code, pattern) for code, pattern, name in table if group(code, pattern, name) == 2)
 
 
 def error_plan(
@@ -3757,18 +3800,21 @@ def error_plan(
         wrappers.values(),
         hand_names,
     )
+    outermost = outermost_rows(table, wrappers.values(), hand_names)
     own = {error.entry: error.name for error in classes}
     for entry in entries:
         for text in entry.texts:
-            found = _lookup(table, entry.error_code, text)
+            found = _lookup(table, entry.error_code, text, outermost)
             expected = own.get(entry) or _lookup(hand_rows, entry.error_code, text)
             if expected is not None and found != expected:
                 raise GenerationError(
                     f"errors: {text!r} (error_code {entry.error_code}) would raise {found}, not {expected}: the "
                     f"pattern of {found} takes it"
                 )
-    _check_wrapped(table, entries, classes, wrappers.values(), _sorted_table(hand_rows, wrappers.values(), hand_names))
-    plan = ErrorPlan(hand, tuple(classes), table, tuple(covered_by), names, tuple(wrappers.values()))
+    _check_wrapped(
+        table, entries, classes, wrappers.values(), _sorted_table(hand_rows, wrappers.values(), hand_names), outermost
+    )
+    plan = ErrorPlan(hand, tuple(classes), table, tuple(covered_by), names, tuple(wrappers.values()), outermost)
     if pending is not None:
         _check_pending(plan, pending)
     return plan
@@ -3802,48 +3848,42 @@ def _check_wrapped(
     classes: Iterable[CatalogueError],
     wrappers: Iterable[Wrapper],
     hand_rows: Iterable[tuple[int, str, str]] = (),
+    outermost: Collection[tuple[int, str]] = (),
 ) -> None:
     """Every text a wrapper wraps raises the wrapper or a class nested under it (DEC-187): a nested entry's texts,
-    wrapped, raise its own class; any other catalogue text, wrapped, raises the wrapper, never a class of its own.
-    And a wrapped text the named errors by hand (``hand_rows``, in lookup order) give to one of them raises it or a
-    class nested under it (DEC-185, DEC-189): a wrapper from the catalogue never takes a text ``except <hand-named
-    class>`` caught."""
+    wrapped, raise its own class; any other catalogue text, wrapped, raises the wrapper, never a class of its own,
+    whatever wrapper it is inside of: the outermost wins (DEC-191). And a wrapped text the named errors by hand
+    (``hand_rows``, in lookup order) give to one of them raises it or a class nested under it (DEC-185, DEC-189): a
+    wrapper from the catalogue never takes a text ``except <hand-named class>`` caught."""
+    table = tuple(table)
     nested = {(error.parent, error.entry): error.name for error in classes if error.parent}
     hand_list = list(hand_rows)
     under = {error.name: error.parent for error in classes if error.parent}
-    wrappers_list = list(wrappers)
-    for wrapper in wrappers_list:
-        # a wrapper's own text inside another wrapper's raises one of the two (the longer pattern)
-        allowed = {
-            *(other.name for other in wrappers_list),
-            *(name for (parent, _), name in nested.items() if parent == wrapper.name),
-        }
+    for wrapper in wrappers:
+        own = {name for (parent, _), name in nested.items() if parent == wrapper.name}
         for entry in entries:
             if entry.error_code != wrapper.error_code:
                 continue
             expected = nested.get((wrapper.name, entry))
+            # a nested entry whose own text already starts with the wrapper's ("…: can't unserialize it"): wrapped
+            # once more, the outer text is the wrapper's, around another of its texts, and may raise either
+            again = expected is not None and entry.pattern.startswith(f"{wrapper.pattern}: ")
             for text in entry.texts:
-                inner = _inner_text(text)
-                # and so does a class nested under another wrapper, when that wrapper's text is in the inner text
-                # ("<inner pattern>: <entry pattern>", a subclass of it), never otherwise
-                inside = {
-                    name
-                    for (parent, _), name in nested.items()
-                    if any(w.name == parent and f"{w.pattern}: " in inner.lower() for w in wrappers_list)
-                }
-                for wrapped in wrapper.wrap(inner):
-                    found = _lookup(table, entry.error_code, wrapped)
+                for wrapped in wrapper.wrap(_inner_text(text)):
+                    found = _lookup(table, entry.error_code, wrapped, outermost)
                     by_hand = _lookup(hand_list, entry.error_code, wrapped)
                     if by_hand is not None and by_hand not in {found, under.get(found or "")}:
                         raise GenerationError(
                             f"errors: {wrapped!r} (error_code {entry.error_code}) would raise {found}, not "
                             f"{by_hand}: a text a named error by hand caught stays its own (DEC-185, DEC-189)"
                         )
-                    if by_hand is None and ((found != expected) if expected else (found not in allowed | inside)):
+                    if by_hand is None and (
+                        (found not in {wrapper.name, *own}) if again or not expected else (found != expected)
+                    ):
                         raise GenerationError(
                             f"errors: {wrapped!r} (error_code {entry.error_code}) would raise {found}, not "
                             f"{expected or wrapper.name}: a text {wrapper.name} wraps raises it or a class nested "
-                            "under it (parent:, DEC-187)"
+                            "under it, the outermost wrapper winning (parent:, DEC-187, DEC-191)"
                         )
 
 
@@ -3912,6 +3952,16 @@ def _table_row(code: int, pattern: str, name: str) -> str:
     return f"    (\n        {code},\n{pattern_lines}        {name},\n    ),\n"
 
 
+def _outermost_row(code: int, pattern: str) -> str:
+    """A row of ``_OUTERMOST`` as ruff formats it: one line, else one element per line, a long pattern split."""
+    line = f"        ({code}, {string_literal(pattern)}),\n"
+    if display_width(line.rstrip("\n")) <= LINE_LENGTH:
+        return line
+    chunks = _string_chunks(pattern, 12)
+    pattern_lines = "".join(f"            {chunk}\n" for chunk in chunks[:-1]) + f"            {chunks[-1]},\n"
+    return f"        (\n            {code},\n{pattern_lines}        ),\n"
+
+
 def _string_assignment(head: str, value: str, indent: int) -> str:
     """``head + "value"`` as ruff formats it: one line, else a parenthesized literal, split at spaces if needed."""
     pad = " " * indent
@@ -3974,29 +4024,46 @@ _LOOKUP_FUNCTIONS = '''
 
 def error_class(error_code: int, description: str) -> type[TelegramError]:
     """The class for an error answer: the first row of ``NAMED_ERRORS`` with this ``error_code`` whose pattern the
-    description contains (case-insensitive; a ``…`` in a pattern stands for any text), else the class for the code
-    (``ServerError`` for 500–599), else ``TelegramError``.
+    description contains (case-insensitive; a ``…`` in a pattern stands for any text), but among the rows of the
+    wrappers from the error catalogue (“Can't parse InputMedia: …”) and the classes nested under them, the one found
+    earliest in the description, the outermost wrapper (DEC-191); else the class for the code (``ServerError`` for
+    500–599), else ``TelegramError``.
     """
     text = description.lower()
+    found: type[TelegramError] | None = None
+    start = -1
     for code, pattern, cls in NAMED_ERRORS:
-        if code == error_code and _matches(pattern, text):
+        if code != error_code:
+            continue
+        if (code, pattern) in _OUTERMOST:
+            at = _find(pattern, text)
+            if at >= 0 and (found is None or at < start):
+                found, start = cls, at
+        elif found is not None:
+            return found
+        elif _find(pattern, text) >= 0:
             return cls
+    if found is not None:
+        return found
     if 500 <= error_code <= 599:
         return ServerError
     return ERROR_CLASSES.get(error_code, TelegramError)
 
 
-def _matches(pattern: str, text: str) -> bool:
-    """Whether ``text`` holds ``pattern``; a ``…`` in it stands for any text, its parts in order."""
-    if "…" not in pattern:
-        return pattern in text
-    start = 0
-    for part in pattern.split("…"):
+def _find(pattern: str, text: str) -> int:
+    """Where in ``text`` the first match of ``pattern`` starts, ``-1`` for none; a ``…`` in it stands for any text,
+    its parts in order."""
+    first, *rest = pattern.split("…")
+    at = text.find(first)
+    if at < 0:
+        return -1
+    start = at + len(first)
+    for part in rest:
         found = text.find(part, start)
         if found < 0:
-            return False
+            return -1
         start = found + len(part)
-    return True
+    return at
 
 
 def error_for(error_code: int, description: str, parameters: ResponseParameters | None = None) -> TelegramError:
@@ -4086,7 +4153,26 @@ def _render_errors(spec: Spec, plan: ErrorPlan) -> str:
         docstring(
             "``(error_code, description pattern, class)`` in lookup order: per code, longer patterns first, so the "
             "most specific one wins; a class whose text wraps another error's text (“Can't parse entities: …”) "
-            "comes first with the classes nested under it, so only they take a text it wraps (DEC-187)."
+            "comes first with the classes nested under it, so only they take a text it wraps (DEC-187); the named "
+            "errors by hand before the wrappers from the error catalogue (DEC-189), among which the outermost wins "
+            "(``_OUTERMOST``, DEC-191)."
+        )
+    )
+    parts.append("\n")
+    if plan.outermost:
+        parts.append("_OUTERMOST: Final[frozenset[tuple[int, str]]] = frozenset(\n    {\n")
+        parts.extend(
+            _outermost_row(code, pattern) for code, pattern, _ in plan.table if (code, pattern) in plan.outermost
+        )
+        parts.append("    }\n)\n")
+    else:
+        parts.append("_OUTERMOST: Final[frozenset[tuple[int, str]]] = frozenset()\n")
+    parts.append(
+        docstring(
+            "The ``(error_code, pattern)`` rows of ``NAMED_ERRORS`` of the wrappers from the error catalogue and the "
+            "classes nested under them: :func:`error_class` gives the one found earliest in the description, the "
+            "outermost wrapper (“Can't parse InputStoryArea: Can't parse ReactionType: …” raises "
+            "``CantParseInputStoryArea``), a class nested under it on the same text (DEC-191)."
         )
     )
     parts.append(_LOOKUP_FUNCTIONS)

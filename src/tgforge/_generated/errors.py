@@ -150,8 +150,6 @@ __all__ = [
     "CantParseInputStoryArea",
     "CantParseJsonEncodedInlineQueryResults",
     "CantParseJsonEncodedWebViewQueryResults",
-    "CantParseKeyboardButton",
-    "CantParseKeyboardButton2",
     "CantParseKeyboardButtonJsonObject",
     "CantParseKeywordsJsonObject",
     "CantParseLabeledPrice",
@@ -168,9 +166,11 @@ __all__ = [
     "CantParsePassportElementError",
     "CantParsePermissionsJsonObject",
     "CantParsePhotoJsonObject",
+    "CantParsePreparedKeyboardButton",
     "CantParsePricesJsonObject",
     "CantParseReactionType",
     "CantParseReactionTypesJsonObject",
+    "CantParseReplyKeyboardButton",
     "CantParseReplyKeyboardMarkupJsonObject",
     "CantParseReplyParametersJsonObject",
     "CantParseRichMessageButton",
@@ -3031,7 +3031,9 @@ class CantParseInlineKeyboardButton(BadRequest):
     Hint: A button of the inline_keyboard of an InlineKeyboardMarkup (reply_markup) is no valid InlineKeyboardButton;
     the text after the colon says why: no JSON object, no text, a button with text only (an inline button needs one
     action field, such as callback_data or url), or an unknown style (an invalid login_url bot_username raises its
-    subclass LoginUrlBotUsernameIsInvalid). Give each InlineKeyboardButton text and exactly one action field.
+    subclass LoginUrlBotUsernameIsInvalid). Give each InlineKeyboardButton text and exactly one action field. In the
+    reply_markup of a result of answer_inline_query the text comes inside "Can't parse InlineQueryResult: …" and raises
+    CantParseInlineQueryResult, the outermost wrapper.
     """
 
     hint: ClassVar[str] = (
@@ -3039,7 +3041,8 @@ class CantParseInlineKeyboardButton(BadRequest):
         "the text after the colon says why: no JSON object, no text, a button with text only (an inline button needs "
         "one action field, such as callback_data or url), or an unknown style (an invalid login_url bot_username "
         "raises its subclass LoginUrlBotUsernameIsInvalid). Give each InlineKeyboardButton text and exactly one action "
-        "field."
+        "field. In the reply_markup of a result of answer_inline_query the text comes inside \"Can't parse "
+        'InlineQueryResult: …" and raises CantParseInlineQueryResult, the outermost wrapper.'
     )
 
 
@@ -3048,20 +3051,21 @@ class CantParseInlineQueryResult(BadRequest):
     can't parse InlineQueryResult: …” (the error catalogue, DEC-185).
 
     Hint: An item of results of answer_inline_query is no valid InlineQueryResult; the text after the colon says which
-    field and why (no JSON object, an unknown type, a missing field, or its input_message_content). Pass
-    InlineQueryResult objects with their required fields set. A button of its reply_markup raises
-    CantParseInlineKeyboardButton, and a suggested tip amount, a rich message's list item, table cell or media their own
-    classes; a text that can't be parsed with parse_mode raises CantParseEntities, and an empty message_text
-    MessageTextIsEmpty.
+    field and why: no JSON object, an unknown type, a missing field, or an item of its reply_markup, caption_entities or
+    input_message_content (the entities, prices or suggested tip amounts of the content, the blocks or media of a rich
+    message) whose own "Can't parse …: …" text follows, such as "Can't parse InlineKeyboardButton: …": they all raise
+    this class, the outermost wrapper. Pass InlineQueryResult objects with their required fields set. A text that can't
+    be parsed with parse_mode raises CantParseEntities, and an empty message_text MessageTextIsEmpty.
     """
 
     hint: ClassVar[str] = (
         "An item of results of answer_inline_query is no valid InlineQueryResult; the text after the colon says which "
-        "field and why (no JSON object, an unknown type, a missing field, or its input_message_content). Pass "
-        "InlineQueryResult objects with their required fields set. A button of its reply_markup raises "
-        "CantParseInlineKeyboardButton, and a suggested tip amount, a rich message's list item, table cell or media "
-        "their own classes; a text that can't be parsed with parse_mode raises CantParseEntities, and an empty "
-        "message_text MessageTextIsEmpty."
+        "field and why: no JSON object, an unknown type, a missing field, or an item of its reply_markup, "
+        "caption_entities or input_message_content (the entities, prices or suggested tip amounts of the content, the "
+        'blocks or media of a rich message) whose own "Can\'t parse …: …" text follows, such as "Can\'t parse '
+        'InlineKeyboardButton: …": they all raise this class, the outermost wrapper. Pass InlineQueryResult objects '
+        "with their required fields set. A text that can't be parsed with parse_mode raises CantParseEntities, and an "
+        "empty message_text MessageTextIsEmpty."
     )
 
 
@@ -3103,16 +3107,18 @@ class CantParseInputChecklist(BadRequest):
     can't parse InputChecklist: …” (the error catalogue, DEC-185).
 
     Hint: checklist of send_checklist or edit_message_checklist is JSON but no valid InputChecklist; the text after the
-    colon says why: no JSON object, no title or tasks, or a title_entities item that can't be parsed (a task raises
-    CantParseInputChecklistTask, a parse_mode error CantParseEntities). Pass an InputChecklist with a title and a list
-    of InputChecklistTask objects.
+    colon says why: no JSON object, no title or tasks, a title_entities item that can't be parsed, or a task ("Can't
+    parse InputChecklistTask: …" follows: no JSON object, no id or text, or a text_entities item that can't be parsed);
+    a parse_mode error raises CantParseEntities. Pass an InputChecklist with a title and a list of InputChecklistTask
+    objects, each with an id and a text.
     """
 
     hint: ClassVar[str] = (
         "checklist of send_checklist or edit_message_checklist is JSON but no valid InputChecklist; the text after the "
-        "colon says why: no JSON object, no title or tasks, or a title_entities item that can't be parsed (a task "
-        "raises CantParseInputChecklistTask, a parse_mode error CantParseEntities). Pass an InputChecklist with a "
-        "title and a list of InputChecklistTask objects."
+        "colon says why: no JSON object, no title or tasks, a title_entities item that can't be parsed, or a task "
+        '("Can\'t parse InputChecklistTask: …" follows: no JSON object, no id or text, or a text_entities item that '
+        "can't be parsed); a parse_mode error raises CantParseEntities. Pass an InputChecklist with a title and a list "
+        "of InputChecklistTask objects, each with an id and a text."
     )
 
 
@@ -3134,16 +3140,17 @@ class CantParseInputChecklistTask(BadRequest):
     """``error_code`` 400 with a description containing “can't parse inputchecklisttask: ”: Telegram sends “Bad Request:
     can't parse InputChecklistTask: …” (the error catalogue, DEC-185).
 
-    Hint: An item of tasks of the InputChecklist (send_checklist, edit_message_checklist) is no valid
-    InputChecklistTask; the text after the colon says why: no JSON object, no id or text, or a text_entities item that
-    can't be parsed (a parse_mode error raises CantParseEntities). Give each InputChecklistTask an id and a text.
+    Hint: An item of tasks of an InputChecklist is no valid InputChecklistTask. The Bot API server reads tasks only
+    inside checklist of send_checklist and edit_message_checklist, so the text always comes inside "Can't parse
+    InputChecklist: …" and raises CantParseInputChecklist, the outermost wrapper, whose hint says what to fix: this
+    class takes the text only if the server ever sends it on its own.
     """
 
     hint: ClassVar[str] = (
-        "An item of tasks of the InputChecklist (send_checklist, edit_message_checklist) is no valid "
-        "InputChecklistTask; the text after the colon says why: no JSON object, no id or text, or a text_entities item "
-        "that can't be parsed (a parse_mode error raises CantParseEntities). Give each InputChecklistTask an id and a "
-        "text."
+        "An item of tasks of an InputChecklist is no valid InputChecklistTask. The Bot API server reads tasks only "
+        "inside checklist of send_checklist and edit_message_checklist, so the text always comes inside \"Can't parse "
+        'InputChecklist: …" and raises CantParseInputChecklist, the outermost wrapper, whose hint says what to fix: '
+        "this class takes the text only if the server ever sends it on its own."
     )
 
 
@@ -3154,16 +3161,18 @@ class CantParseInputMedia(BadRequest):
     Hint: An item of media of send_media_group, or media of edit_message_media or edit_ephemeral_message_media, is no
     valid InputMedia; the text after the colon says why: "media not found" (media is empty, or an attach:// name whose
     file is not in the request: pass a file_id, a URL or an InputFile), "Photo not found" (the photo of an
-    InputMediaLivePhoto, the same way), or a type the method does not take. A caption_entities item that can't be parsed
-    raises CantParseMessageEntity instead, and a caption parse_mode error CantParseEntities.
+    InputMediaLivePhoto, the same way), a type the method does not take, or a caption_entities item that can't be parsed
+    ("Can't parse MessageEntity: …" follows: pass MessageEntity objects with offset, length and type). A caption
+    parse_mode error raises CantParseEntities.
     """
 
     hint: ClassVar[str] = (
         "An item of media of send_media_group, or media of edit_message_media or edit_ephemeral_message_media, is no "
         'valid InputMedia; the text after the colon says why: "media not found" (media is empty, or an attach:// name '
         'whose file is not in the request: pass a file_id, a URL or an InputFile), "Photo not found" (the photo of an '
-        "InputMediaLivePhoto, the same way), or a type the method does not take. A caption_entities item that can't be "
-        "parsed raises CantParseMessageEntity instead, and a caption parse_mode error CantParseEntities."
+        "InputMediaLivePhoto, the same way), a type the method does not take, or a caption_entities item that can't be "
+        'parsed ("Can\'t parse MessageEntity: …" follows: pass MessageEntity objects with offset, length and type). A '
+        "caption parse_mode error raises CantParseEntities."
     )
 
 
@@ -3227,18 +3236,25 @@ class CantParseInputRichBlock(BadRequest):
     Hint: A block of an InputRichMessage (rich_message of send_rich_message, send_rich_message_draft, edit_message_text,
     edit_ephemeral_message_text, or an InputRichMessageContent of the one result of save_prepared_inline_message,
     answer_web_app_query or answer_guest_query), or a block nested in one, is no valid InputRichBlock; the text after
-    the colon says which field and why. Pass InputRichBlock objects with their required fields set. A list item, a table
-    cell or a button of a block raises its own class, and a block inside answer_inline_query's results
-    CantParseInlineQueryResult.
+    the colon says which field and why, also for a list item, a table cell or a button of a block ("Can't parse
+    InputRichBlockListItem: …", "Can't parse PageBlockTableCell: …" or "Can't parse RichMessageButton: …" follows): they
+    all raise this class, the outermost wrapper. Pass InputRichBlock objects with their required fields set: each
+    InputRichBlockListItem with its blocks, each RichBlockTableCell with an align of left, center or right and a valign
+    of top, middle or bottom, each RichMessageButton with text and exactly one action field (no bot_username in a
+    login_url). A block inside answer_inline_query's results raises CantParseInlineQueryResult.
     """
 
     hint: ClassVar[str] = (
         "A block of an InputRichMessage (rich_message of send_rich_message, send_rich_message_draft, "
         "edit_message_text, edit_ephemeral_message_text, or an InputRichMessageContent of the one result of "
         "save_prepared_inline_message, answer_web_app_query or answer_guest_query), or a block nested in one, is no "
-        "valid InputRichBlock; the text after the colon says which field and why. Pass InputRichBlock objects with "
-        "their required fields set. A list item, a table cell or a button of a block raises its own class, and a block "
-        "inside answer_inline_query's results CantParseInlineQueryResult."
+        "valid InputRichBlock; the text after the colon says which field and why, also for a list item, a table cell "
+        'or a button of a block ("Can\'t parse InputRichBlockListItem: …", "Can\'t parse PageBlockTableCell: …" or '
+        '"Can\'t parse RichMessageButton: …" follows): they all raise this class, the outermost wrapper. Pass '
+        "InputRichBlock objects with their required fields set: each InputRichBlockListItem with its blocks, each "
+        "RichBlockTableCell with an align of left, center or right and a valign of top, middle or bottom, each "
+        "RichMessageButton with text and exactly one action field (no bot_username in a login_url). A block inside "
+        "answer_inline_query's results raises CantParseInlineQueryResult."
     )
 
 
@@ -3246,13 +3262,17 @@ class CantParseInputRichBlockListItem(BadRequest):
     """``error_code`` 400 with a description containing “can't parse inputrichblocklistitem: ”: Telegram sends “Bad
     Request: can't parse InputRichBlockListItem: …” (the error catalogue, DEC-185).
 
-    Hint: An item of items of an InputRichBlockList is no valid InputRichBlockListItem; the text after the colon says
-    why (no JSON object, or one of its blocks). Pass InputRichBlockListItem objects.
+    Hint: An item of items of an InputRichBlockList is no valid InputRichBlockListItem. The Bot API server reads list
+    items only inside a block of an InputRichMessage, so the text always comes inside "Can't parse InputRichBlock: …"
+    and raises CantParseInputRichBlock, the outermost wrapper, whose hint says what to fix: this class takes the text
+    only if the server ever sends it on its own.
     """
 
     hint: ClassVar[str] = (
-        "An item of items of an InputRichBlockList is no valid InputRichBlockListItem; the text after the colon says "
-        "why (no JSON object, or one of its blocks). Pass InputRichBlockListItem objects."
+        "An item of items of an InputRichBlockList is no valid InputRichBlockListItem. The Bot API server reads list "
+        "items only inside a block of an InputRichMessage, so the text always comes inside \"Can't parse "
+        'InputRichBlock: …" and raises CantParseInputRichBlock, the outermost wrapper, whose hint says what to fix: '
+        "this class takes the text only if the server ever sends it on its own."
     )
 
 
@@ -3262,13 +3282,15 @@ class CantParseInputRichMessageMedia(BadRequest):
 
     Hint: An item of media of an InputRichMessage given as markdown or html is no valid InputRichMessageMedia; the text
     after the colon says why: no JSON object, no id or media, or its media ("media not found": empty, or an attach://
-    name whose file is not in the request). Give each InputRichMessageMedia an id and its media.
+    name whose file is not in the request). Give each InputRichMessageMedia an id and its media. Inside
+    answer_inline_query's results the text raises CantParseInlineQueryResult, the outermost wrapper.
     """
 
     hint: ClassVar[str] = (
         "An item of media of an InputRichMessage given as markdown or html is no valid InputRichMessageMedia; the text "
         'after the colon says why: no JSON object, no id or media, or its media ("media not found": empty, or an '
-        "attach:// name whose file is not in the request). Give each InputRichMessageMedia an id and its media."
+        "attach:// name whose file is not in the request). Give each InputRichMessageMedia an id and its media. Inside "
+        "answer_inline_query's results the text raises CantParseInlineQueryResult, the outermost wrapper."
     )
 
 
@@ -3296,15 +3318,17 @@ class CantParseInputStoryArea(BadRequest):
 
     Hint: An item of areas of post_story or edit_story is no valid StoryArea; the text after the colon says why: no JSON
     object, a missing position field, an unknown type, a background_color of a weather area outside 0-0xFFFFFFFF, or the
-    reaction_type of a suggested reaction (one of a type other than emoji and custom_emoji raises
-    InvalidReactionTypeSpecified). Pass StoryArea objects with their position and type set.
+    reaction_type of a suggested reaction ("can't parse ReactionType: …" follows: no JSON object, no emoji or
+    custom_emoji_id, or a type other than emoji and custom_emoji). Pass StoryArea objects with their position and type
+    set, a suggested reaction with a ReactionTypeEmoji or ReactionTypeCustomEmoji.
     """
 
     hint: ClassVar[str] = (
         "An item of areas of post_story or edit_story is no valid StoryArea; the text after the colon says why: no "
         "JSON object, a missing position field, an unknown type, a background_color of a weather area outside "
-        "0-0xFFFFFFFF, or the reaction_type of a suggested reaction (one of a type other than emoji and custom_emoji "
-        "raises InvalidReactionTypeSpecified). Pass StoryArea objects with their position and type set."
+        '0-0xFFFFFFFF, or the reaction_type of a suggested reaction ("can\'t parse ReactionType: …" follows: no JSON '
+        "object, no emoji or custom_emoji_id, or a type other than emoji and custom_emoji). Pass StoryArea objects "
+        "with their position and type set, a suggested reaction with a ReactionTypeEmoji or ReactionTypeCustomEmoji."
     )
 
 
@@ -3340,7 +3364,7 @@ class CantParseJsonEncodedWebViewQueryResults(BadRequest):
     )
 
 
-class CantParseKeyboardButton(BadRequest):
+class CantParsePreparedKeyboardButton(BadRequest):
     """``error_code`` 400 with a description containing “can't parse keyboard button: ”: Telegram sends “Bad Request:
     can't parse keyboard button: …” (the error catalogue, DEC-185).
 
@@ -3372,7 +3396,7 @@ class CantParseKeyboardButtonJsonObject(BadRequest):
     )
 
 
-class CantParseKeyboardButton2(BadRequest):
+class CantParseReplyKeyboardButton(BadRequest):
     """``error_code`` 400 with a description containing “can't parse keyboardbutton: ”: Telegram sends “Bad Request:
     can't parse KeyboardButton: …” (the error catalogue, DEC-185).
 
@@ -3409,16 +3433,16 @@ class CantParseLabeledPrice(BadRequest):
     Hint: An item of prices of send_invoice or create_invoice_link (or of an InputInvoiceMessageContent of the one
     result of save_prepared_inline_message, answer_web_app_query or answer_guest_query) is no valid LabeledPrice; the
     text after the colon says why: no JSON object, an empty label, or no amount. Pass LabeledPrice objects with a
-    non-empty label and an int amount. The prices of a ShippingOption raise CantParseShippingOptionPrices, and those of
-    an inline query result CantParseInlineQueryResult.
+    non-empty label and an int amount. The prices of a ShippingOption raise CantParseShippingOption, and those of a
+    result of answer_inline_query CantParseInlineQueryResult, the outermost wrapper.
     """
 
     hint: ClassVar[str] = (
         "An item of prices of send_invoice or create_invoice_link (or of an InputInvoiceMessageContent of the one "
         "result of save_prepared_inline_message, answer_web_app_query or answer_guest_query) is no valid LabeledPrice; "
         "the text after the colon says why: no JSON object, an empty label, or no amount. Pass LabeledPrice objects "
-        "with a non-empty label and an int amount. The prices of a ShippingOption raise CantParseShippingOptionPrices, "
-        "and those of an inline query result CantParseInlineQueryResult."
+        "with a non-empty label and an int amount. The prices of a ShippingOption raise CantParseShippingOption, and "
+        "those of a result of answer_inline_query CantParseInlineQueryResult, the outermost wrapper."
     )
 
 
@@ -3524,20 +3548,20 @@ class CantParseMessageEntity(BadRequest):
     """``error_code`` 400 with a description containing “can't parse messageentity: ”: Telegram sends “Bad Request:
     can't parse MessageEntity: …” (the error catalogue, DEC-185).
 
-    Hint: An item of an entities parameter of the method (entities, caption_entities, question_entities, …), or of
-    caption_entities of an InputMedia, is no valid MessageEntity; the text after the colon says why: no JSON object, no
-    offset or length, an unknown type, or a field its type needs (url, user, custom_emoji_id, unix_time) missing or not
-    valid. Pass MessageEntity objects with offset, length and type. The entities of an InputPollOption, an
-    InputChecklist or its tasks, or a result of answer_inline_query raise those objects' classes instead.
+    Hint: An item of an entities parameter of the method (entities, caption_entities, question_entities, …) is no valid
+    MessageEntity; the text after the colon says why: no JSON object, no offset or length, an unknown type, or a field
+    its type needs (url, user, custom_emoji_id, unix_time) missing or not valid. Pass MessageEntity objects with offset,
+    length and type. The entities of an InputMedia, an InputPollOption, an InputChecklist or its tasks, or a result of
+    answer_inline_query come inside that object's text and raise its class instead, the outermost wrapper.
     """
 
     hint: ClassVar[str] = (
-        "An item of an entities parameter of the method (entities, caption_entities, question_entities, …), or of "
-        "caption_entities of an InputMedia, is no valid MessageEntity; the text after the colon says why: no JSON "
-        "object, no offset or length, an unknown type, or a field its type needs (url, user, custom_emoji_id, "
-        "unix_time) missing or not valid. Pass MessageEntity objects with offset, length and type. The entities of an "
-        "InputPollOption, an InputChecklist or its tasks, or a result of answer_inline_query raise those objects' "
-        "classes instead."
+        "An item of an entities parameter of the method (entities, caption_entities, question_entities, …) is no valid "
+        "MessageEntity; the text after the colon says why: no JSON object, no offset or length, an unknown type, or a "
+        "field its type needs (url, user, custom_emoji_id, unix_time) missing or not valid. Pass MessageEntity objects "
+        "with offset, length and type. The entities of an InputMedia, an InputPollOption, an InputChecklist or its "
+        "tasks, or a result of answer_inline_query come inside that object's text and raise its class instead, the "
+        "outermost wrapper."
     )
 
 
@@ -3561,17 +3585,17 @@ class CantParsePageBlockTableCell(BadRequest):
     """``error_code`` 400 with a description containing “can't parse pageblocktablecell: ”: Telegram sends “Bad Request:
     can't parse PageBlockTableCell: …” (the error catalogue, DEC-185).
 
-    Hint: A cell of cells of an InputRichBlockTable is no valid RichBlockTableCell; the text after the colon says why:
-    no JSON object, its text, or an align other than left, center and right, or a valign other than top, middle and
-    bottom. Pass RichBlockTableCell objects. Inside an InputRichBlockListItem the text raises
-    CantParseInputRichBlockListItem instead.
+    Hint: A cell of cells of an InputRichBlockTable is no valid RichBlockTableCell. The Bot API server reads table cells
+    only inside a block of an InputRichMessage, so the text always comes inside "Can't parse InputRichBlock: …" and
+    raises CantParseInputRichBlock, the outermost wrapper, whose hint says what to fix: this class takes the text only
+    if the server ever sends it on its own.
     """
 
     hint: ClassVar[str] = (
-        "A cell of cells of an InputRichBlockTable is no valid RichBlockTableCell; the text after the colon says why: "
-        "no JSON object, its text, or an align other than left, center and right, or a valign other than top, middle "
-        "and bottom. Pass RichBlockTableCell objects. Inside an InputRichBlockListItem the text raises "
-        "CantParseInputRichBlockListItem instead."
+        "A cell of cells of an InputRichBlockTable is no valid RichBlockTableCell. The Bot API server reads table "
+        "cells only inside a block of an InputRichMessage, so the text always comes inside \"Can't parse "
+        'InputRichBlock: …" and raises CantParseInputRichBlock, the outermost wrapper, whose hint says what to fix: '
+        "this class takes the text only if the server ever sends it on its own."
     )
 
 
@@ -3673,15 +3697,17 @@ class CantParseReactionType(BadRequest):
 
     Hint: An item of reaction of set_message_reaction is no valid ReactionType; the text after the colon says why: no
     JSON object, or no emoji or custom_emoji_id (a type other than emoji and custom_emoji raises its subclass
-    InvalidReactionTypeSpecified). Pass ReactionTypeEmoji or ReactionTypeCustomEmoji. In a story area the other reasons
-    raise CantParseInputStoryArea.
+    InvalidReactionTypeSpecified). Pass ReactionTypeEmoji or ReactionTypeCustomEmoji. The reaction_type of a suggested
+    reaction story area comes inside "Can't parse InputStoryArea: …" and raises CantParseInputStoryArea for every
+    reason, the outermost wrapper.
     """
 
     hint: ClassVar[str] = (
         "An item of reaction of set_message_reaction is no valid ReactionType; the text after the colon says why: no "
         "JSON object, or no emoji or custom_emoji_id (a type other than emoji and custom_emoji raises its subclass "
-        "InvalidReactionTypeSpecified). Pass ReactionTypeEmoji or ReactionTypeCustomEmoji. In a story area the other "
-        "reasons raise CantParseInputStoryArea."
+        "InvalidReactionTypeSpecified). Pass ReactionTypeEmoji or ReactionTypeCustomEmoji. The reaction_type of a "
+        'suggested reaction story area comes inside "Can\'t parse InputStoryArea: …" and raises '
+        "CantParseInputStoryArea for every reason, the outermost wrapper."
     )
 
 
@@ -3735,17 +3761,17 @@ class CantParseRichMessageButton(BadRequest):
     """``error_code`` 400 with a description containing “can't parse richmessagebutton: ”: Telegram sends “Bad Request:
     can't parse RichMessageButton: …” (the error catalogue, DEC-185).
 
-    Hint: A button of buttons of an InputRichBlockButtons is no valid RichMessageButton; the text after the colon says
-    why: no JSON object, its text, an unknown style, a bot_username in a login_url (rich messages take none), or a
-    button with no action field. Give each RichMessageButton text and exactly one action field. Inside an
-    InputRichBlockListItem or answer_inline_query's results the text raises that object's class instead.
+    Hint: A button of buttons of an InputRichBlockButtons is no valid RichMessageButton. The Bot API server reads these
+    buttons only inside a block of an InputRichMessage, so the text always comes inside "Can't parse InputRichBlock: …"
+    and raises CantParseInputRichBlock, the outermost wrapper, whose hint says what to fix: this class takes the text
+    only if the server ever sends it on its own.
     """
 
     hint: ClassVar[str] = (
-        "A button of buttons of an InputRichBlockButtons is no valid RichMessageButton; the text after the colon says "
-        "why: no JSON object, its text, an unknown style, a bot_username in a login_url (rich messages take none), or "
-        "a button with no action field. Give each RichMessageButton text and exactly one action field. Inside an "
-        "InputRichBlockListItem or answer_inline_query's results the text raises that object's class instead."
+        "A button of buttons of an InputRichBlockButtons is no valid RichMessageButton. The Bot API server reads these "
+        "buttons only inside a block of an InputRichMessage, so the text always comes inside \"Can't parse "
+        'InputRichBlock: …" and raises CantParseInputRichBlock, the outermost wrapper, whose hint says what to fix: '
+        "this class takes the text only if the server ever sends it on its own."
     )
 
 
@@ -3753,15 +3779,17 @@ class CantParseShippingOptionPrices(BadRequest):
     """``error_code`` 400 with a description containing “can't parse shipping option prices: ”: Telegram sends “Bad
     Request: can't parse shipping option prices: …” (the error catalogue, DEC-185).
 
-    Hint: prices of a ShippingOption in shipping_options of answer_shipping_query is not a valid list of LabeledPrice;
-    the text after the colon says why (an item that is no JSON object, an empty label, or no amount). Pass LabeledPrice
-    objects with a non-empty label and an int amount.
+    Hint: prices of a ShippingOption is not a valid list of LabeledPrice. The Bot API server reads a ShippingOption only
+    inside shipping_options of answer_shipping_query, so the text always comes inside "Can't parse ShippingOption: …"
+    and raises CantParseShippingOption, the outermost wrapper, whose hint says what to fix: this class takes the text
+    only if the server ever sends it on its own.
     """
 
     hint: ClassVar[str] = (
-        "prices of a ShippingOption in shipping_options of answer_shipping_query is not a valid list of LabeledPrice; "
-        "the text after the colon says why (an item that is no JSON object, an empty label, or no amount). Pass "
-        "LabeledPrice objects with a non-empty label and an int amount."
+        "prices of a ShippingOption is not a valid list of LabeledPrice. The Bot API server reads a ShippingOption "
+        "only inside shipping_options of answer_shipping_query, so the text always comes inside \"Can't parse "
+        'ShippingOption: …" and raises CantParseShippingOption, the outermost wrapper, whose hint says what to fix: '
+        "this class takes the text only if the server ever sends it on its own."
     )
 
 
@@ -3784,16 +3812,18 @@ class CantParseShippingOption(BadRequest):
     can't parse ShippingOption: …” (the error catalogue, DEC-185).
 
     Hint: An item of shipping_options of answer_shipping_query is no valid ShippingOption; the text after the colon says
-    why: no JSON object, an empty or missing id or title, or prices missing or not a list (an item of prices that is not
-    valid raises CantParseShippingOptionPrices). Pass ShippingOption objects with a non-empty id and title and a list of
-    LabeledPrice.
+    why: no JSON object, an empty or missing id or title, prices missing or not a list, or an item of prices that is not
+    valid ("Can't parse shipping option prices: Can't parse LabeledPrice: …" follows: no JSON object, an empty label, or
+    no amount). Pass ShippingOption objects with a non-empty id and title and a list of LabeledPrice, each with a
+    non-empty label and an int amount.
     """
 
     hint: ClassVar[str] = (
         "An item of shipping_options of answer_shipping_query is no valid ShippingOption; the text after the colon "
-        "says why: no JSON object, an empty or missing id or title, or prices missing or not a list (an item of prices "
-        "that is not valid raises CantParseShippingOptionPrices). Pass ShippingOption objects with a non-empty id and "
-        "title and a list of LabeledPrice."
+        "says why: no JSON object, an empty or missing id or title, prices missing or not a list, or an item of prices "
+        "that is not valid (\"Can't parse shipping option prices: Can't parse LabeledPrice: …\" follows: no JSON "
+        "object, an empty label, or no amount). Pass ShippingOption objects with a non-empty id and title and a list "
+        "of LabeledPrice, each with a non-empty label and an int amount."
     )
 
 
@@ -3897,13 +3927,15 @@ class CantParseSuggestedTipAmount(BadRequest):
 
     Hint: An item of suggested_tip_amounts (send_invoice, create_invoice_link, an InputInvoiceMessageContent) is neither
     a number nor a str holding an integer, or does not fit an int64 (1.5 fails too); the text after the colon says
-    which. Pass a list of int amounts in the smallest units of the currency.
+    which. Pass a list of int amounts in the smallest units of the currency. Inside answer_inline_query's results the
+    text raises CantParseInlineQueryResult, the outermost wrapper.
     """
 
     hint: ClassVar[str] = (
         "An item of suggested_tip_amounts (send_invoice, create_invoice_link, an InputInvoiceMessageContent) is "
         "neither a number nor a str holding an integer, or does not fit an int64 (1.5 fails too); the text after the "
-        "colon says which. Pass a list of int amounts in the smallest units of the currency."
+        "colon says which. Pass a list of int amounts in the smallest units of the currency. Inside "
+        "answer_inline_query's results the text raises CantParseInlineQueryResult, the outermost wrapper."
     )
 
 
@@ -7564,19 +7596,20 @@ class InvalidReactionTypeSpecified(CantParseReactionType):
     text of ``CantParseReactionType`` around “Bad Request: invalid reaction type specified”, or that text alone (the
     error catalogue, DEC-185, DEC-187).
 
-    Hint: A ReactionType (in reaction of set_message_reaction, or the reaction_type of a suggested reaction area of
-    post_story or edit_story) is not one a bot can set: the Bot API server takes only ReactionTypeEmoji and
-    ReactionTypeCustomEmoji (so a ReactionTypePaid is refused), and tdlib refuses an empty emoji. Use ReactionTypeEmoji
-    with one of the emoji the Bot API lists, or ReactionTypeCustomEmoji with the custom_emoji_id of an existing custom
-    emoji.
+    Hint: A ReactionType in reaction of set_message_reaction is not one a bot can set: the Bot API server takes only
+    ReactionTypeEmoji and ReactionTypeCustomEmoji (so a ReactionTypePaid is refused), and tdlib refuses an empty emoji.
+    Use ReactionTypeEmoji with one of the emoji the Bot API lists, or ReactionTypeCustomEmoji with the custom_emoji_id
+    of an existing custom emoji. In a suggested reaction area of post_story or edit_story the same refusal comes inside
+    "Can't parse InputStoryArea: …" and raises CantParseInputStoryArea, the outermost wrapper.
     """
 
     hint: ClassVar[str] = (
-        "A ReactionType (in reaction of set_message_reaction, or the reaction_type of a suggested reaction area of "
-        "post_story or edit_story) is not one a bot can set: the Bot API server takes only ReactionTypeEmoji and "
-        "ReactionTypeCustomEmoji (so a ReactionTypePaid is refused), and tdlib refuses an empty emoji. Use "
-        "ReactionTypeEmoji with one of the emoji the Bot API lists, or ReactionTypeCustomEmoji with the "
-        "custom_emoji_id of an existing custom emoji."
+        "A ReactionType in reaction of set_message_reaction is not one a bot can set: the Bot API server takes only "
+        "ReactionTypeEmoji and ReactionTypeCustomEmoji (so a ReactionTypePaid is refused), and tdlib refuses an empty "
+        "emoji. Use ReactionTypeEmoji with one of the emoji the Bot API lists, or ReactionTypeCustomEmoji with the "
+        "custom_emoji_id of an existing custom emoji. In a suggested reaction area of post_story or edit_story the "
+        'same refusal comes inside "Can\'t parse InputStoryArea: …" and raises CantParseInputStoryArea, the outermost '
+        "wrapper."
     )
 
 
@@ -8483,13 +8516,15 @@ class LoginUrlBotUsernameIsInvalid(CantParseInlineKeyboardButton):
 
     Hint: The bot_username of a LoginUrl in an inline keyboard button holds a character other than Latin letters, digits
     and underscores, or is a bare "@": pass the username of the bot that authorizes the user, with or without "@", or
-    leave bot_username out to use this bot.
+    leave bot_username out to use this bot. In a result of answer_inline_query the text comes inside "Can't parse
+    InlineQueryResult: …" and raises CantParseInlineQueryResult, the outermost wrapper.
     """
 
     hint: ClassVar[str] = (
         "The bot_username of a LoginUrl in an inline keyboard button holds a character other than Latin letters, "
         'digits and underscores, or is a bare "@": pass the username of the bot that authorizes the user, with or '
-        'without "@", or leave bot_username out to use this bot.'
+        'without "@", or leave bot_username out to use this bot. In a result of answer_inline_query the text comes '
+        'inside "Can\'t parse InlineQueryResult: …" and raises CantParseInlineQueryResult, the outermost wrapper.'
     )
 
 
@@ -13231,12 +13266,12 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
     (400, "can't parse chat permissions: ", CantParseChatPermissions),
     (400, "can't parse botcommandscope: ", CantParseBotCommandScope),
     (400, "can't parse inputpolloption: ", CantParseInputPollOption),
-    (400, "can't parse keyboard button: ", CantParseKeyboardButton),
+    (400, "can't parse keyboard button: ", CantParsePreparedKeyboardButton),
     (400, "can't parse inputchecklist: ", CantParseInputChecklist),
     (400, "can't parse inputpaidmedia: ", CantParseInputPaidMedia),
     (400, "can't parse inputrichblock: ", CantParseInputRichBlock),
     (400, "can't parse inputstoryarea: ", CantParseInputStoryArea),
-    (400, "can't parse keyboardbutton: ", CantParseKeyboardButton2),
+    (400, "can't parse keyboardbutton: ", CantParseReplyKeyboardButton),
     (400, "can't parse shippingoption: ", CantParseShippingOption),
     (400, "can't parse mask position: ", CantParseMaskPosition),
     (400, "can't parse messageentity: ", CantParseMessageEntity),
@@ -14095,35 +14130,106 @@ NAMED_ERRORS: Final[tuple[tuple[int, str, type[TelegramError]], ...]] = (
 )
 """``(error_code, description pattern, class)`` in lookup order: per code, longer patterns first, so the most specific
 one wins; a class whose text wraps another error's text (“Can't parse entities: …”) comes first with the classes nested
-under it, so only they take a text it wraps (DEC-187).
+under it, so only they take a text it wraps (DEC-187); the named errors by hand before the wrappers from the error
+catalogue (DEC-189), among which the outermost wins (``_OUTERMOST``, DEC-191).
+"""
+
+_OUTERMOST: Final[frozenset[tuple[int, str]]] = frozenset(
+    {
+        (400, "wrong remote file identifier specified: can't unserialize it. wrong last symbol"),
+        (400, "can't parse inlinekeyboardbutton: loginurl bot username is invalid"),
+        (400, "can't parse inputpolloption: failed to parse poll option media"),
+        (400, "wrong remote file identifier specified: can't unserialize it"),
+        (400, "can't parse reactiontype: invalid reaction type specified"),
+        (400, "can't parse botcommandscope: invalid user_id specified"),
+        (400, "can't parse json encoded inline query results: "),
+        (400, "can't parse inline query results button: "),
+        (400, "wrong remote file identifier specified: "),
+        (400, "can't parse sticker: sticker not found"),
+        (400, "can't parse chatadministratorrights: "),
+        (400, "can't parse inputrichblocklistitem: "),
+        (400, "can't parse shipping option prices: "),
+        (400, "can't parse inputrichmessagemedia: "),
+        (400, "can't parse inlinekeyboardbutton: "),
+        (400, "can't parse passportelementerror: "),
+        (400, "can't parse suggested tip amount: "),
+        (400, "invalid file http url specified: "),
+        (400, "can't parse inputchecklisttask: "),
+        (400, "can't parse pageblocktablecell: "),
+        (400, "failed to parse inputpollmedia: "),
+        (400, "can't parse inlinequeryresult: "),
+        (400, "can't parse richmessagebutton: "),
+        (400, "can't parse chat permissions: "),
+        (400, "can't parse botcommandscope: "),
+        (400, "can't parse inputpolloption: "),
+        (400, "can't parse keyboard button: "),
+        (400, "can't parse inputchecklist: "),
+        (400, "can't parse inputpaidmedia: "),
+        (400, "can't parse inputrichblock: "),
+        (400, "can't parse inputstoryarea: "),
+        (400, "can't parse keyboardbutton: "),
+        (400, "can't parse shippingoption: "),
+        (400, "can't parse mask position: "),
+        (400, "can't parse messageentity: "),
+        (400, "can't parse inputsticker: "),
+        (400, "can't parse labeledprice: "),
+        (400, "can't parse reactiontype: "),
+        (400, "can't parse menu button: "),
+        (400, "can't parse botcommand: "),
+        (400, "can't parse emoji list: "),
+        (400, "can't parse inputmedia: "),
+        (400, "can't parse sticker: "),
+    }
+)
+"""The ``(error_code, pattern)`` rows of ``NAMED_ERRORS`` of the wrappers from the error catalogue and the classes
+nested under them: :func:`error_class` gives the one found earliest in the description, the outermost wrapper (“Can't
+parse InputStoryArea: Can't parse ReactionType: …” raises ``CantParseInputStoryArea``), a class nested under it on the
+same text (DEC-191).
 """
 
 
 def error_class(error_code: int, description: str) -> type[TelegramError]:
     """The class for an error answer: the first row of ``NAMED_ERRORS`` with this ``error_code`` whose pattern the
-    description contains (case-insensitive; a ``…`` in a pattern stands for any text), else the class for the code
-    (``ServerError`` for 500–599), else ``TelegramError``.
+    description contains (case-insensitive; a ``…`` in a pattern stands for any text), but among the rows of the
+    wrappers from the error catalogue (“Can't parse InputMedia: …”) and the classes nested under them, the one found
+    earliest in the description, the outermost wrapper (DEC-191); else the class for the code (``ServerError`` for
+    500–599), else ``TelegramError``.
     """
     text = description.lower()
+    found: type[TelegramError] | None = None
+    start = -1
     for code, pattern, cls in NAMED_ERRORS:
-        if code == error_code and _matches(pattern, text):
+        if code != error_code:
+            continue
+        if (code, pattern) in _OUTERMOST:
+            at = _find(pattern, text)
+            if at >= 0 and (found is None or at < start):
+                found, start = cls, at
+        elif found is not None:
+            return found
+        elif _find(pattern, text) >= 0:
             return cls
+    if found is not None:
+        return found
     if 500 <= error_code <= 599:
         return ServerError
     return ERROR_CLASSES.get(error_code, TelegramError)
 
 
-def _matches(pattern: str, text: str) -> bool:
-    """Whether ``text`` holds ``pattern``; a ``…`` in it stands for any text, its parts in order."""
-    if "…" not in pattern:
-        return pattern in text
-    start = 0
-    for part in pattern.split("…"):
+def _find(pattern: str, text: str) -> int:
+    """Where in ``text`` the first match of ``pattern`` starts, ``-1`` for none; a ``…`` in it stands for any text,
+    its parts in order."""
+    first, *rest = pattern.split("…")
+    at = text.find(first)
+    if at < 0:
+        return -1
+    start = at + len(first)
+    for part in rest:
         found = text.find(part, start)
         if found < 0:
-            return False
+            return -1
         start = found + len(part)
-    return True
+    return at
 
 
 def error_for(error_code: int, description: str, parameters: ResponseParameters | None = None) -> TelegramError:

@@ -1,5 +1,35 @@
 # Errors (3)
 
+## `CantParseSuggestedPostParametersJsonObject`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't parse suggested post parameters json object”: Telegram sends “Bad Request: can't parse suggested post parameters JSON object” (the error catalogue).
+
+What to do: suggested_post_parameters of a send, copy or forward method is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass a SuggestedPostParameters.
+
+```python
+class CantParseSuggestedPostParametersJsonObject(BadRequest)
+```
+
+## `CantParseSuggestedTipAmount`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't parse suggested tip amount: ”: Telegram sends “Bad Request: can't parse suggested tip amount: …” (the error catalogue).
+
+What to do: An item of suggested_tip_amounts (send_invoice, create_invoice_link, an InputInvoiceMessageContent) is neither a number nor a str holding an integer, or does not fit an int64 (1.5 fails too); the text after the colon says which. Pass a list of int amounts in the smallest units of the currency. Inside answer_inline_query's results the text raises CantParseInlineQueryResult, the outermost wrapper.
+
+```python
+class CantParseSuggestedTipAmount(BadRequest)
+```
+
+## `CantParseSuggestedTipAmountsJsonObject`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't parse suggested_tip_amounts json object”: Telegram sends “Bad Request: can't parse suggested_tip_amounts JSON object” (the error catalogue).
+
+What to do: suggested_tip_amounts of send_invoice or create_invoice_link is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass a list of int amounts in the smallest units of the currency.
+
+```python
+class CantParseSuggestedTipAmountsJsonObject(BadRequest)
+```
+
 ## `CantPromoteChatsToChatAdministrators`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't promote chats to chat administrators”: Telegram sends “Bad Request: can't promote chats to chat administrators” (the error catalogue).
@@ -928,44 +958,4 @@ What to do: The checklist reached Telegram empty: pass send_checklist or edit_me
 
 ```python
 class ChecklistMustBeNonEmpty(BadRequest)
-```
-
-## `ChecklistMustHaveAtLeast1Task`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “checklist must have at least 1 task”: Telegram sends “Bad Request: checklist must have at least 1 task” (the error catalogue).
-
-What to do: InputChecklist.tasks is empty: a checklist needs 1-30 tasks, each an InputChecklistTask with its own positive id.
-
-```python
-class ChecklistMustHaveAtLeast1Task(BadRequest)
-```
-
-## `ChecklistMustHaveAtMost`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “checklist must have at most”: Telegram sends “Bad Request: checklist must have at most … tasks” (the error catalogue).
-
-What to do: InputChecklist.tasks holds more tasks than the number in the message (the Bot API documents 1-30): split them into several checklists.
-
-```python
-class ChecklistMustHaveAtMost(BadRequest)
-```
-
-## `ChecklistTaskIdentifierMustBePositive`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “checklist task identifier must be positive”: Telegram sends “Bad Request: checklist task identifier must be positive” (the error catalogue).
-
-What to do: An InputChecklistTask.id is 0 or negative: number the tasks from 1, each id unique among the tasks of the checklist.
-
-```python
-class ChecklistTaskIdentifierMustBePositive(BadRequest)
-```
-
-## `ChecklistTaskMustBeNonEmpty`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “checklist task must be non-empty”: Telegram sends “Bad Request: checklist task must be non-empty” (the error catalogue).
-
-What to do: An item of InputChecklist.tasks reached Telegram without content: give every item an InputChecklistTask with a positive id and a text of 1-100 characters.
-
-```python
-class ChecklistTaskMustBeNonEmpty(BadRequest)
 ```

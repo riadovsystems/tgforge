@@ -1,5 +1,35 @@
 # Errors (6)
 
+## `InvalidTopicIdentifierSpecified`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “invalid topic identifier specified”: Telegram sends “Bad Request: invalid topic identifier specified” (the error catalogue).
+
+What to do: tdlib got a forum topic id that is not valid for the message's topic; the Bot API server checks message_thread_id itself first (MessageThreadNotFound) and passes only valid ids, so a bot sees this only from a modified Bot API server; ask its operator.
+
+```python
+class InvalidTopicIdentifierSpecified(BadRequest)
+```
+
+## `InvalidUserIdSpecified`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't parse botcommandscope: invalid user_id specified”, the text of `CantParseBotCommandScope` around “Bad Request: invalid user_id specified”, or that text alone (the error catalogue).
+
+What to do: The user_id of a BotCommandScopeChatMember (scope of set_my_commands, get_my_commands or delete_my_commands) is 0 or negative: pass the positive id of the user, such as message.from_user.id.
+
+```python
+class InvalidUserIdSpecified(CantParseBotCommandScope)
+```
+
+## `InvalidUserIdentifier`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “invalid user identifier”: Telegram sends “Bad Request: invalid user identifier” (the error catalogue).
+
+What to do: tdlib got a user id that is not a valid one: pass a user's id (a positive int, the id of a User from an update), never a chat's negative id or a number made by hand.
+
+```python
+class InvalidUserIdentifier(BadRequest)
+```
+
 ## `InvalidUserIdentifierSpecified`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “invalid user identifier specified”: Telegram sends “Bad Request: invalid user identifier specified” (the error catalogue).
@@ -384,7 +414,7 @@ class LocationMustBeNonEmpty(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't parse inlinekeyboardbutton: loginurl bot username is invalid”, the text of `CantParseInlineKeyboardButton` around “Bad Request: loginUrl bot username is invalid”, or that text alone (the error catalogue).
 
-What to do: The bot_username of a LoginUrl in an inline keyboard button holds a character other than Latin letters, digits and underscores, or is a bare "@": pass the username of the bot that authorizes the user, with or without "@", or leave bot_username out to use this bot.
+What to do: The bot_username of a LoginUrl in an inline keyboard button holds a character other than Latin letters, digits and underscores, or is a bare "@": pass the username of the bot that authorizes the user, with or without "@", or leave bot_username out to use this bot. In a result of answer_inline_query the text comes inside "Can't parse InlineQueryResult: …" and raises CantParseInlineQueryResult, the outermost wrapper.
 
 ```python
 class LoginUrlBotUsernameIsInvalid(CantParseInlineKeyboardButton)
@@ -918,34 +948,4 @@ What to do: Telegram's servers accepted the forward but sent back no new message
 
 ```python
 class MessageWasNotForwarded(BadRequest)
-```
-
-## `MessageWasNotSent`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “message was not sent”: Telegram sends “Bad Request: message was not sent” (the error catalogue).
-
-What to do: Telegram answered the send without the new message, so it did not go out: retry once; if it repeats, the content is filtered in that chat (its rules, slow mode, the bot's rights).
-
-```python
-class MessageWasNotSent(BadRequest)
-```
-
-## `MessageWithPollToStopNotFound`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “message with poll to stop not found”: Telegram sends “Bad Request: message with poll to stop not found” (the error catalogue).
-
-What to do: stop_poll found no message_id in chat_id: the poll message was deleted or belongs to another chat; take both from the Message that send_poll returned.
-
-```python
-class MessageWithPollToStopNotFound(BadRequest)
-```
-
-## `MessageWithWidgetToEditNotFound`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “message with widget to edit not found”: Telegram sends “Bad Request: message with widget to edit not found” (the error catalogue).
-
-What to do: edit_message_widget_data found no message_id in chat_id: ids are counted per chat, the message may have been deleted, or the bot is no longer a member of the supergroup or channel; for a widget sent in inline mode, pass inline_message_id instead.
-
-```python
-class MessageWithWidgetToEditNotFound(BadRequest)
 ```

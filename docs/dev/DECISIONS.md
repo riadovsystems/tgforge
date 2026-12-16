@@ -7694,6 +7694,7 @@ pair's different bodies).
 → Every entry without a hint is listed in `spec/error_hints_pending.txt`, any other fails generation: DEC-186.
 → An error whose text wraps another's ("Can't parse entities: …") and the classes nested under it: DEC-187.
 → The docs table lists the hand-named errors only, the classes from the catalogue in the errors reference: DEC-188.
+→ Rule 4's last step: entries the other steps leave alike get hand names in their hints, never a number: DEC-191.
 
 Stage 11 item "Error catalogue: named classes". Extends DEC-020 / DEC-127 (the hierarchy, the lookup and the 46
 hand-named classes unchanged) and DEC-157 (the catalogue it reads).
@@ -7848,6 +7849,7 @@ query results <reason>" has no `": "` and stays a plain class (batch 7a's rule).
 → Batch 10b adds the 32 "Can't parse <X>: …" wrappers of Client.cpp's request parsing, whose patterns are the start
 of longer texts of other classes ("can't parse sticker" of "Can't parse sticker JSON object"): a wrapper from the
 catalogue matches `"<pattern>: "`, and the rows by hand come before the wrappers from the catalogue: DEC-189.
+→ Among the wrappers from the catalogue the outermost wins, not the longer pattern: DEC-191.
 
 Stage 11 item "Error hints, batch 1a". Extends DEC-185 (the classes from the catalogue) and DEC-020 (the lookup order).
 
@@ -7922,6 +7924,9 @@ table per area in the guide (the same growth, spread over sections); the most co
 (a choice to maintain by hand, and the reference already holds every class with its hint).
 
 ## DEC-189. Wrappers from the catalogue match "<pattern>: "; the rows by hand come before them — `active`
+
+→ Among the wrappers from the catalogue the outermost wins, not the longer pattern ("Among the catalogue's wrappers
+the longer pattern still wins" below no longer holds): DEC-191.
 
 Stage 11 item "Error hints, batch 10b". Amends DEC-187 (the order of the wrappers' rows); keeps DEC-185.
 
@@ -8005,3 +8010,67 @@ names the workaround, is rewritten. With no entry left the section stays, empty,
 parameter in the signature (a name the docs do not give, and a call that the docs' own example would break); sending
 `story_id` only (breaks once the server reads the documented name); special-casing the method in the transport (the
 request building knows no method's parameters).
+
+## DEC-191. The outermost wrapper from the catalogue wins; colliding catalogue names get hand names, never a number — `active`
+
+Stage 11 item "Error classes: outermost wrapper wins; hand names for colliding catalogue names" (the maintainer's
+decision, 2026-12-16, after the batch 10b review). Amends DEC-187 / DEC-189 (which wrapper takes a text inside another)
+and DEC-185 rule 4 (its last step); keeps DEC-189's rows by hand first and DEC-187's nested classes.
+
+**The case.** Client.cpp's parsers nest: "Can't parse InlineQueryResult: Can't parse InlineKeyboardButton: …", "Can't
+parse ShippingOption: Can't parse shipping option prices: Can't parse LabeledPrice: …", "Can't parse InputStoryArea:
+can't parse ReactionType: …". Under DEC-187 / DEC-189 the longer pattern won among the wrappers from the catalogue, so
+the class depended on the lengths of two names (`CantParseInputMedia` lost a bad caption entity to
+`CantParseMessageEntity`, 27 > 24, but `CantParseInputPollOption` kept it, 29 > 27), and every hint had to say which
+one, case by case. And the rules of DEC-185 named one pair only by a number: "can't parse keyboard button" /
+"can't parse KeyboardButton" → `CantParseKeyboardButton` / `CantParseKeyboardButton2`, a name that says nothing.
+
+**Outermost wins.** Among the rows of the wrappers from the catalogue and of the classes nested under them (DEC-189's
+third group), the row found earliest in the description wins: the outermost wrapper, whose text comes first, as the
+request's own structure (the item that was bad is the outer parameter; the inner text says where inside it). A tie
+(two rows starting at the same place) goes to the first in the table, longer first, so a class nested under the
+outermost wrapper still wins over its parent on its own text ("Can't parse sticker: sticker not found" →
+`StickerNotFound`), while one nested under an inner wrapper does not ("Can't parse InputStoryArea: can't parse
+ReactionType: invalid reaction type specified" → `CantParseInputStoryArea`). The rows by hand keep DEC-189's place
+before them, so every text a class released in 10.5.0 caught still raises it ("Can't parse InputMedia: Can't parse
+entities: …" → `CantParseEntities`, "Can't parse InlineQueryResult: Message text is empty" → `MessageTextIsEmpty`);
+none of the classes whose texts move is released (10.5.0 had the 38 named errors by hand only).
+
+**How.** `NAMED_ERRORS` keeps its shape and order (public; `MockBot` reads it). `errors.py` adds `_OUTERMOST`, the
+`(error_code, pattern)` of those rows (`outermost_rows` in the generator, from DEC-189's groups; 43 at this batch),
+and `error_class` scans the rows in order as before, except that among the `_OUTERMOST` rows, contiguous in the table,
+it keeps the one whose match starts earliest (`_find`, the generator's `pattern_find`, gives where a pattern with `…`
+starts) and returns it at the first row after them. The generator's lookup (`_lookup`) is the same code over the same
+table, so its checks see what the runtime does; `_check_wrapped` now demands, for every catalogue text inside every
+wrapper's text, the wrapper itself or a class nested under it (its own nested entry's class when that entry is
+wrapped), no longer "any wrapper" (DEC-187's "the longer pattern"), and the tests show it fails with the longer pattern
+winning instead. Deterministic: the rows and `_OUTERMOST` follow the table's order.
+
+**What it changes.** Every "Can't parse <X>: …" inside another raises the outer class. Five classes are reached by no
+Bot API path at the pinned telegram-bot-api (5df614c), as Client.cpp parses their objects only inside another:
+`CantParseInputChecklistTask` (inside InputChecklist), `CantParseShippingOptionPrices` (inside ShippingOption),
+`CantParseInputRichBlockListItem`, `CantParsePageBlockTableCell`, `CantParseRichMessageButton` (inside InputRichBlock).
+They stay (a class is never dropped silently, DEC-185; a server that sends the text alone raises them), and their
+hints say where the text arrives and which class it raises; the outer classes' hints list the inner reasons. The
+other hints that named an inner class for a nested text were rewritten: `CantParseInputMedia`, `CantParseMessageEntity`,
+`CantParseInlineQueryResult`, `CantParseInlineKeyboardButton`, `LoginUrlBotUsernameIsInvalid`,
+`CantParseInputChecklist`, `CantParseLabeledPrice`, `CantParseShippingOption`, `CantParseInputRichBlock`,
+`CantParseInputRichMessageMedia`, `CantParseSuggestedTipAmount`, `CantParseReactionType`,
+`InvalidReactionTypeSpecified`, `CantParseInputStoryArea`.
+
+**Hand names for colliding entries (DEC-185 rule 4 amended).** Rule 4's last step no longer numbers the entries the
+other steps left alike: generation fails, naming them, until each one without a class gets a hint whose `name:` is a
+hand name that says which it is (`codegen.error_names`). Such a name is kept like any other (rule 6). The pair at 10.5:
+"Can't parse keyboard button: …" (Client.cpp:16293, the `button` of savePreparedKeyboardButton) →
+`CantParsePreparedKeyboardButton`, "Can't parse KeyboardButton: …" (Client.cpp:11095, a button of a
+ReplyKeyboardMarkup's `keyboard`) → `CantParseReplyKeyboardButton`; both unreleased, renamed before any release. A
+newcomer alike to a kept name fails the same way instead of taking the next number. No numbered name is left; a test
+checks that no name ends in a number its text does not hold.
+
+**Rejected.** The innermost wrapper winning (the most specific reason, but `except CantParseInlineQueryResult` would
+miss a bad button of a result, the parameter the bot passed; the maintainer chose the outermost); keeping the longer
+pattern (DEC-187: a class by the lengths of two names); a fourth field or a second table instead of `_OUTERMOST`
+(changes the public `NAMED_ERRORS`); ordering the rows so that a first match is the outermost (no order can: which
+wrapper comes first is in the text, not in the patterns); dropping the five unreachable classes (rule 6, and a later
+server may send their texts alone); names chosen freely for any entry (DEC-185: the rules' names stay the default; a
+hand name only where the rules cannot tell two entries apart).

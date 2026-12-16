@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import pickle
+import re
 import subprocess
 import sys
 import types
@@ -10,6 +11,7 @@ from pathlib import Path
 
 import msgspec
 import pytest
+from codegen import generator
 from codegen.error_names import MAX_NAME_LENGTH, NamingError, entry_names
 from codegen.errors_catalogue import Entry, read_catalogue, read_pending
 from codegen.generator import (
@@ -21,6 +23,7 @@ from codegen.generator import (
     error_plan,
     main,
     named_errors,
+    pattern_find,
     pattern_matches,
     render,
 )
@@ -465,14 +468,22 @@ def test_colliding_names_of_other_codes_take_their_class_name() -> None:
     ]
 
 
-def test_colliding_names_of_one_code_take_their_stopwords_then_a_number() -> None:
+def test_colliding_names_of_one_code_take_their_stopwords_then_need_a_hand_name() -> None:
     assert _names(_entry(400, "chat is not a forum"), _entry(400, "the chat is not a forum")) == [
         "ChatIsNotAForum",
         "TheChatIsNotAForum",
     ]
     spaced = _entry(400, "can't parse keyboard button", "Bad Request: can't parse keyboard button: …")
     joined = _entry(400, "can't parse keyboardbutton", "Bad Request: can't parse KeyboardButton: …")
-    assert _names(joined, spaced) == ["CantParseKeyboardButton2", "CantParseKeyboardButton"]
+    # never a number (DEC-191): the generator fails, naming the entries that need a hand name in their hints
+    message = (
+        'are all named CantParseKeyboardButton by the rules: give "can\'t parse keyboard button", "can\'t parse '
+        'keyboardbutton" a hint with a hand name'
+    )
+    with pytest.raises(NamingError, match=re.escape(message)):
+        _names(joined, spaced)
+    fixed = {spaced: "CantParsePreparedKeyboardButton", joined: "CantParseReplyKeyboardButton"}
+    assert entry_names((joined, spaced), (), error_parent, fixed) == fixed
 
 
 def test_taken_names_get_the_suffix_and_the_hand_names_win() -> None:
@@ -510,7 +521,12 @@ def test_every_entry_of_the_committed_catalogue_has_a_name() -> None:
     assert by_pattern["boosts_required"] == "BoostsRequired"
     assert by_pattern["inline keyboard button"] == "InlineKeyboardButtonError"  # a Bot API type
     assert by_pattern["menu button web app"] == "MenuButtonWebAppError"
-    assert by_pattern["can't parse keyboardbutton"] == "CantParseKeyboardButton2"
+    assert by_pattern["can't parse keyboardbutton"] == "CantParseReplyKeyboardButton"  # hand names (DEC-191)
+    assert by_pattern["can't parse keyboard button"] == "CantParsePreparedKeyboardButton"
+    numbered = [
+        name for entry, name in plan.names.items() if (m := re.search(r"\d+$", name)) and m[0] not in entry.pattern
+    ]
+    assert numbered == []  # no number a collision gave (DEC-191); Utf8, And32 are the texts' own
     assert by_pattern["the chat is not a forum"] == "TheChatIsNotAForum"
     assert by_pattern["not enough rights to change the user's emoji status"] == "NotEnoughRightsToChangeUserEmojiStatus"
 
@@ -759,8 +775,9 @@ def test_a_nested_entry_whose_own_text_is_wrapped_keeps_its_pattern() -> None:
 
 
 def test_a_class_nested_under_another_wrapper_never_takes_a_text_without_that_wrapper() -> None:
-    """A class nested under wrapper B takes a text inside wrapper A's only when B's text is there too: its unwrapped
-    row, longer than A's pattern, would otherwise take A's text and `except A` stop catching it (DEC-187)."""
+    """A class nested under wrapper B takes a text inside wrapper A's only when B's text is there too: its rows start
+    where B's text does, after A's, so A, the outermost, wins (DEC-187, DEC-191), even where B's text ("remote id: ")
+    is the end of A's ("wrong remote id: ")."""
     catalogue = (
         *WRAPPER_CATALOGUE,
         _entry(400, "wrong remote id", "Bad Request: wrong remote id: …"),
@@ -768,19 +785,76 @@ def test_a_class_nested_under_another_wrapper_never_takes_a_text_without_that_wr
         _entry(400, "unserialize data now", "Bad Request: remote id: can't unserialize data now"),
         _entry(400, "unserialize data now extra"),
     )
-    with pytest.raises(GenerationError, match="would raise Unser, not WrongRemoteId"):
-        render(
-            _small_spec(),
-            Overrides(
-                errors=(
-                    PARSE,
-                    _hint("wrong remote id", name="WrongRemoteId"),
-                    _hint("remote id", name="RemoteId"),
-                    _nested("unserialize data now", "Unser", "Do it.", "RemoteId"),
-                )
-            ),
-            catalogue,
-        )
+    errors = (
+        PARSE,
+        _hint("wrong remote id", name="WrongRemoteId"),
+        _hint("remote id", name="RemoteId"),
+        _nested("unserialize data now", "Unser", "Do it.", "RemoteId"),
+    )
+    module = _module(*errors, catalogue=catalogue)
+    for text, name in (
+        ("wrong remote id: unserialize data now extra", "WrongRemoteId"),
+        ("wrong remote id: remote id: can't unserialize data now", "WrongRemoteId"),
+        ("remote id: can't unserialize data now", "Unser"),
+        ("remote id: wrong remote id: x", "RemoteId"),
+        ("unserialize data now", "Unser"),
+    ):
+        assert type(module.error_for(400, f"Bad Request: {text}")).__name__ == name, text
+
+
+def test_the_outermost_wrapper_wins(monkeypatch: pytest.MonkeyPatch) -> None:
+    """DEC-191: the wrapper whose text comes first in the description wins, whatever the patterns' lengths; a class
+    nested under it on its own text; a row by hand before any of them (DEC-189). The generator checks it: with the
+    longer pattern winning instead (no rows found by position), generation fails."""
+    catalogue = (
+        *WRAPPER_CATALOGUE,
+        _entry(400, "can't parse a", "Bad Request: can't parse A: …"),
+        _entry(400, "can't parse a much longer b", "Bad Request: can't parse a much longer B: …"),
+        _entry(400, "b gone", "Bad Request: can't parse a much longer B: b gone"),
+    )
+    errors = (
+        PARSE,
+        _hint("can't parse a", name="CantParseA"),
+        _hint("can't parse a much longer b", name="CantParseB"),
+        _nested("b gone", "BGone", "Do it.", "CantParseB"),
+    )
+    module = _module(*errors, catalogue=catalogue)
+    assert "can't parse a: " in {pattern for _, pattern in module._OUTERMOST}
+    for text, name in (
+        ("can't parse A: can't parse a much longer B: x", "CantParseA"),
+        ("can't parse A: can't parse a much longer B: b gone", "CantParseA"),
+        ("can't parse a much longer B: can't parse A: x", "CantParseB"),
+        ("can't parse a much longer B: b gone", "BGone"),
+        ("can't parse A: can't parse entities: x", "CantParseEntities"),  # by hand first
+        ("can't parse A: unclosed start tag at byte offset 3", "CantParseA"),
+    ):
+        assert type(module.error_for(400, f"Bad Request: {text}")).__name__ == name, text
+    monkeypatch.setattr(generator, "outermost_rows", lambda *args: frozenset())
+    with pytest.raises(
+        GenerationError, match="would raise (CantParseB|BGone), not CantParseA: .*the outermost wrapper"
+    ):
+        render(_small_spec(), Overrides(errors=errors), catalogue)
+
+
+def test_a_long_outermost_row_stays_ruff_clean(tmp_path: Path) -> None:
+    long = "can't parse " + "very " * 22 + "long object"
+    catalogue = (_entry(400, long, f"Bad Request: {long}: …"),)
+    path = tmp_path / "errors.py"
+    path.write_bytes(
+        render(_small_spec(), Overrides(errors=(_hint(long, name="CantParseLong"),)), catalogue)["errors.py"]
+    )
+    check = _ruff("format", "--check", "--diff", str(path))
+    assert check.returncode == 0, check.stdout + check.stderr
+    module = _module(_hint(long, name="CantParseLong"), catalogue=catalogue)
+    assert module._OUTERMOST == frozenset({(400, f"{long}: ")})
+    assert type(module.error_for(400, f"Bad Request: {long}: x")).__name__ == "CantParseLong"
+
+
+def test_pattern_find() -> None:
+    assert pattern_find("abc", "xxabcxxabc") == 2
+    assert pattern_find("a: …is b", "x a: character 'x' is b") == 2
+    assert pattern_find("a: …is b", "is b a: x") == -1
+    assert pattern_find("b", "abc") == 1
 
 
 def test_pattern_matches() -> None:
@@ -821,31 +895,45 @@ SPACED = _entry(400, "can't parse keyboard button", "Bad Request: can't parse ke
 JOINED = _entry(400, "can't parse keyboardbutton", "Bad Request: can't parse KeyboardButton: …")
 DASHED = _entry(400, "can't parse keyboard-button", "Bad Request: can't parse keyboard-button: …")
 KEPT = (
-    _hint("can't parse keyboard button", name="CantParseKeyboardButton"),
-    _hint("can't parse keyboardbutton", name="CantParseKeyboardButton2"),
+    _hint("can't parse keyboard button", name="CantParsePreparedKeyboardButton"),
+    _hint("can't parse keyboardbutton", name="CantParseReplyKeyboardButton"),
 )
 
 
-def test_a_new_colliding_entry_takes_the_next_number() -> None:
+def test_colliding_entries_keep_their_hand_names() -> None:
+    """DEC-191: a pair the rules leave alike gets hand names in its hints, kept like any other name (rule 6)."""
     assert _plan((SPACED, JOINED), *KEPT) == {
-        "can't parse keyboard button": "CantParseKeyboardButton",
-        "can't parse keyboardbutton": "CantParseKeyboardButton2",
+        "can't parse keyboard button": "CantParsePreparedKeyboardButton",
+        "can't parse keyboardbutton": "CantParseReplyKeyboardButton",
     }
-    names = _plan((SPACED, JOINED, DASHED), *KEPT)
-    assert (names["can't parse keyboard button"], names["can't parse keyboardbutton"]) == (
-        "CantParseKeyboardButton",
-        "CantParseKeyboardButton2",
-    )
-    assert names["can't parse keyboard-button"] == "CantParseKeyboardButton3"  # without the kept names it is the bare
+    # a newcomer alike to no kept name takes the rules' name
+    assert _plan((SPACED, JOINED, DASHED), *KEPT)["can't parse keyboard-button"] == "CantParseKeyboardButton"
+
+
+def test_a_new_colliding_entry_without_a_hand_name_fails() -> None:
+    """DEC-191: a newcomer alike to a kept name after rule 4's steps fails generation instead of taking a number;
+    its hint with a hand name resolves it."""
+    one = _hint("can't parse keyboard button", name="CantParseKeyboardButton")
+    with pytest.raises(GenerationError, match=re.escape('give "can\'t parse keyboardbutton" a hint with a hand name')):
+        _plan((SPACED, JOINED), one)
+    names = _plan((SPACED, JOINED), one, _hint("can't parse keyboardbutton", name="CantParseReplyKeyboardButton"))
+    assert names[JOINED.pattern] == "CantParseReplyKeyboardButton"
+    # two newcomers alike to each other both need one
+    with pytest.raises(
+        GenerationError, match=re.escape('give "can\'t parse keyboard button", "can\'t parse keyboard-button" a')
+    ):
+        _plan((SPACED, JOINED, DASHED), _hint("can't parse keyboardbutton", name="CantParseReplyKeyboardButton"))
 
 
 def test_a_newcomer_sorting_first_does_not_take_the_bare_name() -> None:
     kept = _hint("can't parse keyboardbutton", name="CantParseKeyboardButton")  # hinted while it was alone
     assert SPACED.pattern < JOINED.pattern
-    assert _plan((SPACED, JOINED))[SPACED.pattern] == "CantParseKeyboardButton"  # what the rules alone would give
-    assert _plan((SPACED, JOINED), kept) == {
+    with pytest.raises(GenerationError, match=re.escape('give "can\'t parse keyboard button" a hint')):
+        _plan((SPACED, JOINED), kept)  # the newcomer neither takes the bare name nor a number: it needs a hand name
+    named = _hint("can't parse keyboard button", name="CantParsePreparedKeyboardButton")
+    assert _plan((SPACED, JOINED), kept, named) == {
         JOINED.pattern: "CantParseKeyboardButton",
-        SPACED.pattern: "CantParseKeyboardButton2",
+        SPACED.pattern: "CantParsePreparedKeyboardButton",
     }
 
 
@@ -855,9 +943,12 @@ def test_a_newcomer_with_more_words_lengthens_itself_only() -> None:
     kept = _hint(
         "wrong remote file identifier specified: can't unserialize it", name="WrongRemoteFileIdentifierSpecified"
     )
-    names = _plan((base, longer), kept)
+    # the newcomer has no more words to take: a hand name, never a number (DEC-191)
+    with pytest.raises(GenerationError, match="give 'wrong remote file identifier specified' a hint"):
+        _plan((base, longer), kept)
+    names = _plan((base, longer), kept, _hint(base.pattern, name="WrongRemoteFileId"))
     assert names[longer.pattern] == "WrongRemoteFileIdentifierSpecified"  # kept, though the rules now give it more
-    assert names[base.pattern] == "WrongRemoteFileIdentifierSpecified2"
+    assert names[base.pattern] == "WrongRemoteFileId"
 
 
 def test_a_newcomer_of_a_lower_code_takes_its_class_name() -> None:
