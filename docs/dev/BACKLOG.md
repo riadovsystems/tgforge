@@ -1895,6 +1895,16 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     release. Left of area "request parsing": 167, all pending: 10c (about 40), 10d (about 58, with the 16 "parameter
     … is required"), 10e (about 40), 10f (29). Checked against telegram-bot-api 5df614c and tdlib f10611e
     (`MessageReaction.cpp`, `ReactionType.cpp` fetched at the pinned commit).
+  - [x] repost_story sends story_id too (maintainer's decision, 2026-12-16). telegram-bot-api reads `repostStory`'s
+    story id from a parameter named `story_id` (Client.cpp, `process_repost_story_query`), the docs and tgforge send
+    `from_story_id`, so a documented call always fails with "Invalid story to repost specified". Keep the signature
+    and send both names with the same value, by a general `spec/overrides.yaml` mechanism the generator applies (no
+    hand edit of `_generated/`), checked so a Bot API update cannot silently drop it; record how it is removed once
+    the server reads the documented name; rewrite the batch 8 hint of that error. Verified by offline tests: the
+    request of `Bot` and `AsyncBot` carries both fields, MockBot records both, the generator's checks fail on a bad
+    entry. Done: section `wire_aliases` (DEC-190), `repostStory: {from_story_id: [story_id]}`; a JSON body only
+    (repostStory sends no file), the generator test shows the entry is a plain `params` entry, so a multipart body
+    carries it alike; removal noted in `docs/dev/UPDATING.md` step 3.
   - [ ] Error hints, batch 10c — request parsing of Client.cpp: mistyped parameters ("… must be of type …", "… must be
     an Object"), as batch 1a. Verified the same way. An entry a bot gets only inside a batch 10b wrapper (the item
     parsers of Client.cpp: "BotCommandScope must be an Object", "LabeledPrice must be an Object", …) is nested under

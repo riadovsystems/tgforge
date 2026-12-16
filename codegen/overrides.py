@@ -20,6 +20,12 @@ added by the items that need them, each as a field with a default, so an older f
   its positional parameters (docs names), where the rule's result reads badly. Here: the names are well formed and
   none is given twice; the checks that need the spec (the method and every name exist, the list differs from the
   rule's) are in ``codegen.generator.positional_parts``.
+- ``wire_aliases`` — further wire names a parameter is sent under, with the same value, besides its docs name
+  (DEC-190): method (docs name) → parameter (docs name) → the extra names, for a Bot API server that reads the
+  parameter under another name than the docs give (``repostStory``'s ``from_story_id``, read as ``story_id``). Here:
+  the names are well formed, none is given twice and none is its own parameter; the checks that need the spec (the
+  method and the parameter exist, no extra name is a parameter of the method) are in
+  ``codegen.generator.wire_alias_parts``.
 
 A key given twice in one mapping fails too (PyYAML would silently keep the last one).
 """
@@ -186,6 +192,9 @@ class Overrides(_Base, frozen=True, kw_only=True):
     positional: dict[str, tuple[str, ...]] = msgspec.field(default_factory=dict)
     """Bot API method (docs name, ``sendLocation``) → its positional parameters in order (docs names), replacing the
     rule's result (DEC-161)."""
+    wire_aliases: dict[str, dict[str, tuple[str, ...]]] = msgspec.field(default_factory=dict)
+    """Bot API method (docs name, ``repostStory``) → parameter (docs name) → further wire names it is also sent under,
+    with the same value (DEC-190)."""
 
 
 class PathFill(NamedTuple):
@@ -444,6 +453,29 @@ def _check_positional(positional: dict[str, tuple[str, ...]]) -> None:
             raise OverridesError(f"{where}: {', '.join(repeated)} listed twice")
 
 
+def _check_wire_aliases(wire_aliases: dict[str, dict[str, tuple[str, ...]]]) -> None:
+    for method, parameters in wire_aliases.items():
+        where = f"wire_aliases.{method}"
+        if not _METHOD_NAME.fullmatch(method):
+            raise OverridesError(f"{where}: a Bot API method name as in the docs (repostStory)")
+        if not parameters:
+            raise OverridesError(f"{where}: map at least one parameter")
+        seen: set[str] = set()
+        for parameter, names in parameters.items():
+            if not _WIRE_NAME.fullmatch(parameter):
+                raise OverridesError(f"{where}: {parameter!r} is not a parameter name as in the docs")
+            if not names:
+                raise OverridesError(f"{where}.{parameter}: give at least one further wire name")
+            for name in names:
+                if not _WIRE_NAME.fullmatch(name):
+                    raise OverridesError(f"{where}.{parameter}: {name!r} is not a wire name")
+                if name == parameter:
+                    raise OverridesError(f"{where}.{parameter}: {name} is the parameter's own name")
+                if name in seen:
+                    raise OverridesError(f"{where}.{parameter}: {name} given twice")
+                seen.add(name)
+
+
 def _check_duplicate_keys(node: yaml.Node) -> None:
     if isinstance(node, yaml.MappingNode):
         seen: set[object] = set()
@@ -473,6 +505,7 @@ def decode(data: bytes | str) -> Overrides:
     _check_properties(overrides.properties)
     _check_examples(overrides.examples)
     _check_positional(overrides.positional)
+    _check_wire_aliases(overrides.wire_aliases)
     return overrides
 
 

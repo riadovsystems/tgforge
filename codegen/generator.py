@@ -135,6 +135,7 @@ __all__ = [
     "tag_fields",
     "union_plans",
     "update_kinds",
+    "wire_alias_parts",
     "write_package",
 ]
 
@@ -1050,11 +1051,15 @@ def _render_method(
     sync: bool,
     positional: tuple[str, ...] = (),
     split: SplitPlan | None = None,
+    wire_aliases: dict[str, tuple[str, ...]] | None = None,
 ) -> str:
     """One method of the mixin; ``sync`` only drops ``async`` / ``await``, so both mixins share this code.
 
     ``positional`` (docs names) are the method's positional part (DEC-161); the rest are keyword-only. With
-    ``split``, the method gains ``split: bool = False`` and two ``@overload`` stubs before it (DEC-088)."""
+    ``split``, the method gains ``split: bool = False`` and two ``@overload`` stubs before it (DEC-088).
+    ``wire_aliases`` maps a parameter (docs name) to the further wire names it is also sent under, each right after
+    it in ``params`` (DEC-190)."""
+    wire_aliases = {} if wire_aliases is None else wire_aliases
     name = python_name(method.name)
     pairs = python_names(method.parameters, method.name)
     ordered = _ordered_parameters(method, positional)
@@ -1070,7 +1075,11 @@ def _render_method(
     awaited = "" if sync else "await "
     call = f"{awaited}self._call"
     if pairs:
-        entries = [f"{string_literal(wire)}: {py_name}" for py_name, wire in pairs]
+        entries = [
+            f"{string_literal(name)}: {py_name}"
+            for py_name, wire in pairs
+            for name in (wire, *wire_aliases.get(wire, ()))
+        ]
         one_line = f"        params = {{{', '.join(entries)}}}\n"
         if len(one_line) - 1 <= LINE_LENGTH:
             code.append(one_line)
@@ -1189,6 +1198,28 @@ def positional_parts(spec: Spec, overrides: Overrides) -> dict[str, tuple[str, .
     return {
         method.name: tuple(overrides.positional.get(method.name, rule_positional(method))) for method in spec.methods
     }
+
+
+def wire_alias_parts(spec: Spec, overrides: Overrides) -> dict[str, dict[str, tuple[str, ...]]]:
+    """The ``wire_aliases`` section of ``overrides.yaml`` (DEC-190), checked against the spec: a method or parameter
+    the spec lacks, or a further wire name that is a parameter of the method, fails generation, so a Bot API update
+    that renames or removes the parameter (or documents the name the server reads) stops it instead of dropping the
+    alias; ``codegen.overrides`` has checked the rest."""
+    methods = {method.name: method for method in spec.methods}
+    for name, parameters in overrides.wire_aliases.items():
+        where = f"wire_aliases.{name}"
+        method = methods.get(name)
+        if method is None:
+            raise GenerationError(f"{where}: unknown Bot API method {name}")
+        known = {item.name for item in method.parameters}
+        for parameter, extra in parameters.items():
+            if parameter not in known:
+                raise GenerationError(f"{where}: {name} has no parameter {parameter}")
+            if taken := [item for item in extra if item in known]:
+                raise GenerationError(
+                    f"{where}.{parameter}: {', '.join(taken)} is a parameter of {name}; remove the alias"
+                )
+    return dict(overrides.wire_aliases)
 
 
 def positional_parameters(method: Method, names: Iterable[str]) -> list[Positional]:
@@ -1507,6 +1538,7 @@ def _methods_class(
     plans: list[ShortcutPlan],
     examples: dict[str, str],
     parts_by_method: dict[str, tuple[str, ...]],
+    wire_aliases: dict[str, dict[str, tuple[str, ...]]],
     *,
     sync: bool,
 ) -> str:
@@ -1569,7 +1601,14 @@ def _methods_class(
         written = examples.get(python_name(method.name))
         positional = parts_by_method.get(method.name, ())
         rendered = _render_method(
-            method, aliases, context, written, sync=sync, positional=positional, split=split.get(method.name)
+            method,
+            aliases,
+            context,
+            written,
+            sync=sync,
+            positional=positional,
+            split=split.get(method.name),
+            wire_aliases=wire_aliases.get(method.name, {}),
         )
         parts += ["\n", rendered]
     for plan in plans:
@@ -1882,9 +1921,12 @@ def _render_methods(
     plans: list[ShortcutPlan],
     examples: dict[str, str] | None = None,
     parts_by_method: dict[str, tuple[str, ...]] | None = None,
+    wire_aliases: dict[str, dict[str, tuple[str, ...]]] | None = None,
 ) -> str:
-    """``methods.py``; ``parts_by_method`` is :func:`positional_parts` (``None``: by the rule, no overrides)."""
+    """``methods.py``; ``parts_by_method`` is :func:`positional_parts` (``None``: by the rule, no overrides),
+    ``wire_aliases`` is :func:`wire_alias_parts` (``None``: none)."""
     examples = {} if examples is None else examples
+    wire_aliases = {} if wire_aliases is None else wire_aliases
     if parts_by_method is None:
         parts_by_method = {method.name: rule_positional(method) for method in spec.methods}
     type_names = {t.name for t in spec.types}
@@ -1911,9 +1953,9 @@ def _render_methods(
     if clash := used_errors & (type_names | _METHODS_RESERVED):
         raise GenerationError(f"error classes clash with names used by methods.py: {sorted(clash)}")
     body = (
-        _methods_class(spec, plans, examples, parts_by_method, sync=True)
+        _methods_class(spec, plans, examples, parts_by_method, wire_aliases, sync=True)
         + "\n\n"
-        + _methods_class(spec, plans, examples, parts_by_method, sync=False)
+        + _methods_class(spec, plans, examples, parts_by_method, wire_aliases, sync=False)
     )
     uses_upload = UPLOAD_CLASS in used_types
     used_types -= HAND_WRITTEN_TYPES
@@ -4114,9 +4156,12 @@ def render(
     """
     overrides = Overrides() if overrides is None else overrides
     parts = positional_parts(spec, overrides)  # also checks the positional overrides (DEC-161)
+    wire_aliases = wire_alias_parts(spec, overrides)  # also checks the wire aliases (DEC-190)
+    plans = shortcut_plans(spec, overrides)
+    examples = example_overrides(spec, overrides)
     modules = {
         "enums.py": _render_enums(spec),
-        "methods.py": _render_methods(spec, shortcut_plans(spec, overrides), example_overrides(spec, overrides), parts),
+        "methods.py": _render_methods(spec, plans, examples, parts, wire_aliases),
         "types.py": _render_types(spec, property_plans(spec, overrides)),
     }
     if any(t.name == UPDATE_TYPE for t in spec.types):  # small test specs may have no Update; the real one has

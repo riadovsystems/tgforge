@@ -142,6 +142,10 @@ DEC-142, DEC-143 ... DEC-149, DEC-185, DEC-186) first. Commands go through `uv r
    tests/fixtures/positional.txt with `uv run --group dev python -m codegen.positional -o
    tests/fixtures/positional.txt` and review its diff; a new method keeps the rule's list (or an override if it
    reads badly).
+   Each entry under `wire_aliases:` in spec/overrides.yaml (DEC-190) works around a Bot API server that reads a
+   parameter under another name than the docs give. When the error sources' pin moves, look the parameter up in the
+   new Client.cpp: once the server reads the documented name, remove the entry with a CHANGELOG.md line (the hint
+   that names it too); codegen fails by itself if the docs rename or remove the parameter.
 4. Keep translations in sync (AGENTS.md, DEC-142): a change to the README or the guide src/tgforge/AGENTS.md is
    translated by hand into docs/i18n/uk/, docs/i18n/ru/ and docs/i18n/pl/, and each fingerprint line is taken from
    `uv run --group dev python -m codegen.site --source <page> -o <scratch file>`.

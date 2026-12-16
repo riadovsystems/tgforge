@@ -7974,3 +7974,34 @@ alone deciding between a wrapper by hand and one from the catalogue (DEC-187's r
 `CantParseEntities`'s texts); taking the 10a classes' texts into the wrappers as nested classes (they are no texts a
 wrapper wraps: "Can't parse sticker JSON object" has no colon); and leaving the wrappers without a class.
 
+## DEC-190. A parameter the Bot API server reads under another name is sent under both — `active`
+
+Maintainer's decision, 2026-12-16 (Stage 11 item "repost_story sends story_id too").
+
+**The case.** telegram-bot-api, the open-source Bot API server, reads `repostStory`'s story id from a parameter named
+`story_id` (`Client.cpp`, `process_repost_story_query`, at the pinned 5df614c and on master, since the method was
+added in 0503778a, 2025-08-19), while the Bot API docs, and so tgforge's generated `repost_story`, name it
+`from_story_id`. A documented call sent 0 as the id and always failed with "Invalid story to repost specified".
+
+**Decision.** `repost_story` keeps its signature (`from_story_id`, as the docs: ROADMAP API rules, no synonym) and
+sends the value under both names. Generally: the section `wire_aliases` of `spec/overrides.yaml` maps a method (docs
+name) and a parameter (docs name) to further wire names; the generated method adds one `params` entry per name, right
+after its parameter, with the same value. It is a plain entry of `params`, so a JSON and a multipart request carry it
+alike, `drop_none` drops it with its parameter, and `MockBot.calls` records it as sent. Shortcuts call the method and
+get it too. `api.telegram.org` runs, as far as is known, the same code; a server that read `from_story_id` would
+ignore the unknown `story_id` (telegram-bot-api ignores parameters it does not read), so the call works before and
+after a fix.
+
+**Checks.** `codegen.overrides` checks the form (names well formed, none given twice, none its parameter's own name);
+`codegen.generator.wire_alias_parts` checks against the spec on every regeneration: an unknown method or parameter, or
+a further name that is a parameter of the method, fails generation. So a daily Bot API update that renames or removes
+`from_story_id`, or documents `story_id`, stops at codegen instead of silently dropping or clashing with the alias.
+
+**Removal.** When the server reads the documented name (seen when the error sources' pin moves, `docs/dev/UPDATING.md`
+step 3), the entry is removed with a CHANGELOG.md line, and the hint of "invalid story to repost specified", which
+names the workaround, is rewritten. With no entry left the section stays, empty, for the next such case.
+
+**Rejected.** A hand-written `repost_story` (the generated layer is never written by hand, DEC-001); a `story_id`
+parameter in the signature (a name the docs do not give, and a call that the docs' own example would break); sending
+`story_id` only (breaks once the server reads the documented name); special-casing the method in the transport (the
+request building knows no method's parameters).
