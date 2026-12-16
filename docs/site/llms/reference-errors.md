@@ -236,7 +236,7 @@ class BlockIsNotAllowed(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “bot_app_invalid”: Telegram sends “Bad Request: BOT_APP_INVALID” (the error catalogue).
 
-What to do: Telegram's code for a Mini App short name that names no Mini App of the bot (BOT_APP_INVALID). Only user accounts look a Mini App up by its short name (a t.me/<bot_username>/<short_name> link), and tdlib takes the code as "not found" there, so the Bot API's methods are not expected to cause it: seen from a bot, the Bot API server in use is a modified one; ask its operator.
+What to do: Telegram's code for a Mini App short name that is not among the bot's Mini Apps (BOT_APP_INVALID). Only user accounts look a Mini App up by its short name (a t.me/<bot_username>/<short_name> link), so no Bot API method is known to cause it.
 
 ```python
 class BotAppInvalid(BadRequest)

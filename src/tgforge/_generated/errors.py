@@ -1452,17 +1452,15 @@ class BotAppInvalid(BadRequest):
     """``error_code`` 400 with a description containing “bot_app_invalid”: Telegram sends “Bad Request: BOT_APP_INVALID”
     (the error catalogue, DEC-185).
 
-    Hint: Telegram's code for a Mini App short name that names no Mini App of the bot (BOT_APP_INVALID). Only user
-    accounts look a Mini App up by its short name (a t.me/<bot_username>/<short_name> link), and tdlib takes the code as
-    "not found" there, so the Bot API's methods are not expected to cause it: seen from a bot, the Bot API server in use
-    is a modified one; ask its operator.
+    Hint: Telegram's code for a Mini App short name that is not among the bot's Mini Apps (BOT_APP_INVALID). Only user
+    accounts look a Mini App up by its short name (a t.me/<bot_username>/<short_name> link), so no Bot API method is
+    known to cause it.
     """
 
     hint: ClassVar[str] = (
-        "Telegram's code for a Mini App short name that names no Mini App of the bot (BOT_APP_INVALID). Only user "
-        "accounts look a Mini App up by its short name (a t.me/<bot_username>/<short_name> link), and tdlib takes the "
-        'code as "not found" there, so the Bot API\'s methods are not expected to cause it: seen from a bot, the Bot '
-        "API server in use is a modified one; ask its operator."
+        "Telegram's code for a Mini App short name that is not among the bot's Mini Apps (BOT_APP_INVALID). Only user "
+        "accounts look a Mini App up by its short name (a t.me/<bot_username>/<short_name> link), so no Bot API method "
+        "is known to cause it."
     )
 
 
@@ -4392,16 +4390,15 @@ class InlineKeyboardButtonError(BadRequest):
     """``error_code`` 400 with a description containing “inline keyboard button”: Telegram sends “Bad Request: inline
     keyboard button …” (the error catalogue, DEC-185).
 
-    Hint: An inline keyboard button or a RichMessageButton was refused, the rest of the text says why. tdlib sends this
-    form for a url that is not a valid link, and those texts start with "URL", so they raise ButtonUrlInvalid instead:
-    give an absolute http://, https:// or tg:// URL, an http:// or https:// one with a host name that has a dot.
+    Hint: An inline keyboard button or a RichMessageButton was refused, and the rest of the text says why. tdlib's only
+    text of this form is about an invalid url, which raises ButtonUrlInvalid, so this class only takes texts tdlib may
+    add later.
     """
 
     hint: ClassVar[str] = (
-        "An inline keyboard button or a RichMessageButton was refused, the rest of the text says why. tdlib sends this "
-        'form for a url that is not a valid link, and those texts start with "URL", so they raise ButtonUrlInvalid '
-        "instead: give an absolute http://, https:// or tg:// URL, an http:// or https:// one with a host name that "
-        "has a dot."
+        "An inline keyboard button or a RichMessageButton was refused, and the rest of the text says why. tdlib's only "
+        "text of this form is about an invalid url, which raises ButtonUrlInvalid, so this class only takes texts "
+        "tdlib may add later."
     )
 
 

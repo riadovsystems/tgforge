@@ -514,7 +514,7 @@ class InlineKeyboardButtonCopiedTextMustBeEncodedInUtf8(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “inline keyboard button”: Telegram sends “Bad Request: inline keyboard button …” (the error catalogue).
 
-What to do: An inline keyboard button or a RichMessageButton was refused, the rest of the text says why. tdlib sends this form for a url that is not a valid link, and those texts start with "URL", so they raise ButtonUrlInvalid instead: give an absolute http://, https:// or tg:// URL, an http:// or https:// one with a host name that has a dot.
+What to do: An inline keyboard button or a RichMessageButton was refused, and the rest of the text says why. tdlib's only text of this form is about an invalid url, which raises ButtonUrlInvalid, so this class only takes texts tdlib may add later.
 
 ```python
 class InlineKeyboardButtonError(BadRequest)
