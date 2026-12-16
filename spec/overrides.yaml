@@ -2479,8 +2479,8 @@ errors:
     error_code: 400
     name: ToggleDialogPinFailed
     hint: >-
-      Pinning a chat in the chat list failed; that is a user account's action, which no Bot API method does: seen from
-      a bot, the Bot API server in use is a modified one; ask its operator.
+      Telegram's servers answered false to pinning or unpinning a chat in the chat list, an action of a user account;
+      tdlib refuses it to bots and never passes this answer on to a request, so the Bot API never returns it.
   - entry: "the chat is not a forum"
     error_code: 400
     name: TheChatIsNotAForum
@@ -2538,8 +2538,8 @@ errors:
     error_code: 400
     name: CantAccessTopic
     hint: >-
-      tdlib could not reach a topic to mark it (or its chat) as unread, a user account's action which no Bot API
-      method does: seen from a bot, the Bot API server in use is a modified one; ask its operator.
+      tdlib could not reach a topic to mark it (or its chat) as unread, an action of a user account; tdlib refuses it
+      to bots and never passes this error on to a request, so the Bot API never returns it.
   - entry: "invalid icon color specified"
     error_code: 400
     name: InvalidIconColorSpecified
@@ -2807,22 +2807,22 @@ errors:
     error_code: 400
     name: CantDeleteChat
     hint: >-
-      tdlib was asked to delete a chat that can't be deleted; no Bot API method deletes chats or their history
-      (leave_chat leaves a group or channel), so a bot sees this only from a modified Bot API server; ask its operator.
+      tdlib was asked to delete a sponsored chat that can't be deleted; only user accounts have sponsored chats and
+      delete chats or their history (tdlib refuses a bot's request for it first), so the Bot API never returns it.
   - entry: "can't delete chat history without removing the chat"
     error_code: 400
     name: CantDeleteChatHistoryWithoutRemovingChat
     hint: >-
-      tdlib was asked to clear the history of a chat while keeping it in the chat list, which this chat doesn't allow;
-      no Bot API method clears a chat's history, so a bot sees this only from a modified Bot API server; ask its
-      operator.
+      tdlib was asked to clear the history of a sponsored chat while keeping it in the chat list; only user accounts
+      have sponsored chats and clear chat histories (tdlib refuses a bot's request for it first), so the Bot API never
+      returns it.
   - entry: "chat history can't be deleted"
     error_code: 400
     name: ChatHistoryCantBeDeleted
     hint: >-
-      tdlib was asked to delete the history of a chat whose history can't be deleted; no Bot API method deletes a
-      chat's history (delete_messages deletes the messages given), so a bot sees this only from a modified Bot API
-      server; ask its operator.
+      tdlib was asked to delete the history of a chat whose history can't be deleted; only user accounts delete a
+      chat's history (tdlib refuses a bot's request for it first; delete_messages deletes the messages given), so the
+      Bot API never returns it.
   - entry: "can't add a local message to the chat"
     error_code: 400
     name: CantAddLocalMessageToChat
@@ -4489,6 +4489,240 @@ errors:
       A long-polling get_updates was cut off because set_webhook was called with a url (even one it then refused),
       from this or another process: run either polling or a webhook, not both; to go on polling, find what sets the
       webhook and call delete_webhook.
+  # --- Catalogue entries (DEC-185), batch 9b: games, rich message blocks, dates, member tags, raw codes, the rest ---
+  - entry: "block must be non-empty"
+    error_code: 400
+    name: BlockMustBeNonEmpty
+    hint: >-
+      tdlib got an empty block in the blocks of a rich message; the Bot API server builds one block for each
+      InputRichBlock it accepts, never an empty one, so a bot sees this only from a modified Bot API server; ask its
+      operator.
+  - entry: "bot not found"
+    error_code: 400
+    name: BotNotFound
+    hint: >-
+      tdlib doesn't know the bot named by user_id; the Bot API server looks the user up itself first
+      (get_managed_bot_token, replace_managed_bot_token, get_managed_bot_access_settings and
+      set_managed_bot_access_settings answer "user not found"), so a bot sees this only from a modified Bot API server;
+      ask its operator.
+  - entry: "can't delete history of"
+    error_code: 400
+    name: CantDeleteHistoryOf
+    hint: >-
+      tdlib refused to delete a chat's history for the bot alone, which bots can't do: it gets there when
+      ban_chat_member names the bot's own user_id with revoke_messages=True in a basic group the bot has already
+      left. The Bot API server answers that itself first (bot is not a member of the group chat), so this is seen only
+      when the bot left the group just before the request: nothing is left to do, the bot is out of the group.
+  - entry: "can't use the action"
+    error_code: 400
+    name: CantUseAction
+    hint: >-
+      tdlib refused to send the "speaking in a voice chat" action on behalf of a business account; send_chat_action
+      never sends that action (no Bot API action maps to it), so the Bot API never returns it.
+  - entry: "community not found"
+    error_code: 400
+    name: CommunityNotFound
+    hint: >-
+      tdlib could not load a community it was asked about; communities are read and managed only by user accounts
+      (tdlib refuses a bot's community requests first), so the Bot API never returns it.
+  - entry: "frozen_method_invalid"
+    error_code: 400
+    name: FrozenMethodInvalid
+    hint: >-
+      Telegram's servers refused the method because the account making the request is frozen (FROZEN_METHOD_INVALID,
+      sent as code 406 and answered as a 400 by the Bot API server): a bot sees this only while Telegram keeps its own
+      account frozen, which the bot's code can't change.
+  - entry: "game score can't be set"
+    error_code: 400
+    name: GameScoreCantBeSet
+    hint: >-
+      The message of set_game_score is not a game the bot may score: pass chat_id and message_id of a game message the
+      bot sent itself with send_game (not another kind of message, nor a game sent through another bot's inline mode);
+      in a channel the bot must also still be allowed to edit that post.
+  - entry: "game short name must be encoded in utf-8"
+    error_code: 400
+    name: GameShortNameMustBeEncodedInUtf8
+    hint: >-
+      tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram
+      saw invalid UTF-8 in game_short_name of send_game: the request was changed after tgforge encoded it, by a proxy
+      or a modified Bot API server in between.
+  - entry: "game short name must be non-empty"
+    error_code: 400
+    name: GameShortNameMustBeNonEmpty
+    hint: >-
+      game_short_name of send_game was left empty once tdlib removed the characters it drops from strings (carriage
+      returns and a few invisible Unicode characters): pass the short name of the game exactly as set up with
+      @BotFather.
+  - entry: "games can't be sent to channel direct messages chats"
+    error_code: 400
+    name: GamesCantBeSentToChannelDirectMessagesChats
+    hint: >-
+      A game can't be sent to a channel direct messages chat, by send_game or by forwarding or copying a game message
+      there: send it to a private chat, group or supergroup.
+  - entry: "invalid community identifier"
+    error_code: 400
+    name: InvalidCommunityIdentifier
+    hint: >-
+      tdlib got a community id that is no valid one; communities are read and managed only by user accounts (tdlib
+      refuses a bot's community requests first), so the Bot API never returns it.
+  - entry: "invalid date format used"
+    error_code: 400
+    name: InvalidDateFormatUsed
+    parent: CantParseEntities
+    hint: >-
+      The format attribute of a <tg-time> tag in a text with parse_mode="HTML" is neither "r" nor "R" (relative time)
+      nor made only of the letters t, T, d, D, w and W: fix it, or leave it out.
+  - entry: "invalid date specified"
+    error_code: 400
+    name: InvalidDateSpecified
+    hint: >-
+      unix_time of a "date_time" MessageEntity or of a RichTextDateTime is 0 or negative: pass the Unix time the text
+      stands for, a positive number of seconds.
+  - entry: "invalid list item type specified"
+    error_code: 400
+    name: InvalidListItemTypeSpecified
+    hint: >-
+      type of an InputRichBlockListItem of a rich message is none of "a", "A", "i", "I" and "1": pass one of them for
+      an ordered list, or leave it out for an unordered one.
+  - entry: "invalid map properties specified"
+    error_code: 400
+    name: InvalidMapPropertiesSpecified
+    hint: >-
+      An InputRichBlockMap of a rich message has a zoom outside 0-24, a negative width or height, a width or height
+      above 10000, a width and height above 10000 together, or one of them more than 20 times the other (a width with
+      no height counts as such): pass values within those rules, or leave width and height out.
+  - entry: "invalid section heading size specified"
+    error_code: 400
+    name: InvalidSectionHeadingSizeSpecified
+    hint: >-
+      size of an InputRichBlockSectionHeading of a rich message is outside 1-6: pass 1 (the largest) to 6 (the
+      smallest).
+  - entry: "invalid table cell colspan specified"
+    error_code: 400
+    name: InvalidTableCellColspanSpecified
+    hint: >-
+      colspan of a RichBlockTableCell of an InputRichBlockTable is negative: pass the number of columns the cell spans,
+      or leave it out for one.
+  - entry: "invalid table cell rowspan specified"
+    error_code: 400
+    name: InvalidTableCellRowspanSpecified
+    hint: >-
+      rowspan of a RichBlockTableCell of an InputRichBlockTable is negative: pass the number of rows the cell spans, or
+      leave it out for one.
+  - entry: "language must be encoded in utf-8"
+    error_code: 400
+    name: LanguageMustBeEncodedInUtf8
+    hint: >-
+      tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram
+      saw invalid UTF-8 in the language of an InputRichBlockPreformatted: the request was changed after tgforge encoded
+      it, by a proxy or a modified Bot API server in between.
+  - entry: "list item must be non-empty"
+    error_code: 400
+    name: ListItemMustBeNonEmpty
+    hint: >-
+      tdlib got an empty item in the items of a rich message's list; the Bot API server builds one item for each
+      InputRichBlockListItem it accepts, never an empty one, so a bot sees this only from a modified Bot API server;
+      ask its operator.
+  - entry: "list must be either ordered or unordered"
+    error_code: 400
+    name: ListMustBeEitherOrderedOrUnordered
+    hint: >-
+      An InputRichBlockList of a rich message mixes items with a type (ordered) and items without one (unordered):
+      give every item of the list a type, or none of them.
+  - entry: "list must be non-empty"
+    error_code: 400
+    name: ListMustBeNonEmpty
+    hint: >-
+      An InputRichBlockList of a rich message has no items: give it at least one InputRichBlockListItem, or leave the
+      block out.
+  - entry: "message to get game high scores not found"
+    error_code: 400
+    name: MessageToGetGameHighScoresNotFound
+    hint: >-
+      get_game_high_scores found no message_id in chat_id (deleted, of another chat, or message_id missing): pass
+      chat_id and message_id of the game message the bot sent, or only inline_message_id for a game sent in inline
+      mode.
+  - entry: "message to set game score not found"
+    error_code: 400
+    name: MessageToSetGameScoreNotFound
+    hint: >-
+      set_game_score found no message_id in chat_id (deleted, of another chat, or message_id missing): pass chat_id and
+      message_id of the game message the bot sent, or only inline_message_id for a game sent in inline mode.
+  - entry: "msg_wait_failed"
+    error_code: 400
+    name: MsgWaitFailed
+    hint: >-
+      Telegram's servers didn't run a request because one it had to wait for failed (MSG_WAIT_FAILED); tdlib sends such
+      requests again itself, so a bot is not expected to see it; if it does, send the request again.
+  - entry: "msg_wait_timeout"
+    error_code: 400
+    name: MsgWaitTimeout
+    hint: >-
+      Telegram's servers didn't run a request because one it had to wait for took too long (MSG_WAIT_TIMEOUT); tdlib
+      sends such requests again itself, so a bot is not expected to see it; if it does, send the request again.
+  - entry: "persistent_timestamp_invalid"
+    error_code: 400
+    name: PersistentTimestampInvalid
+    hint: >-
+      Telegram's servers refused a request for a channel's missed updates (PERSISTENT_TIMESTAMP_INVALID); tdlib makes
+      that request on its own, never for a Bot API method, so a bot is not expected to see it.
+  - entry: "result is false"
+    error_code: 400
+    name: ResultIsFalse
+    hint: >-
+      Telegram's servers answered false to reordering the pinned chats or the installed sticker sets, actions of a
+      user account; tdlib refuses them to bots and never passes this answer on to a request, so the Bot API never
+      returns it.
+  - entry: "table cell must be non-empty"
+    error_code: 400
+    name: TableCellMustBeNonEmpty
+    hint: >-
+      tdlib got an empty cell in the cells of a rich message's table; the Bot API server builds one cell for each
+      RichBlockTableCell it accepts, never an empty one, so a bot sees this only from a modified Bot API server; ask
+      its operator.
+  - entry: "tag_change_forbidden"
+    error_code: 400
+    name: TagChangeForbidden
+    hint: >-
+      Telegram's servers refused to change this member's tag (TAG_CHANGE_FORBIDDEN, sent by them as
+      RANK_CHANGE_FORBIDDEN); set_chat_member_tag is for a regular member of a group or supergroup, with the bot an
+      administrator that has can_manage_tags: check both.
+  - entry: "tag_emoji_not_allowed"
+    error_code: 400
+    name: TagEmojiNotAllowed
+    hint: >-
+      tag of set_chat_member_tag contains an emoji (TAG_EMOJI_NOT_ALLOWED), which a member's tag can't have: pass it
+      without emoji.
+  - entry: "tag_invalid"
+    error_code: 400
+    name: TagInvalid
+    hint: >-
+      Telegram's servers refused tag of set_chat_member_tag (TAG_INVALID): pass 0-16 characters without emoji.
+  - entry: "toggle dialog mark failed"
+    error_code: 400
+    name: ToggleDialogMarkFailed
+    hint: >-
+      Telegram's servers answered false to marking a chat or topic as unread or clearing that mark, an action of a user
+      account; tdlib refuses it to bots and never passes this answer on to a request, so the Bot API never returns it.
+  - entry: "toggle dialog translations failed"
+    error_code: 400
+    name: ToggleDialogTranslationsFailed
+    hint: >-
+      Telegram's servers answered false to turning a chat's translation offer on or off, an action of a user account;
+      tdlib refuses it to bots and never passes this answer on to a request, so the Bot API never returns it.
+  - entry: "wrong game short name specified"
+    error_code: 400
+    name: WrongGameShortNameSpecified
+    hint: >-
+      game_short_name of send_game names no game of this bot (Telegram's servers answered MEDIA_EMPTY): create the game
+      with @BotFather and pass its short name exactly.
+  - entry: "wrong type of the web page content"
+    error_code: 400
+    name: WrongTypeOfWebPageContent
+    hint: >-
+      Telegram's servers found no usable media at the HTTP URL passed as a file (WEBPAGE_MEDIA_EMPTY): check that the
+      URL serves the file itself, in a format the method accepts for URLs, or download it and upload it with
+      InputFile.
   # --- 409 Conflict ----------------------------------------------------------------------------------------------
   - name: TerminatedByOtherGetUpdates
     error_code: 409

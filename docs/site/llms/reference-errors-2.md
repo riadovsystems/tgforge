@@ -1,5 +1,25 @@
 # Errors (2)
 
+## `CantInviteMembersToPrivateChat`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't invite members to a private chat”: Telegram sends “Bad Request: can't invite members to a private chat” (the error catalogue).
+
+What to do: An invite link method (export_chat_invite_link, create_chat_invite_link, edit_chat_invite_link, create_chat_subscription_invite_link, edit_chat_subscription_invite_link or revoke_chat_invite_link) got a private chat's chat_id: invite links exist for groups, supergroups and channels only.
+
+```python
+class CantInviteMembersToPrivateChat(BadRequest)
+```
+
+## `CantLeaveChannelDirectMessagesChatsLeaveParentChatInstead`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't leave channel direct messages chats; leave the parent chat instead”: Telegram sends “Bad Request: can't leave channel direct messages chats; leave the parent chat instead” (the error catalogue).
+
+What to do: leave_chat got the chat_id of a channel's direct messages chat (Chat.is_direct_messages), which can't be left by itself: leave its parent channel (ChatFullInfo.parent_chat) instead.
+
+```python
+class CantLeaveChannelDirectMessagesChatsLeaveParentChatInstead(BadRequest)
+```
+
 ## `CantLeavePrivateChats`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't leave private chats”: Telegram sends “Bad Request: can't leave private chats” (the error catalogue).
@@ -368,6 +388,16 @@ What to do: Telegram's servers answered the upload of a sticker file (upload_sti
 
 ```python
 class CantUploadStickerFileWrongFileType(BadRequest)
+```
+
+## `CantUseAction`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't use the action”: Telegram sends “Bad Request: can't use the action” (the error catalogue).
+
+What to do: tdlib refused to send the "speaking in a voice chat" action on behalf of a business account; send_chat_action never sends that action (no Bot API action maps to it), so the Bot API never returns it.
+
+```python
+class CantUseAction(BadRequest)
 ```
 
 ## `CantUseCallbackWithPasswordInlineButton`
@@ -744,7 +774,7 @@ class ChatGuestSendForbidden(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “chat history can't be deleted”: Telegram sends “Bad Request: chat history can't be deleted” (the error catalogue).
 
-What to do: tdlib was asked to delete the history of a chat whose history can't be deleted; no Bot API method deletes a chat's history (delete_messages deletes the messages given), so a bot sees this only from a modified Bot API server; ask its operator.
+What to do: tdlib was asked to delete the history of a chat whose history can't be deleted; only user accounts delete a chat's history (tdlib refuses a bot's request for it first; delete_messages deletes the messages given), so the Bot API never returns it.
 
 ```python
 class ChatHistoryCantBeDeleted(BadRequest)
@@ -938,34 +968,4 @@ What to do: The from_chat_id of forward_message, forward_messages or copy_messag
 
 ```python
 class ChatToForwardMessagesFromNotFound(BadRequest)
-```
-
-## `ChatToForwardMessagesToNotFound`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “chat to forward messages to not found”: Telegram sends “Bad Request: chat to forward messages to not found” (the error catalogue).
-
-What to do: The chat_id to forward or copy the messages to names a chat tdlib does not know: use the id of a chat the bot is in, or of a user who started it, as an update gave it.
-
-```python
-class ChatToForwardMessagesToNotFound(BadRequest)
-```
-
-## `ChatsCanBeRequestedInPrivateChatsOnly`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “chats can be requested in private chats only”: Telegram sends “Bad Request: chats can be requested in private chats only” (the error catalogue).
-
-What to do: A reply keyboard button with request_chat was sent to a group, a supergroup or a channel's direct messages chat: such buttons work only in private chats with the bot, so send that keyboard to a private chat, or leave request_chat out.
-
-```python
-class ChatsCanBeRequestedInPrivateChatsOnly(BadRequest)
-```
-
-## `ChatsCantBeMembersOfBasicGroups`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “chats can't be members of basic groups”: Telegram sends “Bad Request: chats can't be members of basic groups” (the error catalogue).
-
-What to do: tdlib was asked to give a chat (a channel) a member status in a basic group; unban_chat_sender_chat asks for one tdlib accepts there and ban_chat_sender_chat gets its own error, so a bot sees this only from a modified Bot API server; ask its operator.
-
-```python
-class ChatsCantBeMembersOfBasicGroups(BadRequest)
 ```

@@ -4,11 +4,8 @@
 # error text brought by the daily job (codegen.update) needs its hint in spec/overrides.yaml, never a line here.
 400 accepted gift types aren't specified
 400 animated sticker must be uploaded as an inputfile
-400 block must be non-empty
-400 bot not found
 400 bot username must be empty for login_url buttons in rich messages
 400 botcommandscope must be an object
-400 can't delete history of
 400 can't parse "max_tip_amount" as number
 400 can't parse accepted gift types json object
 400 can't parse added_user_ids json object
@@ -85,11 +82,9 @@
 400 can't parse suggested tip amount as number
 400 can't parse suggested_tip_amounts json object
 400 can't parse user identifier as a number
-400 can't use the action
 400 chat identifier is empty
 400 chat identifier must be a valid integer
 400 chatadministratorrights must be an object
-400 community not found
 400 correct option identifier must be of type number
 400 custom emoji identifier must be of type string
 400 emoji list must be non-empty
@@ -129,11 +124,6 @@
 400 field "quote_rich_texts" must be an array
 400 field "quote_rich_texts" must not contain null
 400 field "receiver_user_id" or "callback_query_id" must be specified
-400 frozen_method_invalid
-400 game score can't be set
-400 game short name must be encoded in utf-8
-400 game short name must be non-empty
-400 games can't be sent to channel direct messages chats
 400 hash isn't a valid base64-encoded string
 400 hash must be a string
 400 inline query result must be an object
@@ -146,25 +136,17 @@
 400 inputsticker must be an object
 400 invalid background color specified
 400 invalid chat_id specified
-400 invalid community identifier
 400 invalid correct option identifier specified
-400 invalid date format used
-400 invalid date specified
 400 invalid date-time format specified
 400 invalid horizontal alignment specified
-400 invalid list item type specified
-400 invalid map properties specified
 400 invalid profile photo type specified
 400 invalid query result specified
 400 invalid receiver_user_id specified
 400 invalid rich text specified
-400 invalid section heading size specified
 400 invalid sticker format specified
 400 invalid story area type specified
 400 invalid story content type specified
 400 invalid suggested post price currency specified
-400 invalid table cell colspan specified
-400 invalid table cell rowspan specified
 400 invalid user_id specified
 400 invalid vertical alignment specified
 400 is unsupported for the inline query result
@@ -172,11 +154,7 @@
 400 keyword must be a string
 400 labeledprice label must be non-empty
 400 labeledprice must be an object
-400 language must be encoded in utf-8
 400 latitude is empty
-400 list item must be non-empty
-400 list must be either ordered or unordered
-400 list must be non-empty
 400 loginurl bot username is invalid
 400 longitude is empty
 400 maskposition must be an object
@@ -185,12 +163,8 @@
 400 message identifier is not specified
 400 message identifier must be a number
 400 message identifiers are not specified
-400 message to get game high scores not found
-400 message to set game score not found
 400 method is available only in groups and supergroups
 400 method is available only in supergroup and channel chats
-400 msg_wait_failed
-400 msg_wait_timeout
 400 object expected as accepted gift types
 400 object expected as ephemeralmessageparameters
 400 object expected as inputrichblocklistitem
@@ -221,11 +195,9 @@
 400 parameter "telegram_payment_charge_id" is required
 400 parameter "title" is required
 400 parameter "web_app_url" is required
-400 persistent_timestamp_invalid
 400 photo isn't specified
 400 photo must be uploaded as a file
 400 photo must be uploaded as an inputfile
-400 result is false
 400 result isn't specified
 400 rich message must be non-empty
 400 richblockcaption must be an object
@@ -240,10 +212,6 @@
 400 story video must be uploaded as a file
 400 suggested post price must be divisible by 10000000 nanograms
 400 suggested tip amount must be of type number or string
-400 table cell must be non-empty
-400 tag_change_forbidden
-400 tag_emoji_not_allowed
-400 tag_invalid
 400 text buttons are not allowed in the inline keyboard
 400 text is too long
 400 the payload must be encoded in utf-8
@@ -258,8 +226,6 @@
 400 there is no video in the request
 400 there is no video note in the request
 400 there is no voice in the request
-400 toggle dialog mark failed
-400 toggle dialog translations failed
 400 too many emoji specified
 400 too many items specified
 400 too many message identifiers specified
@@ -275,10 +241,8 @@
 400 user identifiers are not specified
 400 user is not an administrator
 400 video sticker must be uploaded as an inputfile
-400 wrong game short name specified
 400 wrong parameter action in request
 400 wrong point specified in maskposition
 400 wrong source specified
 400 wrong telegram passport element type specified
-400 wrong type of the web page content
 409 terminated by other setwebhook

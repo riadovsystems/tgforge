@@ -6,6 +6,10 @@ update job; fixes, conveniences and deprecations by hand.
 
 ## Unreleased
 
+- 36 more named errors, each with a hint saying what to do: the errors of games, rich message blocks, dates in
+  formatted text, member tags and a few raw Telegram codes, e.g. `WrongGameShortNameSpecified`, `GameScoreCantBeSet`,
+  `InvalidSectionHeadingSizeSpecified`, `InvalidMapPropertiesSpecified`, `InvalidDateSpecified`, `TagInvalid`,
+  `FrozenMethodInvalid`, a `BadRequest` each.
 - 30 more named errors, each with a hint saying what to do: the errors of the bot's settings, commands and menu
   button, webhooks and polling, e.g. `InvalidLanguageCodeSpecified`, `CommandMustBeNonEmpty`,
   `CantUseSpecifiedScopeInPrivateChats`, `InvalidWebhookUrlSpecified`, `SecretTokenContainsIllegalCharacters`, a

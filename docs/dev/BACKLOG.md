@@ -1823,14 +1823,25 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     "the bot can't be edited" (user accounts only) and `RIGHTS_NOT_MODIFIED` (tdlib answers it with success); none
     nested. The menu button texts now raise their own classes instead of the unreleased `TextMustBeEncodedInUtf8` /
     `TextMustBeNonEmpty` (batch 1a), before any release. Checked against telegram-bot-api 5df614c and tdlib f10611e.
-  - [ ] Error hints, batch 9b — the rest: games, passport, managed bots, rich web page blocks, raw MTProto codes and
-    texts not covered above, as batch 1a. Verified the same way. Left by batch 9a, 36 of area `bot settings, webhooks
-    and misc`: the games (7), the rich web page blocks (11), the raw codes `FROZEN_METHOD_INVALID`, `MSG_WAIT_*`,
-    `PERSISTENT_TIMESTAMP_INVALID`, `TAG_*` (7), "bot not found", the community and date texts, "can't delete history
-    of", "can't use the action", "result is false", the two "toggle dialog … failed", "wrong type of the web page
-    content"; no passport entry is in the area. It hints "game short name must be non-empty", and must land before the
-    next release: until then the unreleased `NameMustBeNonEmpty` (batch 3b) takes that text, and a class of its own
-    after a release would narrow `except NameMustBeNonEmpty` (DEC-185).
+  - [x] Error hints, batch 9b — the rest: games, passport, managed bots, rich web page blocks, raw MTProto codes and
+    texts not covered above, as batch 1a. Verified the same way. Done: the 36 left of area `bot settings, webhooks and
+    misc`, which is done: `send_game` (an emptied short name, a name of no game of the bot, channel direct messages
+    chats), `set_game_score` and `get_game_high_scores` (a message that is no game of the bot, a message not found),
+    the rich message blocks (heading size, list item types, ordered and unordered items mixed, an empty list, table
+    cell colspan / rowspan, map properties, the `pre` language), the Unix time of a `date_time` entity or
+    `RichTextDateTime`, the format of a `<tg-time>` tag (nested under `CantParseEntities`, DEC-187), the member tag
+    codes of `set_chat_member_tag` (`TAG_*`), `FROZEN_METHOD_INVALID`, "wrong type of the web page content"
+    (`WEBPAGE_MEDIA_EMPTY`), "can't delete history of" (`ban_chat_member` on the bot itself in a basic group it has
+    just left); seen only from a modified Bot API server: empty blocks, list items and table cells, "bot not found"
+    (the managed bot methods check the user first); never from the Bot API: the communities, the speaking action,
+    "result is false" and the two "toggle dialog … failed" (user-only, tdlib refuses them to bots, and never answers
+    a request with them); not expected: `MSG_WAIT_*` (tdlib resends), `PERSISTENT_TIMESTAMP_INVALID` (tdlib's own
+    request). No entry of the area was about passport or managed bots beyond "bot not found". "game short name must
+    be non-empty" now raises its own class instead of the unreleased `NameMustBeNonEmpty` (batch 3b), before any
+    release. The earlier hints of the same user-only paths (`ToggleDialogPinFailed`, `CantAccessTopic`,
+    `CantDeleteChat`, `CantDeleteChatHistoryWithoutRemovingChat`, `ChatHistoryCantBeDeleted`) no longer send the
+    reader to a modified server's operator: tdlib refuses those requests to any bot (CHECK_IS_USER). Checked against
+    telegram-bot-api 5df614c and tdlib f10611e.
   - [ ] Error hints, batch 10a — request parsing of Client.cpp (area `request parsing`, 246 in all, about 49 a batch,
     DEC-157): the "Can't parse … JSON object" / "Failed to parse …" texts (a JSON object or array of a parameter that
     is not valid), as batch 1a. Verified the same way.
@@ -1847,14 +1858,18 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     It must land before the next release: until then the unreleased `UsernameIsInvalid` (batch 8) takes "Can't parse
     InlineKeyboardButton: LoginUrl bot username is invalid" (the entry "loginUrl bot username is invalid", reached by
     a bot only inside that wrapper), and the wrapper's class after a release would narrow `except UsernameIsInvalid`
-    (DEC-185, DEC-187).
+    (DEC-185, DEC-187); the same holds for the unreleased `ListMustBeNonEmpty` (batch 9b), which takes "Can't parse
+    emoji list: emoji list must be non-empty" and the same text under "Can't parse sticker: …" and "Can't parse
+    InputSticker: …".
   - [ ] Error hints, batch 10c — request parsing of Client.cpp: mistyped parameters ("… must be of type …", "… must be
     an Object"), as batch 1a. Verified the same way.
   - [ ] Error hints, batch 10d — request parsing of Client.cpp: missing, empty and invalid values ("… is empty", "… is
     not specified", "… must be non-empty", "invalid … specified", "unsupported …"), as batch 1a. Verified the same
     way. It hints "shippingOption title must be non-empty", and must land before the next release: until then the
     unreleased `TitleMustBeNonEmpty` (batch 3b) takes that text, and a class of its own after a release would narrow
-    `except TitleMustBeNonEmpty` (DEC-185).
+    `except TitleMustBeNonEmpty` (DEC-185). It hints "emoji list must be non-empty", and must land before the next
+    release for the same reason: until then the unreleased `ListMustBeNonEmpty` (batch 9b) takes its texts, all
+    wrapped ("Can't parse emoji list: …", "Can't parse sticker: …", "Can't parse InputSticker: …").
   - [ ] Error hints, batch 10e — request parsing of Client.cpp: the rest (files that must be uploaded as `InputFile`,
     encodings, field combinations, limits), as batch 1a. Verified the same way.
   - [ ] Error catalogue complete (tgforge): the generator fails when any catalogue entry lacks a hint, naming each

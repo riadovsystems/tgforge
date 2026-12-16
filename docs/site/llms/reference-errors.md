@@ -232,6 +232,16 @@ What to do: Telegram found a block where only inline rich text may stand, e.g. a
 class BlockIsNotAllowed(BadRequest)
 ```
 
+## `BlockMustBeNonEmpty`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “block must be non-empty”: Telegram sends “Bad Request: block must be non-empty” (the error catalogue).
+
+What to do: tdlib got an empty block in the blocks of a rich message; the Bot API server builds one block for each InputRichBlock it accepts, never an empty one, so a bot sees this only from a modified Bot API server; ask its operator.
+
+```python
+class BlockMustBeNonEmpty(BadRequest)
+```
+
 ## `BoostsRequired`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “boosts_required”: Telegram sends “Bad Request: BOOSTS_REQUIRED” (the error catalogue).
@@ -310,6 +320,16 @@ What to do: tdlib refused the media previews of a bot without a main Mini App; m
 
 ```python
 class BotMustHaveMainMiniApp(BadRequest)
+```
+
+## `BotNotFound`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “bot not found”: Telegram sends “Bad Request: bot not found” (the error catalogue).
+
+What to do: tdlib doesn't know the bot named by user_id; the Bot API server looks the user up itself first (get_managed_bot_token, replace_managed_bot_token, get_managed_bot_access_settings and set_managed_bot_access_settings answer "user not found"), so a bot sees this only from a modified Bot API server; ask its operator.
+
+```python
+class BotNotFound(BadRequest)
 ```
 
 ## `BotNotMember`
@@ -486,7 +506,7 @@ class CantAccessStoryToRepost(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't access the topic”: Telegram sends “Bad Request: can't access the topic” (the error catalogue).
 
-What to do: tdlib could not reach a topic to mark it (or its chat) as unread, a user account's action which no Bot API method does: seen from a bot, the Bot API server in use is a modified one; ask its operator.
+What to do: tdlib could not reach a topic to mark it (or its chat) as unread, an action of a user account; tdlib refuses it to bots and never passes this error on to a request, so the Bot API never returns it.
 
 ```python
 class CantAccessTopic(BadRequest)
@@ -716,7 +736,7 @@ class CantCopyMessageContent(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't delete the chat”: Telegram sends “Bad Request: can't delete the chat” (the error catalogue).
 
-What to do: tdlib was asked to delete a chat that can't be deleted; no Bot API method deletes chats or their history (leave_chat leaves a group or channel), so a bot sees this only from a modified Bot API server; ask its operator.
+What to do: tdlib was asked to delete a sponsored chat that can't be deleted; only user accounts have sponsored chats and delete chats or their history (tdlib refuses a bot's request for it first), so the Bot API never returns it.
 
 ```python
 class CantDeleteChat(BadRequest)
@@ -726,10 +746,20 @@ class CantDeleteChat(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't delete chat history without removing the chat”: Telegram sends “Bad Request: can't delete chat history without removing the chat” (the error catalogue).
 
-What to do: tdlib was asked to clear the history of a chat while keeping it in the chat list, which this chat doesn't allow; no Bot API method clears a chat's history, so a bot sees this only from a modified Bot API server; ask its operator.
+What to do: tdlib was asked to clear the history of a sponsored chat while keeping it in the chat list; only user accounts have sponsored chats and clear chat histories (tdlib refuses a bot's request for it first), so the Bot API never returns it.
 
 ```python
 class CantDeleteChatHistoryWithoutRemovingChat(BadRequest)
+```
+
+## `CantDeleteHistoryOf`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't delete history of”: Telegram sends “Bad Request: can't delete history of … only for self” (the error catalogue).
+
+What to do: tdlib refused to delete a chat's history for the bot alone, which bots can't do: it gets there when ban_chat_member names the bot's own user_id with revoke_messages=True in a basic group the bot has already left. The Bot API server answers that itself first (bot is not a member of the group chat), so this is seen only when the bot left the group just before the request: nothing is left to do, the bot is out of the group.
+
+```python
+class CantDeleteHistoryOf(BadRequest)
 ```
 
 ## `CantDownloadOrGenerateFile`
@@ -940,24 +970,4 @@ What to do: Bots cannot write first: the user must open the bot and press Start 
 
 ```python
 class CantInitiateConversation(Forbidden)
-```
-
-## `CantInviteMembersToPrivateChat`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “can't invite members to a private chat”: Telegram sends “Bad Request: can't invite members to a private chat” (the error catalogue).
-
-What to do: An invite link method (export_chat_invite_link, create_chat_invite_link, edit_chat_invite_link, create_chat_subscription_invite_link, edit_chat_subscription_invite_link or revoke_chat_invite_link) got a private chat's chat_id: invite links exist for groups, supergroups and channels only.
-
-```python
-class CantInviteMembersToPrivateChat(BadRequest)
-```
-
-## `CantLeaveChannelDirectMessagesChatsLeaveParentChatInstead`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “can't leave channel direct messages chats; leave the parent chat instead”: Telegram sends “Bad Request: can't leave channel direct messages chats; leave the parent chat instead” (the error catalogue).
-
-What to do: leave_chat got the chat_id of a channel's direct messages chat (Chat.is_direct_messages), which can't be left by itself: leave its parent channel (ChatFullInfo.parent_chat) instead.
-
-```python
-class CantLeaveChannelDirectMessagesChatsLeaveParentChatInstead(BadRequest)
 ```

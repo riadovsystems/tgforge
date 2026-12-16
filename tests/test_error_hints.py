@@ -895,6 +895,44 @@ HINT_BATCHES = {
         "TerminatedBySetWebhookRequest",
         "WrongMediaToEditSpecified",
     ],
+    "9b": [  # games, rich message blocks, dates, member tags, raw MTProto codes, the rest
+        "BlockMustBeNonEmpty",
+        "BotNotFound",
+        "CantDeleteHistoryOf",
+        "CantUseAction",
+        "CommunityNotFound",
+        "FrozenMethodInvalid",
+        "GameScoreCantBeSet",
+        "GameShortNameMustBeEncodedInUtf8",
+        "GameShortNameMustBeNonEmpty",
+        "GamesCantBeSentToChannelDirectMessagesChats",
+        "InvalidCommunityIdentifier",
+        "InvalidDateFormatUsed",
+        "InvalidDateSpecified",
+        "InvalidListItemTypeSpecified",
+        "InvalidMapPropertiesSpecified",
+        "InvalidSectionHeadingSizeSpecified",
+        "InvalidTableCellColspanSpecified",
+        "InvalidTableCellRowspanSpecified",
+        "LanguageMustBeEncodedInUtf8",
+        "ListItemMustBeNonEmpty",
+        "ListMustBeEitherOrderedOrUnordered",
+        "ListMustBeNonEmpty",
+        "MessageToGetGameHighScoresNotFound",
+        "MessageToSetGameScoreNotFound",
+        "MsgWaitFailed",
+        "MsgWaitTimeout",
+        "PersistentTimestampInvalid",
+        "ResultIsFalse",
+        "TableCellMustBeNonEmpty",
+        "TagChangeForbidden",
+        "TagEmojiNotAllowed",
+        "TagInvalid",
+        "ToggleDialogMarkFailed",
+        "ToggleDialogTranslationsFailed",
+        "WrongGameShortNameSpecified",
+        "WrongTypeOfWebPageContent",
+    ],
 }
 CATALOGUE_HINTS = {error.name: error for error in OVERRIDES.errors if error.entry}
 ENTRIES = {(entry.error_code, entry.pattern): entry for entry in CATALOGUE}
@@ -932,6 +970,7 @@ def test_every_catalogue_hint_is_in_a_batch() -> None:
     assert len(HINT_BATCHES["7b"]) == len(set(HINT_BATCHES["7b"])) == 32
     assert len(HINT_BATCHES["8"]) == len(set(HINT_BATCHES["8"])) == 52
     assert len(HINT_BATCHES["9a"]) == len(set(HINT_BATCHES["9a"])) == 30
+    assert len(HINT_BATCHES["9b"]) == len(set(HINT_BATCHES["9b"])) == 36
 
 
 @pytest.mark.parametrize(("batch", "name"), BATCH_ROWS, ids=[f"{batch}-{name}" for batch, name in BATCH_ROWS])
@@ -983,7 +1022,7 @@ def test_a_parse_mode_error_is_raised_inside_cant_parse_entities(name: str) -> N
 
 
 def test_an_unknown_parse_mode_error_stays_cant_parse_entities() -> None:
-    assert len(NESTED) == 18
+    assert len(NESTED) == 19
     for description in (
         "Bad Request: can't parse entities: something unknown",
         "Bad Request: can't parse entities: Wrong Markdown version specified",
@@ -1040,9 +1079,9 @@ def test_the_member_list_limit_has_its_own_class() -> None:
 
 
 def test_the_shorter_topic_and_chat_texts_keep_their_own_classes() -> None:
-    """The longer texts of batch 3b win over the shorter ones they contain; until batches 9b and 10d hint them, the game
-    and shipping option texts are taken by NameMustBeNonEmpty / TitleMustBeNonEmpty (DEC-185); batch 6 gave the sticker
-    set texts their own classes."""
+    """The longer texts of batch 3b win over the shorter ones they contain; until batch 10d hints it, the shipping
+    option text is taken by TitleMustBeNonEmpty (DEC-185); batches 6 and 9b gave the sticker set and game texts their
+    own classes."""
     assert type(e.error_for(400, "Bad Request: the chat is not a forum")) is e.TheChatIsNotAForum
     assert type(e.error_for(400, "Bad Request: chat is not a forum")) is e.ChatIsNotAForum
     assert type(e.error_for(400, "Bad Request: scheduled message can't be pinned")) is e.ScheduledMessageCantBePinned
@@ -1052,7 +1091,7 @@ def test_the_shorter_topic_and_chat_texts_keep_their_own_classes() -> None:
     assert type(e.error_for(400, "Bad Request: CHAT_NOT_MODIFIED")) is e.ChatNotModified
     assert type(e.error_for(400, "Bad Request: chat description is not modified")) is e.ChatDescriptionIsNotModified
     assert type(e.error_for(400, "Bad Request: sticker set name must be non-empty")) is e.StickerSetNameMustBeNonEmpty
-    assert type(e.error_for(400, "Bad Request: game short name must be non-empty")) is e.NameMustBeNonEmpty
+    assert type(e.error_for(400, "Bad Request: game short name must be non-empty")) is e.GameShortNameMustBeNonEmpty
     assert type(e.error_for(400, "Bad Request: sticker set title must be non-empty")) is e.StickerSetTitleMustBeNonEmpty
     assert type(e.error_for(400, "Bad Request: name must be non-empty")) is e.NameMustBeNonEmpty
     assert type(e.error_for(400, "Bad Request: title must be non-empty")) is e.TitleMustBeNonEmpty
@@ -1150,7 +1189,7 @@ def test_a_str_that_is_not_utf8_never_reaches_the_server(photo: InputFile | None
             else:
                 bot.send_photo(1, photo, caption="a\udc80b", parse_mode="HTML")
     assert requests == []
-    assert len(UTF8_HINTS) == 50
+    assert len(UTF8_HINTS) == 52
     for name in UTF8_HINTS:
         assert "UnicodeEncodeError" in CATALOGUE_HINTS[name].hint, name
         assert "surrogate" not in CATALOGUE_HINTS[name].hint, name
@@ -1403,3 +1442,27 @@ def test_the_bot_settings_texts_keep_their_own_classes() -> None:
     conflict = e.error_for(409, "Conflict: terminated by setWebhook request")
     assert type(conflict) is e.TerminatedBySetWebhookRequest
     assert not isinstance(conflict, e.TerminatedByOtherGetUpdates)
+
+
+def test_the_game_and_rich_block_texts_keep_their_own_classes() -> None:
+    """Batch 9b: "game short name must be non-empty" raises its own class, no longer the shorter "name must be
+    non-empty" of batch 3b, both unreleased (DEC-185); the date format of a <tg-time> tag is nested under
+    CantParseEntities (DEC-187); "list must be non-empty" takes the wrapped "emoji list must be non-empty" texts until
+    batch 10 gives them their own classes, before any release."""
+    game = e.error_for(400, "Bad Request: Game short name must be non-empty")
+    assert type(game) is e.GameShortNameMustBeNonEmpty
+    assert not isinstance(game, e.NameMustBeNonEmpty)
+    assert type(e.error_for(400, "Bad Request: Name must be non-empty")) is e.NameMustBeNonEmpty
+    date_format = e.error_for(400, "Bad Request: Can't parse entities: Invalid date format used")
+    assert type(date_format) is e.InvalidDateFormatUsed
+    assert isinstance(date_format, e.CantParseEntities)
+    assert type(e.error_for(400, "Bad Request: Invalid date specified")) is e.InvalidDateSpecified
+    assert type(e.error_for(400, "Bad Request: List must be non-empty")) is e.ListMustBeNonEmpty
+    assert type(e.error_for(400, "Bad Request: Checklist must be non-empty")) is not e.ListMustBeNonEmpty
+    list_item = e.error_for(400, "Bad Request: List item must be non-empty")
+    assert type(list_item) is e.ListItemMustBeNonEmpty
+    emoji = e.error_for(400, "Bad Request: Can't parse emoji list: emoji list must be non-empty")
+    assert type(emoji) is e.ListMustBeNonEmpty
+    tag = e.error_for(400, "Bad Request: TAG_INVALID")
+    assert type(tag) is e.TagInvalid
+    assert not isinstance(tag, e.CustomTitleInvalid)
