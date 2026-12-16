@@ -168,6 +168,20 @@ Hint: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncod
 
 What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in an anchor name (RichTextAnchor.name, RichTextAnchorLink.anchor_name or InputRichBlockAnchor.name): the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
 
+### `AnimatedStickerMustBeUploadedAsInputFile` { #AnimatedStickerMustBeUploadedAsInputFile }
+
+Error (tgforge.errors).
+
+```python
+class AnimatedStickerMustBeUploadedAsInputFile(BadRequest)
+```
+
+`error_code` 400 with a description containing “animated sticker must be uploaded as an inputfile”: Telegram sends “Bad Request: animated sticker must be uploaded as an InputFile” (the error catalogue).
+
+Hint: create_new_sticker_set without stickers, or add_sticker_to_set or replace_sticker_in_set without sticker, took the old form of these methods (tgs_sticker, which the Bot API docs no longer list: bot.call() only), and its tgs_sticker is a str (a file_id or a URL) or an attach:// name whose file is not in the request: that form takes an animated sticker as a new upload only. Pass an InputSticker with format "animated" in sticker or stickers.
+
+What to do: create_new_sticker_set without stickers, or add_sticker_to_set or replace_sticker_in_set without sticker, took the old form of these methods (tgs_sticker, which the Bot API docs no longer list: bot.call() only), and its tgs_sticker is a str (a file_id or a URL) or an attach:// name whose file is not in the request: that form takes an animated sticker as a new upload only. Pass an InputSticker with format "animated" in sticker or stickers.
+
 ### `AnimatedStickersCantBeUploadedByUrl` { #AnimatedStickersCantBeUploadedByUrl }
 
 Error (tgforge.errors).
@@ -517,6 +531,20 @@ class BotSettingMustBeNonEmpty(BadRequest)
 Hint: tdlib got an empty item in the list of settings to change; the Bot API server builds one item for each parameter of set_my_settings it gets, never an empty one, so a bot sees this only from a modified Bot API server; ask its operator.
 
 What to do: tdlib got an empty item in the list of settings to change; the Bot API server builds one item for each parameter of set_my_settings it gets, never an empty one, so a bot sees this only from a modified Bot API server; ask its operator.
+
+### `BotUsernameMustBeEmptyForLoginUrlButtonsInRich` { #BotUsernameMustBeEmptyForLoginUrlButtonsInRich }
+
+Error (tgforge.errors).
+
+```python
+class BotUsernameMustBeEmptyForLoginUrlButtonsInRich(CantParseInputRichBlock)
+```
+
+`error_code` 400 with a description containing “can't parse inputrichblock: …bot username must be empty for login_url buttons in rich messages”, the text of [`CantParseInputRichBlock`](#CantParseInputRichBlock) around “Bad Request: bot username must be empty for login_url buttons in rich messages” (directly or inside another text it wraps), or that text alone (the error catalogue).
+
+Hint: The login_url of a RichMessageButton (a button of an InputRichBlockButtons, or the button of a RichTextButton) has a bot_username: a login button of a rich message takes none, so leave bot_username out. In a block of an InputRichMessage the text comes inside "Can't parse InputRichBlock: …", and from a RichTextButton in quote_rich_texts of the reply_parameters alone: this class both ways; in a result of answer_inline_query it raises CantParseInlineQueryResult.
+
+What to do: The login_url of a RichMessageButton (a button of an InputRichBlockButtons, or the button of a RichTextButton) has a bot_username: a login button of a rich message takes none, so leave bot_username out. In a block of an InputRichMessage the text comes inside "Can't parse InputRichBlock: …", and from a RichTextButton in quote_rich_texts of the reply_parameters alone: this class both ways; in a result of answer_inline_query it raises CantParseInlineQueryResult.
 
 ### `BotsCantSendScheduledMessages` { #BotsCantSendScheduledMessages }
 
@@ -1662,9 +1690,9 @@ class CantParseEmojiList(BadRequest)
 
 `error_code` 400 with a description containing “can't parse emoji list: ”: Telegram sends “Bad Request: can't parse emoji list: …” (the error catalogue).
 
-Hint: emoji_list of set_sticker_emoji_list is JSON but no valid list of emoji; the text after the colon says why: no JSON array, more than 20 items, or an item that is not a single Unicode emoji (an empty list raises its subclass EmojiListMustBeNonEmpty, an item that is not a str EmojiMustBeString). Pass a list of 1-20 emoji, such as \["👍"\].
+Hint: emoji_list of set_sticker_emoji_list is JSON but no valid list of emoji; the text after the colon says why: no JSON array (an empty list raises its subclass EmojiListMustBeNonEmpty, more than 20 items TooManyEmojiSpecified, an item that is not a str EmojiMustBeString, an item that is not one Unicode emoji ExpectedUnicodeEmoji). Pass a list of 1-20 emoji, such as \["👍"\].
 
-What to do: emoji_list of set_sticker_emoji_list is JSON but no valid list of emoji; the text after the colon says why: no JSON array, more than 20 items, or an item that is not a single Unicode emoji (an empty list raises its subclass EmojiListMustBeNonEmpty, an item that is not a str EmojiMustBeString). Pass a list of 1-20 emoji, such as \["👍"\].
+What to do: emoji_list of set_sticker_emoji_list is JSON but no valid list of emoji; the text after the colon says why: no JSON array (an empty list raises its subclass EmojiListMustBeNonEmpty, more than 20 items TooManyEmojiSpecified, an item that is not a str EmojiMustBeString, an item that is not one Unicode emoji ExpectedUnicodeEmoji). Pass a list of 1-20 emoji, such as \["👍"\].
 
 ### `CantParseEmojiListJsonArray` { #CantParseEmojiListJsonArray }
 
@@ -1746,9 +1774,9 @@ class CantParseInlineQueryResult(BadRequest)
 
 `error_code` 400 with a description containing “can't parse inlinequeryresult: ”: Telegram sends “Bad Request: can't parse InlineQueryResult: …” (the error catalogue).
 
-Hint: An item of results of answer_inline_query is no valid InlineQueryResult; the text after the colon says which field and why: a missing field, or an item of its reply_markup, caption_entities or input_message_content (the entities, prices or suggested tip amounts of the content, the blocks or media of a rich message) whose own "Can't parse …: …" text follows, such as "Can't parse InlineKeyboardButton: …": they all raise this class, the outermost wrapper (an item that is no JSON object raises its subclass InlineQueryResultMustBeObject, an unknown type IsUnsupportedForInlineQueryResult, and an article whose input_message_content holds no content InputMessageContentIsNotSpecified). Pass InlineQueryResult objects with their required fields set. A text that can't be parsed with parse_mode raises CantParseEntities, and an empty legacy message_text field (no input_message_content) MessageTextIsEmpty.
+Hint: An item of results of answer_inline_query is no valid InlineQueryResult; the text after the colon says which field and why: a missing field, or an item of its reply_markup, caption_entities or input_message_content (the entities, prices or suggested tip amounts of the content, the blocks or media of a rich message) whose own "Can't parse …: …" text follows, such as "Can't parse InlineKeyboardButton: …": they all raise this class, the outermost wrapper (an item that is no JSON object raises its subclass InlineQueryResultMustBeObject, an unknown type IsUnsupportedForInlineQueryResult, an article whose input_message_content holds no content InputMessageContentIsNotSpecified, and an invoice payload that is no valid UTF-8 InputInvoiceMessageContentPayloadMustBeEncodedIn). Pass InlineQueryResult objects with their required fields set. A text that can't be parsed with parse_mode raises CantParseEntities, and an empty legacy message_text field (no input_message_content) MessageTextIsEmpty.
 
-What to do: An item of results of answer_inline_query is no valid InlineQueryResult; the text after the colon says which field and why: a missing field, or an item of its reply_markup, caption_entities or input_message_content (the entities, prices or suggested tip amounts of the content, the blocks or media of a rich message) whose own "Can't parse …: …" text follows, such as "Can't parse InlineKeyboardButton: …": they all raise this class, the outermost wrapper (an item that is no JSON object raises its subclass InlineQueryResultMustBeObject, an unknown type IsUnsupportedForInlineQueryResult, and an article whose input_message_content holds no content InputMessageContentIsNotSpecified). Pass InlineQueryResult objects with their required fields set. A text that can't be parsed with parse_mode raises CantParseEntities, and an empty legacy message_text field (no input_message_content) MessageTextIsEmpty.
+What to do: An item of results of answer_inline_query is no valid InlineQueryResult; the text after the colon says which field and why: a missing field, or an item of its reply_markup, caption_entities or input_message_content (the entities, prices or suggested tip amounts of the content, the blocks or media of a rich message) whose own "Can't parse …: …" text follows, such as "Can't parse InlineKeyboardButton: …": they all raise this class, the outermost wrapper (an item that is no JSON object raises its subclass InlineQueryResultMustBeObject, an unknown type IsUnsupportedForInlineQueryResult, an article whose input_message_content holds no content InputMessageContentIsNotSpecified, and an invoice payload that is no valid UTF-8 InputInvoiceMessageContentPayloadMustBeEncodedIn). Pass InlineQueryResult objects with their required fields set. A text that can't be parsed with parse_mode raises CantParseEntities, and an empty legacy message_text field (no input_message_content) MessageTextIsEmpty.
 
 ### `CantParseInlineQueryResultsButton` { #CantParseInlineQueryResultsButton }
 
@@ -1760,9 +1788,9 @@ class CantParseInlineQueryResultsButton(BadRequest)
 
 `error_code` 400 with a description containing “can't parse inline query results button: ”: Telegram sends “Bad Request: can't parse inline query results button: …” (the error catalogue).
 
-Hint: button of answer_inline_query is JSON but no valid InlineQueryResultsButton; the text after the colon says why: no text, or neither start_parameter nor web_app set (a button that is no JSON object raises its subclass InlineQueryResultsButtonMustBeObject). Pass an InlineQueryResultsButton with text and exactly one of start_parameter or web_app.
+Hint: button of answer_inline_query is JSON but no valid InlineQueryResultsButton; the text after the colon says why: no text, or a web_app without url (a button that is no JSON object raises its subclass InlineQueryResultsButtonMustBeObject, one with neither start_parameter nor web_app InlineQueryResultsButtonMustHaveExactlyOneOptional). Pass an InlineQueryResultsButton with text and exactly one of start_parameter or web_app.
 
-What to do: button of answer_inline_query is JSON but no valid InlineQueryResultsButton; the text after the colon says why: no text, or neither start_parameter nor web_app set (a button that is no JSON object raises its subclass InlineQueryResultsButtonMustBeObject). Pass an InlineQueryResultsButton with text and exactly one of start_parameter or web_app.
+What to do: button of answer_inline_query is JSON but no valid InlineQueryResultsButton; the text after the colon says why: no text, or a web_app without url (a button that is no JSON object raises its subclass InlineQueryResultsButtonMustBeObject, one with neither start_parameter nor web_app InlineQueryResultsButtonMustHaveExactlyOneOptional). Pass an InlineQueryResultsButton with text and exactly one of start_parameter or web_app.
 
 ### `CantParseInlineQueryResultsButtonJsonObject` { #CantParseInlineQueryResultsButtonJsonObject }
 
@@ -1898,11 +1926,11 @@ Error (tgforge.errors).
 class CantParseInputRichBlock(BadRequest)
 ```
 
-`error_code` 400 with a description containing “can't parse inputrichblock: ”: Telegram sends “Bad Request: can't parse InputRichBlock: …” (the error catalogue). Telegram sends “can't parse InputRichBlockListItem: …” only inside this text, and it has no class of its own: An item of items of an InputRichBlockList is no valid InputRichBlockListItem (one of its blocks; an item that is no JSON object raises the subclass ObjectExpectedAsInputRichBlockListItem). The Bot API server reads list items only inside a block of an InputRichMessage, so this text comes only after "Can't parse InputRichBlock: " (in a result of answer_inline_query that text comes inside "Can't parse InlineQueryResult: …" in turn): give each InputRichBlockListItem its blocks. Telegram sends “can't parse PageBlockTableCell: …” only inside this text, and it has no class of its own: A cell of cells of an InputRichBlockTable is no valid RichBlockTableCell (a field of its text; an align other than left, center and right, a valign other than top, middle and bottom, or a cell that is no JSON object raises the subclass InvalidHorizontalAlignmentSpecified, InvalidVerticalAlignmentSpecified or RichBlockTableCellMustBeObject). The Bot API server reads table cells only inside a block of an InputRichMessage, so this text comes only after "Can't parse InputRichBlock: " (in a result of answer_inline_query that text comes inside "Can't parse InlineQueryResult: …" in turn): pass RichBlockTableCell objects. Telegram sends “can't parse RichMessageButton: …” only inside this text, and it has no class of its own: A button of buttons of an InputRichBlockButtons is no valid RichMessageButton (its text, an unknown style, a bot_username in a login_url, or a button with no action field; a button that is no JSON object raises the subclass InlineButtonMustBeObject). The Bot API server reads these buttons only inside a block of an InputRichMessage, so this text comes only after "Can't parse InputRichBlock: " (in a result of answer_inline_query that text comes inside "Can't parse InlineQueryResult: …" in turn): give each RichMessageButton text and exactly one action field.
+`error_code` 400 with a description containing “can't parse inputrichblock: ”: Telegram sends “Bad Request: can't parse InputRichBlock: …” (the error catalogue). Telegram sends “can't parse InputRichBlockListItem: …” only inside this text, and it has no class of its own: An item of items of an InputRichBlockList is no valid InputRichBlockListItem (one of its blocks; an item that is no JSON object raises the subclass ObjectExpectedAsInputRichBlockListItem). The Bot API server reads list items only inside a block of an InputRichMessage, so this text comes only after "Can't parse InputRichBlock: " (in a result of answer_inline_query that text comes inside "Can't parse InlineQueryResult: …" in turn): give each InputRichBlockListItem its blocks. Telegram sends “can't parse PageBlockTableCell: …” only inside this text, and it has no class of its own: A cell of cells of an InputRichBlockTable is no valid RichBlockTableCell (a field of its text; an align other than left, center and right, a valign other than top, middle and bottom, or a cell that is no JSON object raises the subclass InvalidHorizontalAlignmentSpecified, InvalidVerticalAlignmentSpecified or RichBlockTableCellMustBeObject). The Bot API server reads table cells only inside a block of an InputRichMessage, so this text comes only after "Can't parse InputRichBlock: " (in a result of answer_inline_query that text comes inside "Can't parse InlineQueryResult: …" in turn): pass RichBlockTableCell objects. Telegram sends “can't parse RichMessageButton: …” only inside this text, and it has no class of its own: A button of buttons of an InputRichBlockButtons is no valid RichMessageButton (its text, an unknown style, or a button with no action field; a button that is no JSON object raises the subclass InlineButtonMustBeObject, a bot_username in a login_url BotUsernameMustBeEmptyForLoginUrlButtonsInRich). The Bot API server reads these buttons only inside a block of an InputRichMessage, so this text comes only after "Can't parse InputRichBlock: " (in a result of answer_inline_query that text comes inside "Can't parse InlineQueryResult: …" in turn): give each RichMessageButton text and exactly one action field.
 
-Hint: A block of an InputRichMessage (rich_message of send_rich_message, send_rich_message_draft, edit_message_text, edit_ephemeral_message_text, or an InputRichMessageContent of the one result of save_prepared_inline_message, answer_web_app_query or answer_guest_query), or a block nested in one, is no valid InputRichBlock; the text after the colon says which field and why, also for a list item, a table cell or a button of a block ("Can't parse InputRichBlockListItem: …", "Can't parse PageBlockTableCell: …" or "Can't parse RichMessageButton: …" follows): they all raise this class, the outermost wrapper. Pass InputRichBlock objects with their required fields set: each InputRichBlockListItem with its blocks, each RichBlockTableCell with an align of left, center or right and a valign of top, middle or bottom, each RichMessageButton with text and exactly one action field (no bot_username in a login_url). A block, a list item, a caption, a table cell or a button that is no JSON object raises its subclass ObjectExpectedAsInputRichMessageBlock, ObjectExpectedAsInputRichBlockListItem, RichBlockCaptionMustBeObject, RichBlockTableCellMustBeObject or InlineButtonMustBeObject; an align or a valign of another value InvalidHorizontalAlignmentSpecified or InvalidVerticalAlignmentSpecified, the media of a media block of another type UnexpectedMediaType, a RichText of an unknown type UnsupportedRichTextType, and a RichText that is a number or a boolean InvalidRichTextSpecified. A block inside answer_inline_query's results raises CantParseInlineQueryResult.
+Hint: A block of an InputRichMessage (rich_message of send_rich_message, send_rich_message_draft, edit_message_text, edit_ephemeral_message_text, or an InputRichMessageContent of the one result of save_prepared_inline_message, answer_web_app_query or answer_guest_query), or a block nested in one, is no valid InputRichBlock; the text after the colon says which field and why, also for a list item, a table cell or a button of a block ("Can't parse InputRichBlockListItem: …", "Can't parse PageBlockTableCell: …" or "Can't parse RichMessageButton: …" follows): they all raise this class, the outermost wrapper. Pass InputRichBlock objects with their required fields set: each InputRichBlockListItem with its blocks, each RichBlockTableCell with an align of left, center or right and a valign of top, middle or bottom, each RichMessageButton with text and exactly one action field. A block, a list item, a caption, a table cell or a button that is no JSON object raises its subclass ObjectExpectedAsInputRichMessageBlock, ObjectExpectedAsInputRichBlockListItem, RichBlockCaptionMustBeObject, RichBlockTableCellMustBeObject or InlineButtonMustBeObject; an align or a valign of another value InvalidHorizontalAlignmentSpecified or InvalidVerticalAlignmentSpecified, the media of a media block of another type UnexpectedMediaType, a RichText of an unknown type UnsupportedRichTextType, and a RichText that is a number or a boolean InvalidRichTextSpecified, and a login_url with a bot_username BotUsernameMustBeEmptyForLoginUrlButtonsInRich. A block inside answer_inline_query's results raises CantParseInlineQueryResult.
 
-What to do: A block of an InputRichMessage (rich_message of send_rich_message, send_rich_message_draft, edit_message_text, edit_ephemeral_message_text, or an InputRichMessageContent of the one result of save_prepared_inline_message, answer_web_app_query or answer_guest_query), or a block nested in one, is no valid InputRichBlock; the text after the colon says which field and why, also for a list item, a table cell or a button of a block ("Can't parse InputRichBlockListItem: …", "Can't parse PageBlockTableCell: …" or "Can't parse RichMessageButton: …" follows): they all raise this class, the outermost wrapper. Pass InputRichBlock objects with their required fields set: each InputRichBlockListItem with its blocks, each RichBlockTableCell with an align of left, center or right and a valign of top, middle or bottom, each RichMessageButton with text and exactly one action field (no bot_username in a login_url). A block, a list item, a caption, a table cell or a button that is no JSON object raises its subclass ObjectExpectedAsInputRichMessageBlock, ObjectExpectedAsInputRichBlockListItem, RichBlockCaptionMustBeObject, RichBlockTableCellMustBeObject or InlineButtonMustBeObject; an align or a valign of another value InvalidHorizontalAlignmentSpecified or InvalidVerticalAlignmentSpecified, the media of a media block of another type UnexpectedMediaType, a RichText of an unknown type UnsupportedRichTextType, and a RichText that is a number or a boolean InvalidRichTextSpecified. A block inside answer_inline_query's results raises CantParseInlineQueryResult.
+What to do: A block of an InputRichMessage (rich_message of send_rich_message, send_rich_message_draft, edit_message_text, edit_ephemeral_message_text, or an InputRichMessageContent of the one result of save_prepared_inline_message, answer_web_app_query or answer_guest_query), or a block nested in one, is no valid InputRichBlock; the text after the colon says which field and why, also for a list item, a table cell or a button of a block ("Can't parse InputRichBlockListItem: …", "Can't parse PageBlockTableCell: …" or "Can't parse RichMessageButton: …" follows): they all raise this class, the outermost wrapper. Pass InputRichBlock objects with their required fields set: each InputRichBlockListItem with its blocks, each RichBlockTableCell with an align of left, center or right and a valign of top, middle or bottom, each RichMessageButton with text and exactly one action field. A block, a list item, a caption, a table cell or a button that is no JSON object raises its subclass ObjectExpectedAsInputRichMessageBlock, ObjectExpectedAsInputRichBlockListItem, RichBlockCaptionMustBeObject, RichBlockTableCellMustBeObject or InlineButtonMustBeObject; an align or a valign of another value InvalidHorizontalAlignmentSpecified or InvalidVerticalAlignmentSpecified, the media of a media block of another type UnexpectedMediaType, a RichText of an unknown type UnsupportedRichTextType, and a RichText that is a number or a boolean InvalidRichTextSpecified, and a login_url with a bot_username BotUsernameMustBeEmptyForLoginUrlButtonsInRich. A block inside answer_inline_query's results raises CantParseInlineQueryResult.
 
 ### `CantParseInputRichMessageMedia` { #CantParseInputRichMessageMedia }
 
@@ -2040,9 +2068,9 @@ class CantParseMaskPosition(BadRequest)
 
 `error_code` 400 with a description containing “can't parse mask position: ”: Telegram sends “Bad Request: can't parse mask position: …” (the error catalogue).
 
-Hint: mask_position of set_sticker_mask_position is JSON but no valid MaskPosition; the text after the colon says why: a point other than forehead, eyes, mouth or chin, or no x_shift, y_shift or scale (a mask_position that is no JSON object raises its subclass MaskPositionMustBeObject). Pass a MaskPosition, or leave mask_position out to remove it.
+Hint: mask_position of set_sticker_mask_position is JSON but no valid MaskPosition; the text after the colon says why: no point, x_shift, y_shift or scale, or one of another type (a mask_position that is no JSON object raises its subclass MaskPositionMustBeObject, a point other than forehead, eyes, mouth and chin WrongPointSpecifiedInMaskPosition). Pass a MaskPosition, or leave mask_position out to remove it.
 
-What to do: mask_position of set_sticker_mask_position is JSON but no valid MaskPosition; the text after the colon says why: a point other than forehead, eyes, mouth or chin, or no x_shift, y_shift or scale (a mask_position that is no JSON object raises its subclass MaskPositionMustBeObject). Pass a MaskPosition, or leave mask_position out to remove it.
+What to do: mask_position of set_sticker_mask_position is JSON but no valid MaskPosition; the text after the colon says why: no point, x_shift, y_shift or scale, or one of another type (a mask_position that is no JSON object raises its subclass MaskPositionMustBeObject, a point other than forehead, eyes, mouth and chin WrongPointSpecifiedInMaskPosition). Pass a MaskPosition, or leave mask_position out to remove it.
 
 ### `CantParseMaskPositionJsonObject` { #CantParseMaskPositionJsonObject }
 
@@ -2152,9 +2180,9 @@ class CantParsePassportElementError(BadRequest)
 
 `error_code` 400 with a description containing “can't parse passportelementerror: ”: Telegram sends “Bad Request: can't parse PassportElementError: …” (the error catalogue).
 
-Hint: An item of errors of set_passport_data_errors is no valid PassportElementError; the text after the colon says why: no JSON object, an unknown type or source, no message, or a file hash that is not valid base64 (an item of file_hashes that is not a str raises its subclass HashMustBeString). Pass PassportElementError objects with their source, type, message and hashes as received.
+Hint: An item of errors of set_passport_data_errors is no valid PassportElementError; the text after the colon says why: no JSON object, or a missing field, such as message or the hash of its source (an unknown type raises its subclass WrongTelegramPassportElementTypeSpecified, an unknown source WrongSourceSpecified, a hash that is not valid base64 HashIsntValidBase64EncodedString, an item of file_hashes that is not a str HashMustBeString). Pass PassportElementError objects with their source, type, message and hashes as received.
 
-What to do: An item of errors of set_passport_data_errors is no valid PassportElementError; the text after the colon says why: no JSON object, an unknown type or source, no message, or a file hash that is not valid base64 (an item of file_hashes that is not a str raises its subclass HashMustBeString). Pass PassportElementError objects with their source, type, message and hashes as received.
+What to do: An item of errors of set_passport_data_errors is no valid PassportElementError; the text after the colon says why: no JSON object, or a missing field, such as message or the hash of its source (an unknown type raises its subclass WrongTelegramPassportElementTypeSpecified, an unknown source WrongSourceSpecified, a hash that is not valid base64 HashIsntValidBase64EncodedString, an item of file_hashes that is not a str HashMustBeString). Pass PassportElementError objects with their source, type, message and hashes as received.
 
 ### `CantParsePermissionsJsonObject` { #CantParsePermissionsJsonObject }
 
@@ -4438,6 +4466,20 @@ Hint: An item of commands of set_my_commands is no JSON object (a str such as "/
 
 What to do: An item of commands of set_my_commands is no JSON object (a str such as "/start", a number or a list): pass BotCommand objects, such as BotCommand(command="start", description="Start the bot"). The other parsers send the same text for an item that is no object inside their own text, which raises their class: an entity (CantParseMessageEntity), an item of errors (CantParsePassportElementError), reaction (CantParseReactionType), areas (CantParseInputStoryArea), media (CantParseInputMedia, CantParseInputPaidMedia, CantParseInputRichMessageMedia, FailedToParseInputPollMedia, FailedToParsePollOptionMedia) or a checklist (CantParseInputChecklist), or the outermost wrapper around them.
 
+### `ExpectedUnicodeEmoji` { #ExpectedUnicodeEmoji }
+
+Error (tgforge.errors).
+
+```python
+class ExpectedUnicodeEmoji(CantParseEmojiList)
+```
+
+`error_code` 400 with a description containing “can't parse emoji list: …expected a unicode emoji”, the text of [`CantParseEmojiList`](#CantParseEmojiList) around “Bad Request: expected a Unicode emoji” (directly or inside another text it wraps), or that text alone (the error catalogue).
+
+Hint: An item of emoji_list of set_sticker_emoji_list is not one Unicode emoji (a word, an emoticon such as ":)", or two emoji in one str): pass each emoji as an item of its own, such as \["👍", "🔥"\]. The emoji_list of an InputSticker gets the same text inside "Can't parse sticker: …" or "Can't parse InputSticker: …", which raise CantParseSticker and CantParseInputSticker.
+
+What to do: An item of emoji_list of set_sticker_emoji_list is not one Unicode emoji (a word, an emoticon such as ":)", or two emoji in one str): pass each emoji as an item of its own, such as \["👍", "🔥"\]. The emoji_list of an InputSticker gets the same text inside "Can't parse sticker: …" or "Can't parse InputSticker: …", which raise CantParseSticker and CantParseInputSticker.
+
 ### `ExtendedMediaCantBeAddedToInvoice` { #ExtendedMediaCantBeAddedToInvoice }
 
 Error (tgforge.errors).
@@ -4703,6 +4745,20 @@ class FieldQuoteRichTextsMustNotContainNull(BadRequest)
 Hint: An item of quote_rich_texts of the reply_parameters is None (JSON null): give every quoted text as a str or a RichText object, never None.
 
 What to do: An item of quote_rich_texts of the reply_parameters is None (JSON null): give every quoted text as a str or a RichText object, never None.
+
+### `FieldReceiverUserIdOrCallbackQueryIdMustBe` { #FieldReceiverUserIdOrCallbackQueryIdMustBe }
+
+Error (tgforge.errors).
+
+```python
+class FieldReceiverUserIdOrCallbackQueryIdMustBe(BadRequest)
+```
+
+`error_code` 400 with a description containing “field "receiver_user_id" or "callback_query_id" must be specified”: Telegram sends “Bad Request: field "receiver_user_id" or "callback_query_id" must be specified” (the error catalogue).
+
+Hint: ephemeral_message_parameters of a send method has another field set, such as EphemeralMessageParameters(replace_callback_query_message=True), but neither receiver_user_id nor callback_query_id (or both are 0): give receiver_user_id (the user who will receive the message) or callback_query_id (an ephemeral reply to that callback query). An EphemeralMessageParameters with no field set sends an ordinary message instead.
+
+What to do: ephemeral_message_parameters of a send method has another field set, such as EphemeralMessageParameters(replace_callback_query_message=True), but neither receiver_user_id nor callback_query_id (or both are 0): give receiver_user_id (the user who will receive the message) or callback_query_id (an ephemeral reply to that callback query). An EphemeralMessageParameters with no field set sends an ordinary message instead.
 
 ### `FileDownloadHasFailedOrWasCanceled` { #FileDownloadHasFailedOrWasCanceled }
 
@@ -5138,6 +5194,20 @@ Hint: send_media_group failed as a whole because another item of the album could
 
 What to do: send_media_group failed as a whole because another item of the album could not be sent: check every item's media (the file, file_id or URL) and send the album again.
 
+### `HashIsntValidBase64EncodedString` { #HashIsntValidBase64EncodedString }
+
+Error (tgforge.errors).
+
+```python
+class HashIsntValidBase64EncodedString(CantParsePassportElementError)
+```
+
+`error_code` 400 with a description containing “can't parse passportelementerror: …hash isn't a valid base64-encoded string”, the text of [`CantParsePassportElementError`](#CantParsePassportElementError) around “Bad Request: hash isn't a valid base64-encoded string” (directly or inside another text it wraps), or that text alone (the error catalogue).
+
+Hint: A hash of a PassportElementError (errors of set_passport_data_errors: its element_hash, data_hash, file_hash or an item of file_hashes) is not valid base64: pass each hash as Telegram gave it, base64-encoded, such as the hash of the EncryptedPassportElement, or the data_hash or file_hash of the decrypted credentials.
+
+What to do: A hash of a PassportElementError (errors of set_passport_data_errors: its element_hash, data_hash, file_hash or an item of file_hashes) is not valid base64: pass each hash as Telegram gave it, base64-encoded, such as the hash of the EncryptedPassportElement, or the data_hash or file_hash of the decrypted credentials.
+
 ### `HashMustBeString` { #HashMustBeString }
 
 Error (tgforge.errors).
@@ -5502,6 +5572,20 @@ Hint: button of answer_inline_query is JSON but no object (a list, a number, a J
 
 What to do: button of answer_inline_query is JSON but no object (a list, a number, a JSON string or a boolean). tgforge sends an InlineQueryResultsButton as an object but a str as it is, so a str holding other JSON or a value of another type was passed (bot.call()): pass an InlineQueryResultsButton with text and exactly one of start_parameter or web_app.
 
+### `InlineQueryResultsButtonMustHaveExactlyOneOptional` { #InlineQueryResultsButtonMustHaveExactlyOneOptional }
+
+Error (tgforge.errors).
+
+```python
+class InlineQueryResultsButtonMustHaveExactlyOneOptional(CantParseInlineQueryResultsButton)
+```
+
+`error_code` 400 with a description containing “can't parse inline query results button: …inlinequeryresultsbutton must have exactly one optional field”, the text of [`CantParseInlineQueryResultsButton`](#CantParseInlineQueryResultsButton) around “Bad Request: inlineQueryResultsButton must have exactly one optional field” (directly or inside another text it wraps), or that text alone (the error catalogue).
+
+Hint: button of answer_inline_query has text but neither start_parameter nor web_app: set one of them, such as InlineQueryResultsButton(text="Log in", start_parameter="login") (with both set, the Bot API server takes start_parameter).
+
+What to do: button of answer_inline_query has text but neither start_parameter nor web_app: set one of them, such as InlineQueryResultsButton(text="Log in", start_parameter="login") (with both set, the Bot API server takes start_parameter).
+
 ### `InputFileIdIsNotSupportedForThumbnails` { #InputFileIdIsNotSupportedForThumbnails }
 
 Error (tgforge.errors).
@@ -5543,6 +5627,20 @@ class InputFileRemoteIsNotSupportedForThumbnails(BadRequest)
 Hint: tdlib got a thumbnail given as a file_id or URL; the Bot API server ignores a thumbnail that is not a new upload (pass thumbnail=InputFile(...)), and tdlib drops such a thumbnail rather than failing, so a bot sees this only from a modified Bot API server; ask its operator.
 
 What to do: tdlib got a thumbnail given as a file_id or URL; the Bot API server ignores a thumbnail that is not a new upload (pass thumbnail=InputFile(...)), and tdlib drops such a thumbnail rather than failing, so a bot sees this only from a modified Bot API server; ask its operator.
+
+### `InputInvoiceMessageContentPayloadMustBeEncodedIn` { #InputInvoiceMessageContentPayloadMustBeEncodedIn }
+
+Error (tgforge.errors).
+
+```python
+class InputInvoiceMessageContentPayloadMustBeEncodedIn(CantParseInlineQueryResult)
+```
+
+`error_code` 400 with a description containing “can't parse inlinequeryresult: …inputinvoicemessagecontent payload must be encoded in utf-8”, the text of [`CantParseInlineQueryResult`](#CantParseInlineQueryResult) around “Bad Request: inputInvoiceMessageContent payload must be encoded in UTF-8” (directly or inside another text it wraps), or that text alone (the error catalogue).
+
+Hint: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in the payload of an InputInvoiceMessageContent (the input_message_content of an inline query result): the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
+
+What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in the payload of an InputInvoiceMessageContent (the input_message_content of an inline query result): the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
 
 ### `InputMessageContentIsNotSpecified` { #InputMessageContentIsNotSpecified }
 
@@ -8456,6 +8554,34 @@ Hint: This method works in supergroups only, not in basic groups: upgrade the gr
 
 What to do: This method works in supergroups only, not in basic groups: upgrade the group to a supergroup and use its new chat id.
 
+### `MethodIsAvailableOnlyInGroupsAndSupergroups` { #MethodIsAvailableOnlyInGroupsAndSupergroups }
+
+Error (tgforge.errors).
+
+```python
+class MethodIsAvailableOnlyInGroupsAndSupergroups(BadRequest)
+```
+
+`error_code` 400 with a description containing “method is available only in groups and supergroups”: Telegram sends “Bad Request: method is available only in groups and supergroups” (the error catalogue).
+
+Hint: set_chat_administrator_custom_title or set_chat_member_tag got the chat_id of a private chat or a channel: custom titles and member tags exist in groups and supergroups only, so pass such a chat.
+
+What to do: set_chat_administrator_custom_title or set_chat_member_tag got the chat_id of a private chat or a channel: custom titles and member tags exist in groups and supergroups only, so pass such a chat.
+
+### `MethodIsAvailableOnlyInSupergroupAndChannelChats` { #MethodIsAvailableOnlyInSupergroupAndChannelChats }
+
+Error (tgforge.errors).
+
+```python
+class MethodIsAvailableOnlyInSupergroupAndChannelChats(BadRequest)
+```
+
+`error_code` 400 with a description containing “method is available only in supergroup and channel chats”: Telegram sends “Bad Request: method is available only in supergroup and channel chats” (the error catalogue).
+
+Hint: promote_chat_member or unban_chat_member got the chat_id of a basic group or a private chat: the Bot API server takes these methods for supergroups and channels only. A basic group becomes a supergroup when its owner upgrades it, under a new chat id (Message.migrate_to_chat_id).
+
+What to do: promote_chat_member or unban_chat_member got the chat_id of a basic group or a private chat: the Bot API server takes these methods for supergroups and channels only. A basic group becomes a supergroup when its owner upgrades it, under a new chat id (Message.migrate_to_chat_id).
+
 ### `MethodNotFound` { #MethodNotFound }
 
 Error (tgforge.errors).
@@ -8960,6 +9086,20 @@ Hint: create_new_sticker_set got needs_repainting=True for a set whose sticker_t
 
 What to do: create_new_sticker_set got needs_repainting=True for a set whose sticker_type isn't "custom_emoji": leave needs_repainting out, or create a custom emoji set.
 
+### `OnlyOwnerCanEditTheirCustomTitle` { #OnlyOwnerCanEditTheirCustomTitle }
+
+Error (tgforge.errors).
+
+```python
+class OnlyOwnerCanEditTheirCustomTitle(BadRequest)
+```
+
+`error_code` 400 with a description containing “only the owner can edit their custom title”: Telegram sends “Bad Request: only the owner can edit their custom title” (the error catalogue).
+
+Hint: user_id of set_chat_administrator_custom_title is the chat's owner: no bot can set the owner's custom title, only the owner in a Telegram app. Set titles of administrators the bot may edit, such as those it promoted.
+
+What to do: user_id of set_chat_administrator_custom_title is the chat's owner: no bot can set the owner's custom title, only the owner in a Telegram app. Set titles of administrators the bot may edit, such as those it promoted.
+
 ### `OtherChatsCanOnlyBeBannedOrUnbanned` { #OtherChatsCanOnlyBeBannedOrUnbanned }
 
 Error (tgforge.errors).
@@ -9310,6 +9450,20 @@ Hint: The text reached Telegram's parser without a parse mode: pass parse_mode="
 
 What to do: The text reached Telegram's parser without a parse mode: pass parse_mode="HTML", "MarkdownV2" or "Markdown", or leave it out and give the formatting as entities instead.
 
+### `PayloadMustBeEncodedInUtf8` { #PayloadMustBeEncodedInUtf8 }
+
+Error (tgforge.errors).
+
+```python
+class PayloadMustBeEncodedInUtf8(BadRequest)
+```
+
+`error_code` 400 with a description containing “the payload must be encoded in utf-8”: Telegram sends “Bad Request: the payload must be encoded in UTF-8” (the error catalogue).
+
+Hint: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in the payload of send_invoice or create_invoice_link: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
+
+What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in the payload of send_invoice or create_invoice_link: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
+
 ### `PeerIdInvalid` { #PeerIdInvalid }
 
 Error (tgforge.errors).
@@ -9449,6 +9603,34 @@ class PhotoMustBeNonEmpty(BadRequest)
 Hint: tdlib got the photo with no file in it; the Bot API server rejects a missing or empty photo itself ("there is no photo in the request"), also in the media of an InputMedia, so a bot sees this only from a modified Bot API server; ask its operator.
 
 What to do: tdlib got the photo with no file in it; the Bot API server rejects a missing or empty photo itself ("there is no photo in the request"), also in the media of an InputMedia, so a bot sees this only from a modified Bot API server; ask its operator.
+
+### `PhotoMustBeUploadedAsFile` { #PhotoMustBeUploadedAsFile }
+
+Error (tgforge.errors).
+
+```python
+class PhotoMustBeUploadedAsFile(BadRequest)
+```
+
+`error_code` 400 with a description containing “photo must be uploaded as a file”: Telegram sends “Bad Request: photo must be uploaded as a file” (the error catalogue).
+
+Hint: The photo of an InputProfilePhotoStatic, or the animation of an InputProfilePhotoAnimated (photo of set_my_profile_photo or set_business_account_profile_photo), is a str (a file_id or a URL) or an attach:// name whose file is not in the request: a profile photo can't be reused, so pass an InputFile, which tgforge sends as a file part of its own.
+
+What to do: The photo of an InputProfilePhotoStatic, or the animation of an InputProfilePhotoAnimated (photo of set_my_profile_photo or set_business_account_profile_photo), is a str (a file_id or a URL) or an attach:// name whose file is not in the request: a profile photo can't be reused, so pass an InputFile, which tgforge sends as a file part of its own.
+
+### `PhotoMustBeUploadedAsInputFile` { #PhotoMustBeUploadedAsInputFile }
+
+Error (tgforge.errors).
+
+```python
+class PhotoMustBeUploadedAsInputFile(BadRequest)
+```
+
+`error_code` 400 with a description containing “photo must be uploaded as an inputfile”: Telegram sends “Bad Request: photo must be uploaded as an InputFile” (the error catalogue).
+
+Hint: photo of set_chat_photo is a str (a file_id or a URL) or an attach:// name whose file is not in the request: a chat photo must be a new upload, so pass an InputFile.
+
+What to do: photo of set_chat_photo is a str (a file_id or a URL) or an attach:// name whose file is not in the request: a chat photo must be a new upload, so pass an InputFile.
 
 ### `PollCanBeRequestedInPrivateChatsOnly` { #PollCanBeRequestedInPrivateChatsOnly }
 
@@ -10654,6 +10836,20 @@ Hint: Telegram's code for a story edit that changes nothing (STORY_NOT_MODIFIED)
 
 What to do: Telegram's code for a story edit that changes nothing (STORY_NOT_MODIFIED): edit_story gave the content, caption and areas the story already has; skip the call when nothing changed, or treat this error as done.
 
+### `StoryPhotoMustBeUploadedAsFile` { #StoryPhotoMustBeUploadedAsFile }
+
+Error (tgforge.errors).
+
+```python
+class StoryPhotoMustBeUploadedAsFile(BadRequest)
+```
+
+`error_code` 400 with a description containing “story photo must be uploaded as a file”: Telegram sends “Bad Request: story photo must be uploaded as a file” (the error catalogue).
+
+Hint: The photo of an InputStoryContentPhoto (content of post_story or edit_story) is a str (a file_id or a URL) or an attach:// name whose file is not in the request: a story photo can't be reused, so pass an InputFile, which tgforge sends as a file part of its own.
+
+What to do: The photo of an InputStoryContentPhoto (content of post_story or edit_story) is a str (a file_id or a URL) or an attach:// name whose file is not in the request: a story photo can't be reused, so pass an InputFile, which tgforge sends as a file part of its own.
+
 ### `StoryToRepostNotFound` { #StoryToRepostNotFound }
 
 Error (tgforge.errors).
@@ -10681,6 +10877,20 @@ class StoryUploadHasBeenAlreadyCompleted(BadRequest)
 Hint: tdlib couldn't cancel the posting of a story by deleting it, because its upload had already completed; only user accounts delete a story while it is being posted, so no Bot API method is known to cause it.
 
 What to do: tdlib couldn't cancel the posting of a story by deleting it, because its upload had already completed; only user accounts delete a story while it is being posted, so no Bot API method is known to cause it.
+
+### `StoryVideoMustBeUploadedAsFile` { #StoryVideoMustBeUploadedAsFile }
+
+Error (tgforge.errors).
+
+```python
+class StoryVideoMustBeUploadedAsFile(BadRequest)
+```
+
+`error_code` 400 with a description containing “story video must be uploaded as a file”: Telegram sends “Bad Request: story video must be uploaded as a file” (the error catalogue).
+
+Hint: The video of an InputStoryContentVideo (content of post_story or edit_story) is a str (a file_id or a URL) or an attach:// name whose file is not in the request: a story video can't be reused, so pass an InputFile, which tgforge sends as a file part of its own.
+
+What to do: The video of an InputStoryContentVideo (content of post_story or edit_story) is a str (a file_id or a URL) or an attach:// name whose file is not in the request: a story video can't be reused, so pass an InputFile, which tgforge sends as a file part of its own.
 
 ### `StoryViewersArentAvailable` { #StoryViewersArentAvailable }
 
@@ -10737,6 +10947,20 @@ class SuggestedPostNotFound(BadRequest)
 Hint: approve_suggested_post / decline_suggested_post found no message_id in chat_id: pass the direct messages chat and the id of the suggested post message from its update; a deleted post cannot be approved.
 
 What to do: approve_suggested_post / decline_suggested_post found no message_id in chat_id: pass the direct messages chat and the id of the suggested post message from its update; a deleted post cannot be approved.
+
+### `SuggestedPostPriceMustBeDivisibleBy10000000` { #SuggestedPostPriceMustBeDivisibleBy10000000 }
+
+Error (tgforge.errors).
+
+```python
+class SuggestedPostPriceMustBeDivisibleBy10000000(BadRequest)
+```
+
+`error_code` 400 with a description containing “suggested post price must be divisible by 10000000 nanograms”: Telegram sends “Bad Request: suggested post price must be divisible by 10000000 nanograms” (the error catalogue).
+
+Hint: The price of suggested_post_parameters has currency "TON" and an amount in nanograms that is not a multiple of 10000000 (0.01 TON): pass a multiple, such as 10000000 for 0.01 TON.
+
+What to do: The price of suggested_post_parameters has currency "TON" and an amount in nanograms that is not a multiple of 10000000 (0.01 TON): pass a multiple, such as 10000000 for 0.01 TON.
 
 ### `SuggestedPostsCanBeSentOnlyToChannelDirectMessages` { #SuggestedPostsCanBeSentOnlyToChannelDirectMessages }
 
@@ -10934,6 +11158,20 @@ Hint: Another process is polling with the same token: run exactly one instance o
 
 What to do: Another process is polling with the same token: run exactly one instance of the bot, or revoke the token in @BotFather if you do not know where the other one runs.
 
+### `TerminatedByOtherSetWebhook` { #TerminatedByOtherSetWebhook }
+
+Error (tgforge.errors).
+
+```python
+class TerminatedByOtherSetWebhook(Conflict)
+```
+
+`error_code` 409 with a description containing “terminated by other setwebhook”: Telegram sends “Conflict: terminated by other setWebhook” (the error catalogue).
+
+Hint: A set_webhook or delete_webhook call was still in progress (the Bot API server was closing the old webhook or checking the new one) when another set_webhook or delete_webhook of the same bot came in, which cancelled it: the later call decides the webhook. Set the webhook from one place only, and wait for each call's answer before the next.
+
+What to do: A set_webhook or delete_webhook call was still in progress (the Bot API server was closing the old webhook or checking the new one) when another set_webhook or delete_webhook of the same bot came in, which cancelled it: the later call decides the webhook. Set the webhook from one place only, and wait for each call's answer before the next.
+
 ### `TerminatedBySetWebhookRequest` { #TerminatedBySetWebhookRequest }
 
 Error (tgforge.errors).
@@ -10948,6 +11186,20 @@ Hint: A long-polling get_updates was cut off because set_webhook was called with
 
 What to do: A long-polling get_updates was cut off because set_webhook was called with a url (even one it then refused), from this or another process: run either polling or a webhook, not both; to go on polling, find what sets the webhook and call delete_webhook.
 
+### `TextButtonsAreNotAllowedInInlineKeyboard` { #TextButtonsAreNotAllowedInInlineKeyboard }
+
+Error (tgforge.errors).
+
+```python
+class TextButtonsAreNotAllowedInInlineKeyboard(BadRequest)
+```
+
+`error_code` 400 with a description containing “text buttons are not allowed in the inline keyboard”: Telegram sends “Bad Request: text buttons are not allowed in the inline keyboard” (the error catalogue).
+
+Hint: A button of an inline keyboard has text but no action: none of url and callback_data non-empty, nor web_app, login_url, switch_inline_query, switch_inline_query_current_chat, switch_inline_query_chosen_chat, copy_text, callback_game or pay set. Give it exactly one; a button with text only is a KeyboardButton of a ReplyKeyboardMarkup. This class comes only from the button of a RichTextButton in quote_rich_texts of the reply_parameters: in reply_markup the text comes inside "Can't parse InlineKeyboardButton: …" and raises CantParseInlineKeyboardButton, in a button of a rich message CantParseInputRichBlock, in a result of answer_inline_query CantParseInlineQueryResult.
+
+What to do: A button of an inline keyboard has text but no action: none of url and callback_data non-empty, nor web_app, login_url, switch_inline_query, switch_inline_query_current_chat, switch_inline_query_chosen_chat, copy_text, callback_game or pay set. Give it exactly one; a button with text only is a KeyboardButton of a ReplyKeyboardMarkup. This class comes only from the button of a RichTextButton in quote_rich_texts of the reply_parameters: in reply_markup the text comes inside "Can't parse InlineKeyboardButton: …" and raises CantParseInlineKeyboardButton, in a button of a rich message CantParseInputRichBlock, in a result of answer_inline_query CantParseInlineQueryResult.
+
 ### `TextContainsInvalidUnicodeCharactersAfterDecoding` { #TextContainsInvalidUnicodeCharactersAfterDecoding }
 
 Error (tgforge.errors).
@@ -10961,6 +11213,20 @@ class TextContainsInvalidUnicodeCharactersAfterDecoding(CantParseEntities)
 Hint: An HTML entity such as &amp;#xD83D; decodes to half a surrogate pair: write the character itself, or one numeric entity for its full code point (&amp;#x1F600;).
 
 What to do: An HTML entity such as &amp;#xD83D; decodes to half a surrogate pair: write the character itself, or one numeric entity for its full code point (&amp;#x1F600;).
+
+### `TextIsTooLong` { #TextIsTooLong }
+
+Error (tgforge.errors).
+
+```python
+class TextIsTooLong(BadRequest)
+```
+
+`error_code` 400 with a description containing “text is too long”: Telegram sends “Bad Request: text is too long” (the error catalogue).
+
+Hint: A text, caption, poll question or explanation, quote or other formatted text is longer than 32768 bytes in UTF-8 as sent, before parse_mode is applied: the Bot API server refuses it before Telegram's own limits apply (4096 characters of a message, 1024 of a caption). Shorten it, or send a long text or caption with split=True (send_message, send\_&lt;media>), which sends it in parts. Inside an object the server parses (an InputMedia, an InputPollOption, an InputChecklist, a result of answer_inline_query) it raises that object's "Can't parse …" class instead.
+
+What to do: A text, caption, poll question or explanation, quote or other formatted text is longer than 32768 bytes in UTF-8 as sent, before parse_mode is applied: the Bot API server refuses it before Telegram's own limits apply (4096 characters of a message, 1024 of a caption). Shorten it, or send a long text or caption with split=True (send_message, send\_&lt;media>), which sends it in parts. Inside an object the server parses (an InputMedia, an InputPollOption, an InputChecklist, a result of answer_inline_query) it raises that object's "Can't parse …" class instead.
 
 ### `TextMustBeEncodedInUtf8` { #TextMustBeEncodedInUtf8 }
 
@@ -11004,6 +11270,20 @@ Hint: The forum topic method got a chat without topics: a supergroup with its to
 
 What to do: The forum topic method got a chat without topics: a supergroup with its topics off (Chat.is_forum not set; its administrators turn them on), or a private chat while the bot's topics are off (set_my_settings with has_topics_enabled=True turns them on).
 
+### `ThereAreNoAdministratorsInPrivateChat` { #ThereAreNoAdministratorsInPrivateChat }
+
+Error (tgforge.errors).
+
+```python
+class ThereAreNoAdministratorsInPrivateChat(BadRequest)
+```
+
+`error_code` 400 with a description containing “there are no administrators in the private chat”: Telegram sends “Bad Request: there are no administrators in the private chat” (the error catalogue).
+
+Hint: get_chat_administrators got the chat_id of a private chat (a user's id): call it for a group, a supergroup or a channel.
+
+What to do: get_chat_administrators got the chat_id of a private chat (a user's id): call it for a group, a supergroup or a channel.
+
 ### `ThereAreNoMessagesToForward` { #ThereAreNoMessagesToForward }
 
 Error (tgforge.errors).
@@ -11046,6 +11326,34 @@ Hint: The suggested_tip_amounts of send_invoice, create_invoice_link or an Input
 
 What to do: The suggested_tip_amounts of send_invoice, create_invoice_link or an InputInvoiceMessageContent hold more than 4 amounts: pass at most 4.
 
+### `ThereIsNoAnimationInRequest` { #ThereIsNoAnimationInRequest }
+
+Error (tgforge.errors).
+
+```python
+class ThereIsNoAnimationInRequest(BadRequest)
+```
+
+`error_code` 400 with a description containing “there is no animation in the request”: Telegram sends “Bad Request: there is no animation in the request” (the error catalogue).
+
+Hint: animation of send_animation is missing or an empty str (tgforge leaves out a None), or an attach:// name whose file is not in the request: pass a file_id, an HTTP URL or an InputFile, which tgforge sends as a file part of its own.
+
+What to do: animation of send_animation is missing or an empty str (tgforge leaves out a None), or an attach:// name whose file is not in the request: pass a file_id, an HTTP URL or an InputFile, which tgforge sends as a file part of its own.
+
+### `ThereIsNoAudioInRequest` { #ThereIsNoAudioInRequest }
+
+Error (tgforge.errors).
+
+```python
+class ThereIsNoAudioInRequest(BadRequest)
+```
+
+`error_code` 400 with a description containing “there is no audio in the request”: Telegram sends “Bad Request: there is no audio in the request” (the error catalogue).
+
+Hint: audio of send_audio is missing or an empty str (tgforge leaves out a None), or an attach:// name whose file is not in the request: pass a file_id, an HTTP URL or an InputFile, which tgforge sends as a file part of its own.
+
+What to do: audio of send_audio is missing or an empty str (tgforge leaves out a None), or an attach:// name whose file is not in the request: pass a file_id, an HTTP URL or an InputFile, which tgforge sends as a file part of its own.
+
 ### `ThereIsNoCaptionInMessageToEdit` { #ThereIsNoCaptionInMessageToEdit }
 
 Error (tgforge.errors).
@@ -11074,6 +11382,20 @@ Hint: edit_message_checklist got a message that is not a checklist: edit only a 
 
 What to do: edit_message_checklist got a message that is not a checklist: edit only a message sent with send_checklist; the other kinds of message have their own edit_message\_\* methods.
 
+### `ThereIsNoDocumentInRequest` { #ThereIsNoDocumentInRequest }
+
+Error (tgforge.errors).
+
+```python
+class ThereIsNoDocumentInRequest(BadRequest)
+```
+
+`error_code` 400 with a description containing “there is no document in the request”: Telegram sends “Bad Request: there is no document in the request” (the error catalogue).
+
+Hint: document of send_document is missing or an empty str (tgforge leaves out a None), or an attach:// name whose file is not in the request: pass a file_id, an HTTP URL or an InputFile, which tgforge sends as a file part of its own.
+
+What to do: document of send_document is missing or an empty str (tgforge leaves out a None), or an attach:// name whose file is not in the request: pass a file_id, an HTTP URL or an InputFile, which tgforge sends as a file part of its own.
+
 ### `ThereIsNoLiveLocationInMessageToEdit` { #ThereIsNoLiveLocationInMessageToEdit }
 
 Error (tgforge.errors).
@@ -11087,6 +11409,104 @@ class ThereIsNoLiveLocationInMessageToEdit(BadRequest)
 Hint: edit_message_live_location and stop_message_live_location work only on a live location (one sent with a live_period), and this message is not one: check chat_id and message_id.
 
 What to do: edit_message_live_location and stop_message_live_location work only on a live location (one sent with a live_period), and this message is not one: check chat_id and message_id.
+
+### `ThereIsNoLivePhotoInRequest` { #ThereIsNoLivePhotoInRequest }
+
+Error (tgforge.errors).
+
+```python
+class ThereIsNoLivePhotoInRequest(BadRequest)
+```
+
+`error_code` 400 with a description containing “there is no live photo in the request”: Telegram sends “Bad Request: there is no live photo in the request” (the error catalogue).
+
+Hint: live_photo of send_live_photo is missing or an empty str (tgforge leaves out a None), or an attach:// name whose file is not in the request: pass the video of the live photo as a file_id or an InputFile (the Bot API docs don't support a URL for live photos).
+
+What to do: live_photo of send_live_photo is missing or an empty str (tgforge leaves out a None), or an attach:// name whose file is not in the request: pass the video of the live photo as a file_id or an InputFile (the Bot API docs don't support a URL for live photos).
+
+### `ThereIsNoPhotoInRequest` { #ThereIsNoPhotoInRequest }
+
+Error (tgforge.errors).
+
+```python
+class ThereIsNoPhotoInRequest(BadRequest)
+```
+
+`error_code` 400 with a description containing “there is no photo in the request”: Telegram sends “Bad Request: there is no photo in the request” (the error catalogue).
+
+Hint: photo of send_photo, send_live_photo or set_chat_photo is missing or an empty str (tgforge leaves out a None), or, in send_photo or send_live_photo, an attach:// name whose file is not in the request: pass a file_id, an HTTP URL (send_photo only) or an InputFile; set_chat_photo takes an InputFile only.
+
+What to do: photo of send_photo, send_live_photo or set_chat_photo is missing or an empty str (tgforge leaves out a None), or, in send_photo or send_live_photo, an attach:// name whose file is not in the request: pass a file_id, an HTTP URL (send_photo only) or an InputFile; set_chat_photo takes an InputFile only.
+
+### `ThereIsNoStickerFileInRequest` { #ThereIsNoStickerFileInRequest }
+
+Error (tgforge.errors).
+
+```python
+class ThereIsNoStickerFileInRequest(BadRequest)
+```
+
+`error_code` 400 with a description containing “there is no sticker file in the request”: Telegram sends “Bad Request: there is no sticker file in the request” (the error catalogue).
+
+Hint: add_sticker_to_set or replace_sticker_in_set got no sticker, or create_new_sticker_set no stickers (tgforge leaves out a None), and none of the old png_sticker, tgs_sticker and webm_sticker parameters the Bot API docs no longer list either: pass an InputSticker as sticker, or a list of them as stickers.
+
+What to do: add_sticker_to_set or replace_sticker_in_set got no sticker, or create_new_sticker_set no stickers (tgforge leaves out a None), and none of the old png_sticker, tgs_sticker and webm_sticker parameters the Bot API docs no longer list either: pass an InputSticker as sticker, or a list of them as stickers.
+
+### `ThereIsNoStickerInRequest` { #ThereIsNoStickerInRequest }
+
+Error (tgforge.errors).
+
+```python
+class ThereIsNoStickerInRequest(BadRequest)
+```
+
+`error_code` 400 with a description containing “there is no sticker in the request”: Telegram sends “Bad Request: there is no sticker in the request” (the error catalogue).
+
+Hint: sticker of send_sticker is missing or an empty str (tgforge leaves out a None), or an attach:// name whose file is not in the request: pass a file_id, an HTTP URL of a .WEBP sticker, or an InputFile with a .WEBP, .TGS or .WEBM sticker.
+
+What to do: sticker of send_sticker is missing or an empty str (tgforge leaves out a None), or an attach:// name whose file is not in the request: pass a file_id, an HTTP URL of a .WEBP sticker, or an InputFile with a .WEBP, .TGS or .WEBM sticker.
+
+### `ThereIsNoVideoInRequest` { #ThereIsNoVideoInRequest }
+
+Error (tgforge.errors).
+
+```python
+class ThereIsNoVideoInRequest(BadRequest)
+```
+
+`error_code` 400 with a description containing “there is no video in the request”: Telegram sends “Bad Request: there is no video in the request” (the error catalogue).
+
+Hint: video of send_video is missing or an empty str (tgforge leaves out a None), or an attach:// name whose file is not in the request: pass a file_id, an HTTP URL or an InputFile, which tgforge sends as a file part of its own.
+
+What to do: video of send_video is missing or an empty str (tgforge leaves out a None), or an attach:// name whose file is not in the request: pass a file_id, an HTTP URL or an InputFile, which tgforge sends as a file part of its own.
+
+### `ThereIsNoVideoNoteInRequest` { #ThereIsNoVideoNoteInRequest }
+
+Error (tgforge.errors).
+
+```python
+class ThereIsNoVideoNoteInRequest(BadRequest)
+```
+
+`error_code` 400 with a description containing “there is no video note in the request”: Telegram sends “Bad Request: there is no video note in the request” (the error catalogue).
+
+Hint: video_note of send_video_note is missing or an empty str (tgforge leaves out a None), or an attach:// name whose file is not in the request: pass a file_id or an InputFile (the Bot API docs don't support a URL for video notes).
+
+What to do: video_note of send_video_note is missing or an empty str (tgforge leaves out a None), or an attach:// name whose file is not in the request: pass a file_id or an InputFile (the Bot API docs don't support a URL for video notes).
+
+### `ThereIsNoVoiceInRequest` { #ThereIsNoVoiceInRequest }
+
+Error (tgforge.errors).
+
+```python
+class ThereIsNoVoiceInRequest(BadRequest)
+```
+
+`error_code` 400 with a description containing “there is no voice in the request”: Telegram sends “Bad Request: there is no voice in the request” (the error catalogue).
+
+Hint: voice of send_voice is missing or an empty str (tgforge leaves out a None), or an attach:// name whose file is not in the request: pass a file_id, an HTTP URL or an InputFile, which tgforge sends as a file part of its own.
+
+What to do: voice of send_voice is missing or an empty str (tgforge leaves out a None), or an attach:// name whose file is not in the request: pass a file_id, an HTTP URL or an InputFile, which tgforge sends as a file part of its own.
 
 ### `ThereMustBeAtLeastOnePricePart` { #ThereMustBeAtLeastOnePricePart }
 
@@ -11270,6 +11690,20 @@ Hint: get_custom_emoji_stickers got more than 200 custom_emoji_ids: ask for them
 
 What to do: get_custom_emoji_stickers got more than 200 custom_emoji_ids: ask for them in chunks of at most 200.
 
+### `TooManyEmojiSpecified` { #TooManyEmojiSpecified }
+
+Error (tgforge.errors).
+
+```python
+class TooManyEmojiSpecified(CantParseEmojiList)
+```
+
+`error_code` 400 with a description containing “can't parse emoji list: …too many emoji specified”, the text of [`CantParseEmojiList`](#CantParseEmojiList) around “Bad Request: too many emoji specified” (directly or inside another text it wraps), or that text alone (the error catalogue).
+
+Hint: emoji_list of set_sticker_emoji_list has more than 20 items: pass 1-20 emoji. The emoji_list of an InputSticker gets the same text inside "Can't parse sticker: …" or "Can't parse InputSticker: …", which raise CantParseSticker and CantParseInputSticker.
+
+What to do: emoji_list of set_sticker_emoji_list has more than 20 items: pass 1-20 emoji. The emoji_list of an InputSticker gets the same text inside "Can't parse sticker: …" or "Can't parse InputSticker: …", which raise CantParseSticker and CantParseInputSticker.
+
 ### `TooManyInlineQueryResultsSpecified` { #TooManyInlineQueryResultsSpecified }
 
 Error (tgforge.errors).
@@ -11283,6 +11717,34 @@ class TooManyInlineQueryResultsSpecified(BadRequest)
 Hint: answer_inline_query got more than 50 results, the limit for one answer: send at most 50 and pass next_offset; the client sends it back as InlineQuery.offset of the next query with the same text, for the next results.
 
 What to do: answer_inline_query got more than 50 results, the limit for one answer: send at most 50 and pass next_offset; the client sends it back as InlineQuery.offset of the next query with the same text, for the next results.
+
+### `TooManyItemsSpecified` { #TooManyItemsSpecified }
+
+Error (tgforge.errors).
+
+```python
+class TooManyItemsSpecified(BadRequest)
+```
+
+`error_code` 400 with a description containing “too many items specified”: Telegram sends “Bad Request: too many items specified” (the error catalogue).
+
+Hint: country_codes of send_poll has more than 12 items: pass up to 12 two-letter ISO 3166-1 alpha-2 country codes.
+
+What to do: country_codes of send_poll has more than 12 items: pass up to 12 two-letter ISO 3166-1 alpha-2 country codes.
+
+### `TooManyMessageIdentifiersSpecified` { #TooManyMessageIdentifiersSpecified }
+
+Error (tgforge.errors).
+
+```python
+class TooManyMessageIdentifiersSpecified(BadRequest)
+```
+
+`error_code` 400 with a description containing “too many message identifiers specified”: Telegram sends “Bad Request: too many message identifiers specified” (the error catalogue).
+
+Hint: message_ids of forward_messages, copy_messages, delete_messages or delete_business_messages has more than 100 items: send the ids in calls of up to 100 each.
+
+What to do: message_ids of forward_messages, copy_messages, delete_messages or delete_business_messages has more than 100 items: send the ids in calls of up to 100 each.
 
 ### `TooManyMessagesIdentifiersSpecified` { #TooManyMessagesIdentifiersSpecified }
 
@@ -11339,6 +11801,20 @@ class TooManyRequests(TelegramError)
 Hint: Wait retry_after seconds before repeating the request and send less often to this chat.
 
 What to do: Wait retry_after seconds before repeating the request and send less often to this chat.
+
+### `TooManyUserIdentifiersSpecified` { #TooManyUserIdentifiersSpecified }
+
+Error (tgforge.errors).
+
+```python
+class TooManyUserIdentifiersSpecified(BadRequest)
+```
+
+`error_code` 400 with a description containing “too many user identifiers specified”: Telegram sends “Bad Request: too many user identifiers specified” (the error catalogue).
+
+Hint: added_user_ids of set_managed_bot_access_settings has more than 10 items: pass up to 10 user ids besides the bot's owner.
+
+What to do: added_user_ids of set_managed_bot_access_settings has more than 10 items: pass up to 10 user ids besides the bot's owner.
 
 ### `TopicClosed` { #TopicClosed }
 
@@ -12040,6 +12516,20 @@ Hint: tdlib has no access to the user of the request, as the bot has not seen th
 
 What to do: tdlib has no access to the user of the request, as the bot has not seen them in an update: take user_id from an update in which that user appeared, such as a message of theirs.
 
+### `UserIsNotAdministrator` { #UserIsNotAdministrator }
+
+Error (tgforge.errors).
+
+```python
+class UserIsNotAdministrator(BadRequest)
+```
+
+`error_code` 400 with a description containing “user is not an administrator”: Telegram sends “Bad Request: user is not an administrator” (the error catalogue).
+
+Hint: user_id of set_chat_administrator_custom_title is no administrator of the chat (a member, a restricted or banned user, or one not in the chat): promote the user with promote_chat_member first, then set the title.
+
+What to do: user_id of set_chat_administrator_custom_title is no administrator of the chat (a member, a restricted or banned user, or one not in the chat): promote the user with promote_chat_member first, then set the title.
+
 ### `UserIsNotBot` { #UserIsNotBot }
 
 Error (tgforge.errors).
@@ -12291,6 +12781,20 @@ class VideoNoteMustBeNonEmpty(BadRequest)
 Hint: tdlib got the video note with no file in it; the Bot API server rejects a missing or empty video note itself ("there is no video note in the request"), also in the media of an InputMedia, so a bot sees this only from a modified Bot API server; ask its operator.
 
 What to do: tdlib got the video note with no file in it; the Bot API server rejects a missing or empty video note itself ("there is no video note in the request"), also in the media of an InputMedia, so a bot sees this only from a modified Bot API server; ask its operator.
+
+### `VideoStickerMustBeUploadedAsInputFile` { #VideoStickerMustBeUploadedAsInputFile }
+
+Error (tgforge.errors).
+
+```python
+class VideoStickerMustBeUploadedAsInputFile(BadRequest)
+```
+
+`error_code` 400 with a description containing “video sticker must be uploaded as an inputfile”: Telegram sends “Bad Request: video sticker must be uploaded as an InputFile” (the error catalogue).
+
+Hint: create_new_sticker_set without stickers, or add_sticker_to_set or replace_sticker_in_set without sticker, took the old form of these methods (webm_sticker, which the Bot API docs no longer list: bot.call() only), and its webm_sticker is a str (a file_id or a URL) or an attach:// name whose file is not in the request: that form takes a video sticker as a new upload only. Pass an InputSticker with format "video" in sticker or stickers.
+
+What to do: create_new_sticker_set without stickers, or add_sticker_to_set or replace_sticker_in_set without sticker, took the old form of these methods (webm_sticker, which the Bot API docs no longer list: bot.call() only), and its webm_sticker is a str (a file_id or a URL) or an attach:// name whose file is not in the request: that form takes a video sticker as a new upload only. Pass an InputSticker with format "video" in sticker or stickers.
 
 ### `VideoStickersCantBeUploadedByUrl` { #VideoStickersCantBeUploadedByUrl }
 
@@ -12656,6 +13160,20 @@ Hint: tdlib got a message identifier that is not one of a message on Telegram's 
 
 What to do: tdlib got a message identifier that is not one of a message on Telegram's servers (of a business message, or of get_game_high_scores); the Bot API server turns every message_id into such an identifier, so a bot sees this only from a modified Bot API server; ask its operator.
 
+### `WrongParameterActionInRequest` { #WrongParameterActionInRequest }
+
+Error (tgforge.errors).
+
+```python
+class WrongParameterActionInRequest(BadRequest)
+```
+
+`error_code` 400 with a description containing “wrong parameter action in request”: Telegram sends “Bad Request: wrong parameter action in request” (the error catalogue).
+
+Hint: action of send_chat_action is none of typing, upload_photo, record_video, upload_video, record_voice, upload_voice, upload_document, choose_sticker, find_location, record_video_note and upload_video_note (the Bot API server ignores their case, but not surrounding spaces; an empty action fails too): pass one of them, such as action="typing".
+
+What to do: action of send_chat_action is none of typing, upload_photo, record_video, upload_video, record_voice, upload_voice, upload_document, choose_sticker, find_location, record_video_note and upload_video_note (the Bot API server ignores their case, but not surrounding spaces; an empty action fails too): pass one of them, such as action="typing".
+
 ### `WrongPhoneNumberSpecified` { #WrongPhoneNumberSpecified }
 
 Error (tgforge.errors).
@@ -12669,6 +13187,20 @@ class WrongPhoneNumberSpecified(BadRequest)
 Hint: Telegram's servers rejected the contact sent with send_contact, without more detail: check that phone_number is a real phone number.
 
 What to do: Telegram's servers rejected the contact sent with send_contact, without more detail: check that phone_number is a real phone number.
+
+### `WrongPointSpecifiedInMaskPosition` { #WrongPointSpecifiedInMaskPosition }
+
+Error (tgforge.errors).
+
+```python
+class WrongPointSpecifiedInMaskPosition(CantParseMaskPosition)
+```
+
+`error_code` 400 with a description containing “can't parse mask position: …wrong point specified in maskposition”, the text of [`CantParseMaskPosition`](#CantParseMaskPosition) around “Bad Request: wrong point specified in MaskPosition” (directly or inside another text it wraps), or that text alone (the error catalogue).
+
+Hint: The point of mask_position of set_sticker_mask_position (or of the legacy png_sticker form of the sticker methods, bot.call() only) is none of "forehead", "eyes", "mouth" and "chin" (the Bot API server ignores their case and surrounding spaces): pass a MaskPosition with one of them. The mask_position of an InputSticker gets the same text inside "Can't parse sticker: …" or "Can't parse InputSticker: …", which raise CantParseSticker and CantParseInputSticker.
+
+What to do: The point of mask_position of set_sticker_mask_position (or of the legacy png_sticker form of the sticker methods, bot.call() only) is none of "forehead", "eyes", "mouth" and "chin" (the Bot API server ignores their case and surrounding spaces): pass a MaskPosition with one of them. The mask_position of an InputSticker gets the same text inside "Can't parse sticker: …" or "Can't parse InputSticker: …", which raise CantParseSticker and CantParseInputSticker.
 
 ### `WrongPollDataSpecified` { #WrongPollDataSpecified }
 
@@ -12768,6 +13300,20 @@ Hint: tdlib refused the sender user given for a local message; no Bot API method
 
 What to do: tdlib refused the sender user given for a local message; no Bot API method adds local messages, so a bot sees this only from a modified Bot API server; ask its operator.
 
+### `WrongSourceSpecified` { #WrongSourceSpecified }
+
+Error (tgforge.errors).
+
+```python
+class WrongSourceSpecified(CantParsePassportElementError)
+```
+
+`error_code` 400 with a description containing “can't parse passportelementerror: …wrong source specified”, the text of [`CantParsePassportElementError`](#CantParsePassportElementError) around “Bad Request: wrong source specified” (directly or inside another text it wraps), or that text alone (the error catalogue).
+
+Hint: The source of a PassportElementError (errors of set_passport_data_errors) is none of "data", "front_side", "reverse_side", "selfie", "file", "files", "translation_file", "translation_files" and "unspecified". The PassportElementError classes send their source themselves, so a hand-built dict was sent (bot.call()): pass one of them.
+
+What to do: The source of a PassportElementError (errors of set_passport_data_errors) is none of "data", "front_side", "reverse_side", "selfie", "file", "files", "translation_file", "translation_files" and "unspecified". The PassportElementError classes send their source themselves, so a hand-built dict was sent (bot.call()): pass one of them.
+
 ### `WrongStickerFileIdSpecified` { #WrongStickerFileIdSpecified }
 
 Error (tgforge.errors).
@@ -12837,6 +13383,20 @@ class WrongStoryIdentifierSpecified(BadRequest)
 Hint: tdlib got a story identifier of a story that is not sent yet; the Bot API server reads story_id within the ids of sent stories, so a bot sees this only from a modified Bot API server; ask its operator.
 
 What to do: tdlib got a story identifier of a story that is not sent yet; the Bot API server reads story_id within the ids of sent stories, so a bot sees this only from a modified Bot API server; ask its operator.
+
+### `WrongTelegramPassportElementTypeSpecified` { #WrongTelegramPassportElementTypeSpecified }
+
+Error (tgforge.errors).
+
+```python
+class WrongTelegramPassportElementTypeSpecified(CantParsePassportElementError)
+```
+
+`error_code` 400 with a description containing “can't parse passportelementerror: …wrong telegram passport element type specified”, the text of [`CantParsePassportElementError`](#CantParsePassportElementError) around “Bad Request: wrong Telegram Passport element type specified” (directly or inside another text it wraps), or that text alone (the error catalogue).
+
+Hint: The type of a PassportElementError (errors of set_passport_data_errors) is no Telegram Passport element type (personal_details, passport, driver_license, identity_card, internal_passport, address, utility_bill, bank_statement, rental_agreement, passport_registration, temporary_registration, phone_number or email; the Bot API server compares them case-sensitively): pass the type of the element with the error, such as EncryptedPassportElement.type.
+
+What to do: The type of a PassportElementError (errors of set_passport_data_errors) is no Telegram Passport element type (personal_details, passport, driver_license, identity_card, internal_passport, address, utility_bill, bank_statement, rental_agreement, passport_registration, temporary_registration, phone_number or email; the Bot API server compares them case-sensitively): pass the type of the element with the error, such as EncryptedPassportElement.type.
 
 ### `WrongTransferPriceSpecified` { #WrongTransferPriceSpecified }
 

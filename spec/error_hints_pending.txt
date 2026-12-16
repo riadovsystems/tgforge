@@ -2,13 +2,10 @@
 # one "<error_code> <pattern>" a line, by code and pattern. The list only shrinks: a hint batch of stage 11 removes the
 # lines of the entries it gives a hint. Every other entry without a hint fails python -m codegen, naming it: a new
 # error text brought by the daily job (codegen.update) needs its hint in spec/overrides.yaml, never a line here.
-400 animated sticker must be uploaded as an inputfile
-400 bot username must be empty for login_url buttons in rich messages
 400 can't parse "max_tip_amount" as number
 400 can't parse message identifier as a number
 400 can't parse suggested tip amount as number
 400 can't parse user identifier as a number
-400 expected a unicode emoji
 400 expected an array of botcommand
 400 expected an array of correct option identifiers
 400 expected an array of custom emoji identifiers
@@ -34,40 +31,3 @@
 400 expected an array of string
 400 expected an array of suggested tip amount
 400 expected an array of user identifiers
-400 field "receiver_user_id" or "callback_query_id" must be specified
-400 hash isn't a valid base64-encoded string
-400 inlinequeryresultsbutton must have exactly one optional field
-400 inputinvoicemessagecontent payload must be encoded in utf-8
-400 method is available only in groups and supergroups
-400 method is available only in supergroup and channel chats
-400 only the owner can edit their custom title
-400 photo must be uploaded as a file
-400 photo must be uploaded as an inputfile
-400 story photo must be uploaded as a file
-400 story video must be uploaded as a file
-400 suggested post price must be divisible by 10000000 nanograms
-400 text buttons are not allowed in the inline keyboard
-400 text is too long
-400 the payload must be encoded in utf-8
-400 there are no administrators in the private chat
-400 there is no animation in the request
-400 there is no audio in the request
-400 there is no document in the request
-400 there is no live photo in the request
-400 there is no photo in the request
-400 there is no sticker file in the request
-400 there is no sticker in the request
-400 there is no video in the request
-400 there is no video note in the request
-400 there is no voice in the request
-400 too many emoji specified
-400 too many items specified
-400 too many message identifiers specified
-400 too many user identifiers specified
-400 user is not an administrator
-400 video sticker must be uploaded as an inputfile
-400 wrong parameter action in request
-400 wrong point specified in maskposition
-400 wrong source specified
-400 wrong telegram passport element type specified
-409 terminated by other setwebhook

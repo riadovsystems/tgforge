@@ -1998,14 +1998,40 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     (29). The catalogue gap "Parameter \"checklist\" / \"media\" is required" is noted in the item "Error catalogue
     complete".
     Checked against telegram-bot-api 5df614c (Client.cpp) and tdlib f10611e (RichMessage.cpp).
-  - [ ] Error hints, batch 10e — request parsing of Client.cpp: the rest (files that must be uploaded as `InputFile`,
+  - [x] Error hints, batch 10e — request parsing of Client.cpp: the rest (files that must be uploaded as `InputFile`,
     encodings, field combinations, limits), as batch 1a. Verified the same way. 40 entries: the "there is no … in the
-    request" (10), "… must be uploaded as …", "too many …", "wrong …", the chat-type and administrator texts, "text
-    is too long", the UTF-8 payloads, "terminated by other setWebhook" (409). Several reach a bot only inside a batch
-    10b wrapper and are nested under it (DEC-187, DEC-194): "expected a Unicode emoji" and "too many emoji specified"
+    request" (10), "… must be uploaded as …", "too many …", "wrong …", the chat-type and administrator texts, "text is
+    too long", the UTF-8 payloads, "terminated by other setWebhook" (409). Several reach a bot only inside a batch 10b
+    wrapper and are nested under it (DEC-187, DEC-194): "expected a Unicode emoji" and "too many emoji specified"
     (get_sticker_emojis: CantParseEmojiList, as batch 10d's `EmojiListMustBeNonEmpty`), "wrong point specified in
     MaskPosition" (CantParseMaskPosition), "wrong source specified", "wrong Telegram Passport element type specified"
-    and "hash isn't a valid base64-encoded string" (CantParsePassportElementError); check each one's call path.
+    and "hash isn't a valid base64-encoded string" (CantParsePassportElementError); check each one's call path. Done:
+    the 40 entries, 31 plain classes (the "there is no … in the request" of the send methods, set_chat_photo and the
+    legacy sticker form, the "… must be uploaded as …" of profile photos, chat photos, stories and the legacy
+    tgs_sticker / webm_sticker, the three "too many …" list limits, the chat-type and custom-title texts of Client.cpp's
+    member methods, "Wrong parameter action in request", the TON price step, the ephemeral parameters' ids, the
+    send_invoice payload's UTF-8, "Text is too long" and `TerminatedByOtherSetWebhook`, a `Conflict`) and 9 nested
+    (DEC-194): `TooManyEmojiSpecified` and `ExpectedUnicodeEmoji` (CantParseEmojiList),
+    `WrongPointSpecifiedInMaskPosition` (CantParseMaskPosition, the Query overload of get_mask_position; inside an
+    InputSticker the sticker wrappers win), the three passport ones (CantParsePassportElementError),
+    `InlineQueryResultsButtonMustHaveExactlyOneOptional` (CantParseInlineQueryResultsButton),
+    `BotUsernameMustBeEmptyForLoginUrlButtonsInRich` (CantParseInputRichBlock: get_inline_keyboard_button_type without
+    bot ids reads only a RichMessageButton, also sent alone as the button of a RichTextButton in quote_rich_texts, as
+    batch 10d's `UnsupportedRichTextType`) and `InputInvoiceMessageContentPayloadMustBeEncodedIn`
+    (CantParseInlineQueryResult, also alone from the single-result methods, as batch 10d's
+    `InputMessageContentIsNotSpecified`). Plain by DEC-195: "Text buttons are not allowed in the inline keyboard"
+    (get_inline_keyboard_button_type serves an InlineKeyboardButton and a RichMessageButton, and sends it bare for the
+    button of a RichTextButton in quote_rich_texts, which no InlineKeyboardButton wrapper names; wrapped, it raises
+    CantParseInlineKeyboardButton or CantParseInputRichBlock) and "Text is too long" (get_formatted_text, as
+    "Unsupported parse_mode"). 6 wrapper hints (CantParseEmojiList, CantParseMaskPosition,
+    CantParsePassportElementError, CantParseInlineQueryResultsButton, CantParseInputRichBlock,
+    CantParseInlineQueryResult) and the `inside:` hint of RichMessageButton rewritten to name their new subclasses.
+    Narrowed, all unreleased: those 6 wrappers lose the 9 reasons to their subclasses; and, synthetic only,
+    `FailedToParsePollOptionMedia` (batch 10b, nested) loses "failed to parse poll option media: <a text of this batch>"
+    to the new plain classes, a text Client.cpp never sends (that wrapper's text comes only inside "Can't parse
+    InputPollOption: …", which still raises its own class); the old/new error_class diff over every catalogue text, bare
+    and inside each wrapper, shows nothing else, and no released class moves. Left of area "request parsing": 29, all
+    pending: 10f. Checked against telegram-bot-api 5df614c (Client.cpp) and tdlib f10611e (tdutils' `JsonBuilder.cpp`).
   - [ ] Error hints, batch 10f — request parsing of Client.cpp, split from batch 10b by batch 10a: the "Expected an
     Array of …" texts (25: an array parameter or field that is no JSON array, e.g. a single value where a list is
     expected) and the four "Can't parse … as (a) Number" texts (`max_tip_amount`, message and user identifiers,

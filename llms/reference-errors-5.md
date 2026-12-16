@@ -1,5 +1,85 @@
 # Errors (5)
 
+## `FileNotFound`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “file not found”: Telegram sends “Bad Request: file not found” (the error catalogue).
+
+What to do: tdlib knows no file with the internal id it was given: send the request again, and if it repeats, take the file_id anew from an update or upload the file with InputFile.
+
+```python
+class FileNotFound(BadRequest)
+```
+
+## `FileOfSize`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “file of size”: Telegram sends “Bad Request: file of size … bytes is too big…; the maximum size is … bytes” (the error catalogue).
+
+What to do: A file is bigger than Telegram takes for its kind (its size and the maximum, in bytes, are in the message): compress or downscale it.
+
+```python
+class FileOfSize(BadRequest)
+```
+
+## `FilePart1Missing`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “file_part_1_missing”: Telegram sends “Bad Request: FILE_PART_1_MISSING” (the error catalogue).
+
+What to do: Telegram lost a part of the file the Bot API server uploaded in parts for this request (the parts are the server's, not the bot's): send the request again; if it repeats, the Bot API server in use is the cause.
+
+```python
+class FilePart1Missing(BadRequest)
+```
+
+## `FilePartInvalid`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “file_part_invalid”: Telegram sends “Bad Request: FILE_PART_INVALID” (the error catalogue).
+
+What to do: Telegram refused the number of an upload part the Bot API server sent for this file (the parts are the server's, not the bot's): send the request again; if it repeats, try a smaller file or another Bot API server.
+
+```python
+class FilePartInvalid(BadRequest)
+```
+
+## `FilePartLengthInvalid`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “file_part_length_invalid”: Telegram sends “Bad Request: FILE_PART_LENGTH_INVALID” (the error catalogue).
+
+What to do: Telegram refused the size of an upload part the Bot API server sent for this file (the parts are the server's, not the bot's): send the request again; if it repeats, try a smaller file or another Bot API server.
+
+```python
+class FilePartLengthInvalid(BadRequest)
+```
+
+## `FileSizeHasChanged`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “file size has changed”: Telegram sends “Bad Request: file size has changed” (the error catalogue).
+
+What to do: The local file's size changed while the Bot API server was uploading it (a file:// URI on a local Bot API server): finish writing the file before you call the method, and leave it alone until the method returns.
+
+```python
+class FileSizeHasChanged(BadRequest)
+```
+
+## `FileSourceIsNotFound`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “file source is not found”: Telegram sends “Bad Request: file source is not found” (the error catalogue).
+
+What to do: tdlib had to refresh the file reference inside a file_id (it expires) and knows no message or other source the file came from: use a file_id from a recent update, or upload the file again with InputFile.
+
+```python
+class FileSourceIsNotFound(BadRequest)
+```
+
+## `FileWasModified`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “file was modified”: Telegram sends “Bad Request: file was modified” (the error catalogue).
+
+What to do: The local file's modification time changed while the Bot API server was uploading it (a file:// URI on a local Bot API server): write a new file to a fresh path and pass that, rather than rewriting the one being sent.
+
+```python
+class FileWasModified(BadRequest)
+```
+
 ## `FirstFileIdIsInvalid`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “first file_id is invalid”: Telegram sends “Bad Request: first file_id is invalid” (the error catalogue).
@@ -158,6 +238,16 @@ What to do: send_media_group failed as a whole because another item of the album
 
 ```python
 class GroupSendFailed(BadRequest)
+```
+
+## `HashIsntValidBase64EncodedString`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't parse passportelementerror: …hash isn't a valid base64-encoded string”, the text of `CantParsePassportElementError` around “Bad Request: hash isn't a valid base64-encoded string” (directly or inside another text it wraps), or that text alone (the error catalogue).
+
+What to do: A hash of a PassportElementError (errors of set_passport_data_errors: its element_hash, data_hash, file_hash or an item of file_hashes) is not valid base64: pass each hash as Telegram gave it, base64-encoded, such as the hash of the EncryptedPassportElement, or the data_hash or file_hash of the decrypted credentials.
+
+```python
+class HashIsntValidBase64EncodedString(CantParsePassportElementError)
 ```
 
 ## `HashMustBeString`
@@ -420,6 +510,16 @@ What to do: button of answer_inline_query is JSON but no object (a list, a numbe
 class InlineQueryResultsButtonMustBeObject(CantParseInlineQueryResultsButton)
 ```
 
+## `InlineQueryResultsButtonMustHaveExactlyOneOptional`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't parse inline query results button: …inlinequeryresultsbutton must have exactly one optional field”, the text of `CantParseInlineQueryResultsButton` around “Bad Request: inlineQueryResultsButton must have exactly one optional field” (directly or inside another text it wraps), or that text alone (the error catalogue).
+
+What to do: button of answer_inline_query has text but neither start_parameter nor web_app: set one of them, such as InlineQueryResultsButton(text="Log in", start_parameter="login") (with both set, the Bot API server takes start_parameter).
+
+```python
+class InlineQueryResultsButtonMustHaveExactlyOneOptional(CantParseInlineQueryResultsButton)
+```
+
 ## `InputFileIdIsNotSupportedForThumbnails`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “inputfileid is not supported for thumbnails”: Telegram sends “Bad Request: inputFileId is not supported for thumbnails” (the error catalogue).
@@ -448,6 +548,16 @@ What to do: tdlib got a thumbnail given as a file_id or URL; the Bot API server 
 
 ```python
 class InputFileRemoteIsNotSupportedForThumbnails(BadRequest)
+```
+
+## `InputInvoiceMessageContentPayloadMustBeEncodedIn`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't parse inlinequeryresult: …inputinvoicemessagecontent payload must be encoded in utf-8”, the text of `CantParseInlineQueryResult` around “Bad Request: inputInvoiceMessageContent payload must be encoded in UTF-8” (directly or inside another text it wraps), or that text alone (the error catalogue).
+
+What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in the payload of an InputInvoiceMessageContent (the input_message_content of an inline query result): the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
+
+```python
+class InputInvoiceMessageContentPayloadMustBeEncodedIn(CantParseInlineQueryResult)
 ```
 
 ## `InputMessageContentIsNotSpecified`
@@ -728,104 +838,4 @@ What to do: tdlib got a forum topic id that is no valid one: pass message_thread
 
 ```python
 class InvalidForumTopicIdentifierSpecified(BadRequest)
-```
-
-## `InvalidGiftIdentifierSpecified`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “invalid gift identifier specified”: Telegram sends “Bad Request: invalid gift identifier specified” (the error catalogue).
-
-What to do: owned_gift_id (of convert_gift_to_stars, delete_business_account_gift, upgrade_gift or transfer_gift) is empty, not in the form Telegram gives it, or names a gift of a chat the bot can't access: pass it exactly as get_business_account_gifts (OwnedGiftRegular, OwnedGiftUnique) or a GiftInfo / UniqueGiftInfo gave it.
-
-```python
-class InvalidGiftIdentifierSpecified(BadRequest)
-```
-
-## `InvalidHorizontalAlignmentSpecified`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “can't parse inputrichblock: …invalid horizontal alignment specified”, the text of `CantParseInputRichBlock` around “Bad Request: invalid horizontal alignment specified” (directly or inside another text it wraps), or that text alone (the error catalogue).
-
-What to do: The align of a RichBlockTableCell, or of an InputRichBlockButtons, in a block of an InputRichMessage is none of "left", "center" and "right" (the Bot API server compares them case-sensitively): pass one of them. A table cell's text comes after "Can't parse InputRichBlock: Can't parse PageBlockTableCell: ", this class too; in a result of answer_inline_query it raises CantParseInlineQueryResult.
-
-```python
-class InvalidHorizontalAlignmentSpecified(CantParseInputRichBlock)
-```
-
-## `InvalidIconColorSpecified`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “invalid icon color specified”: Telegram sends “Bad Request: invalid icon color specified” (the error catalogue).
-
-What to do: create_forum_topic got an icon_color Telegram does not offer: pass one of 7322096 (0x6FB9F0), 16766590 (0xFFD67E), 13338331 (0xCB86DB), 9367192 (0x8EEE98), 16749490 (0xFF93B2) or 16478047 (0xFB6F5F), or leave it out.
-
-```python
-class InvalidIconColorSpecified(BadRequest)
-```
-
-## `InvalidInlineMessageContentSpecified`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “invalid inline message content specified”: Telegram sends “Bad Request: invalid inline message content specified” (the error catalogue).
-
-What to do: The rich_message of an InputRichMessageContent uses media that is not on Telegram's servers yet (given by HTTP URL, or a new upload): a rich message sent as an inline query result may use only previously uploaded files, so give each InputRichMessageMedia the file_id of a file the bot already sent or received.
-
-```python
-class InvalidInlineMessageContentSpecified(BadRequest)
-```
-
-## `InvalidInlineMessageIdentifierSpecified`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “invalid inline message identifier specified”: Telegram sends “Bad Request: invalid inline message identifier specified” (the error catalogue).
-
-What to do: The inline_message_id is not one Telegram issued: pass it exactly as received (ChosenInlineResult, CallbackQuery, SentWebAppMessage or SentGuestMessage .inline_message_id) to edit_message_text, edit_message_media, set_game_score or another method taking inline_message_id; for a message in a chat, pass chat_id and message_id instead.
-
-```python
-class InvalidInlineMessageIdentifierSpecified(BadRequest)
-```
-
-## `InvalidLanguageCodeSpecified`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “invalid language code specified”: Telegram sends “Bad Request: invalid language code specified” (the error catalogue).
-
-What to do: language_code of set_my_commands, delete_my_commands, get_my_commands or one of the set_my_name / get_my_name, set_my_description / get_my_description, set_my_short_description / get_my_short_description methods must be empty or exactly two lowercase English letters (an ISO 639-1 code such as "en" or "uk"): "EN", "en-US" or "eng" are refused.
-
-```python
-class InvalidLanguageCodeSpecified(BadRequest)
-```
-
-## `InvalidListItemTypeSpecified`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “invalid list item type specified”: Telegram sends “Bad Request: invalid list item type specified” (the error catalogue).
-
-What to do: type of an InputRichBlockListItem of a rich message is none of "a", "A", "i", "I" and "1": pass one of them for an ordered list, or leave it out for an unordered one.
-
-```python
-class InvalidListItemTypeSpecified(BadRequest)
-```
-
-## `InvalidLiveLocationSpecified`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “invalid live location specified”: Telegram sends “Bad Request: invalid live location specified” (the error catalogue).
-
-What to do: The live location's latitude or longitude is out of range: give latitude within -90..90 and longitude within -180..180 (in send_location or InputLocationMessageContent with a live_period).
-
-```python
-class InvalidLiveLocationSpecified(BadRequest)
-```
-
-## `InvalidLocalPrefixSize`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “invalid local prefix size”: Telegram sends “Bad Request: invalid local prefix size” (the error catalogue).
-
-What to do: Only tdlib's file generation requests (a generated part's size out of range) give this, and the Bot API's methods never call them: seen from a bot, the Bot API server in use is a modified one; ask its operator.
-
-```python
-class InvalidLocalPrefixSize(BadRequest)
-```
-
-## `InvalidLocationSpecified`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “invalid location specified”: Telegram sends “Bad Request: invalid location specified” (the error catalogue).
-
-What to do: The location's latitude or longitude is out of range: give latitude within -90..90 and longitude within -180..180 (in send_location, InputLocationMessageContent, InputMediaLocation, or the location of an InputRichBlockMap).
-
-```python
-class InvalidLocationSpecified(BadRequest)
 ```

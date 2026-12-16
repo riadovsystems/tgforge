@@ -1,5 +1,37 @@
 # Errors (3)
 
+## `CantParseRichMessageJsonObject`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't parse rich message json object”: Telegram sends “Bad Request: can't parse rich message JSON object” (the error catalogue).
+
+What to do: rich_message of send_rich_message, send_rich_message_draft, edit_message_text or edit_ephemeral_message_text is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass an InputRichMessage.
+
+```python
+class CantParseRichMessageJsonObject(BadRequest)
+```
+
+## `CantParseShippingOption`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't parse shippingoption: ”: Telegram sends “Bad Request: can't parse ShippingOption: …” (the error catalogue).
+
+What to do: An item of shipping_options of answer_shipping_query is no valid ShippingOption; the text after the colon says why: a missing id or title, prices missing or not a list, or an item of prices that is not valid ("Can't parse shipping option prices: Can't parse LabeledPrice: …" follows: no JSON object, an empty label, or no amount); an empty id or title raises its subclass ShippingOptionIdentifierMustBeNonEmpty or ShippingOptionTitleMustBeNonEmpty, and an item of shipping_options that is no JSON object ShippingOptionMustBeObject. Pass ShippingOption objects with a non-empty id and title and a list of LabeledPrice, each with a non-empty label and an int amount.
+
+Also sent only inside its text, with no class of its own: “can't parse shipping option prices: …”. What to do: prices of a ShippingOption is not a valid list of LabeledPrice (an item that is no JSON object, an empty label, or no amount). The Bot API server reads a ShippingOption only inside shipping_options of answer_shipping_query, so this text comes only after "Can't parse ShippingOption: ": pass LabeledPrice objects with a non-empty label and an int amount.
+
+```python
+class CantParseShippingOption(BadRequest)
+```
+
+## `CantParseShippingOptionsJsonObject`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't parse shipping options json object”: Telegram sends “Bad Request: can't parse shipping options JSON object” (the error catalogue).
+
+What to do: shipping_options of answer_shipping_query is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass a list of ShippingOption objects.
+
+```python
+class CantParseShippingOptionsJsonObject(BadRequest)
+```
+
 ## `CantParseSticker`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't parse sticker: ”: Telegram sends “Bad Request: can't parse sticker: …” (the error catalogue).
@@ -878,44 +910,4 @@ What to do: tdlib got a chat for a chat list (main, archive or a folder) that do
 
 ```python
 class ChatIsNotInChatList(BadRequest)
-```
-
-## `ChatIsNotSavedMessagesChat`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “chat is not the saved messages chat”: Telegram sends “Bad Request: chat is not the Saved Messages chat” (the error catalogue).
-
-What to do: tdlib got a Saved Messages topic for another chat; bots have no Saved Messages and the Bot API server never passes such a topic, so a bot sees this only from a modified Bot API server; ask its operator.
-
-```python
-class ChatIsNotSavedMessagesChat(BadRequest)
-```
-
-## `ChatIsNotSupergroupForum`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “the chat is not a supergroup forum”: Telegram sends “Bad Request: the chat is not a supergroup forum” (the error catalogue).
-
-What to do: chat_id of the forum topic method is not a forum supergroup (it is a basic group, a channel, or a private chat where this method does not apply): pass the chat_id of a supergroup with Chat.is_forum set.
-
-```python
-class ChatIsNotSupergroupForum(BadRequest)
-```
-
-## `ChatListNotFound`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “chat list not found”: Telegram sends “Bad Request: chat list not found” (the error catalogue).
-
-What to do: tdlib got a chat list (main, archive or a folder) it does not have; chat lists belong to user accounts and the Bot API's methods never name one: seen from a bot, the Bot API server in use is a modified one; ask its operator.
-
-```python
-class ChatListNotFound(BadRequest)
-```
-
-## `ChatMemberStatusCantBeChangedInPrivateChats`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “chat member status can't be changed in private chats”: Telegram sends “Bad Request: chat member status can't be changed in private chats” (the error catalogue).
-
-What to do: leave_chat or unban_chat_sender_chat got a private chat's chat_id: a bot can't leave a private chat, and a private chat has no sender chats to ban or unban; call these methods for groups, supergroups and channels only (unban_chat_sender_chat for supergroups and channels).
-
-```python
-class ChatMemberStatusCantBeChangedInPrivateChats(BadRequest)
 ```

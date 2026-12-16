@@ -8249,3 +8249,13 @@ wrapper does not name.
 **Rejected.** Nesting under one of the wrappers (a class that says "Can't parse InputMedia" for a send_message); one
 class per wrapper (DEC-189: one parent; DEC-192: no class for a text that is never outermost); `inside:` (the texts
 are sent bare too).
+
+**Batch 10e** applies the rule to a function serving two objects. `get_inline_keyboard_button_type` reads the action of
+an InlineKeyboardButton ("Can't parse InlineKeyboardButton: …") and of a RichMessageButton, which also comes alone as
+the button of a RichTextButton in quote_rich_texts. "Text buttons are not allowed in the inline keyboard", raised for
+both, is a plain class: nested under `CantParseInlineKeyboardButton` it would make that `except` catch a quote's
+button, an object the wrapper does not name; wrapped, it raises `CantParseInlineKeyboardButton` or
+`CantParseInputRichBlock`, whose hints keep the reason. "Bot username must be empty for login_url buttons in rich
+messages", raised only for a RichMessageButton, is nested under `CantParseInputRichBlock` like batch 10d's
+`UnsupportedRichTextType` (the same object, also sent alone from a quote). "Text is too long" (`get_formatted_text`) is
+plain like "Unsupported parse_mode".

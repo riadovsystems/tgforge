@@ -1,5 +1,45 @@
 # Errors (4)
 
+## `ChatIsNotSavedMessagesChat`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “chat is not the saved messages chat”: Telegram sends “Bad Request: chat is not the Saved Messages chat” (the error catalogue).
+
+What to do: tdlib got a Saved Messages topic for another chat; bots have no Saved Messages and the Bot API server never passes such a topic, so a bot sees this only from a modified Bot API server; ask its operator.
+
+```python
+class ChatIsNotSavedMessagesChat(BadRequest)
+```
+
+## `ChatIsNotSupergroupForum`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “the chat is not a supergroup forum”: Telegram sends “Bad Request: the chat is not a supergroup forum” (the error catalogue).
+
+What to do: chat_id of the forum topic method is not a forum supergroup (it is a basic group, a channel, or a private chat where this method does not apply): pass the chat_id of a supergroup with Chat.is_forum set.
+
+```python
+class ChatIsNotSupergroupForum(BadRequest)
+```
+
+## `ChatListNotFound`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “chat list not found”: Telegram sends “Bad Request: chat list not found” (the error catalogue).
+
+What to do: tdlib got a chat list (main, archive or a folder) it does not have; chat lists belong to user accounts and the Bot API's methods never name one: seen from a bot, the Bot API server in use is a modified one; ask its operator.
+
+```python
+class ChatListNotFound(BadRequest)
+```
+
+## `ChatMemberStatusCantBeChangedInPrivateChats`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “chat member status can't be changed in private chats”: Telegram sends “Bad Request: chat member status can't be changed in private chats” (the error catalogue).
+
+What to do: leave_chat or unban_chat_sender_chat got a private chat's chat_id: a bot can't leave a private chat, and a private chat has no sender chats to ban or unban; call these methods for groups, supergroups and channels only (unban_chat_sender_chat for supergroups and channels).
+
+```python
+class ChatMemberStatusCantBeChangedInPrivateChats(BadRequest)
+```
+
 ## `ChatMemberTagCantBeChangedInPrivateChats`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “chat member tag can't be changed in private chats”: Telegram sends “Bad Request: chat member tag can't be changed in private chats” (the error catalogue).
@@ -590,6 +630,16 @@ What to do: An item of commands of set_my_commands is no JSON object (a str such
 class ExpectedObject(CantParseBotCommand)
 ```
 
+## `ExpectedUnicodeEmoji`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't parse emoji list: …expected a unicode emoji”, the text of `CantParseEmojiList` around “Bad Request: expected a Unicode emoji” (directly or inside another text it wraps), or that text alone (the error catalogue).
+
+What to do: An item of emoji_list of set_sticker_emoji_list is not one Unicode emoji (a word, an emoticon such as ":)", or two emoji in one str): pass each emoji as an item of its own, such as ["👍", "🔥"]. The emoji_list of an InputSticker gets the same text inside "Can't parse sticker: …" or "Can't parse InputSticker: …", which raise CantParseSticker and CantParseInputSticker.
+
+```python
+class ExpectedUnicodeEmoji(CantParseEmojiList)
+```
+
 ## `ExtendedMediaCantBeAddedToInvoice`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “extended media can't be added to the invoice”: Telegram sends “Bad Request: extended media can't be added to the invoice” (the error catalogue).
@@ -780,6 +830,16 @@ What to do: An item of quote_rich_texts of the reply_parameters is None (JSON nu
 class FieldQuoteRichTextsMustNotContainNull(BadRequest)
 ```
 
+## `FieldReceiverUserIdOrCallbackQueryIdMustBe`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “field "receiver_user_id" or "callback_query_id" must be specified”: Telegram sends “Bad Request: field "receiver_user_id" or "callback_query_id" must be specified” (the error catalogue).
+
+What to do: ephemeral_message_parameters of a send method has another field set, such as EphemeralMessageParameters(replace_callback_query_message=True), but neither receiver_user_id nor callback_query_id (or both are 0): give receiver_user_id (the user who will receive the message) or callback_query_id (an ephemeral reply to that callback query). An EphemeralMessageParameters with no field set sends an ordinary message instead.
+
+```python
+class FieldReceiverUserIdOrCallbackQueryIdMustBe(BadRequest)
+```
+
 ## `FileDownloadHasFailedOrWasCanceled`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “file download has failed or was canceled”: Telegram sends “Bad Request: file download has failed or was canceled” (the error catalogue).
@@ -848,84 +908,4 @@ What to do: A local file reached the Bot API server with an empty path, e.g. a f
 
 ```python
 class FileMustHaveNonEmptyPath(BadRequest)
-```
-
-## `FileNotFound`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “file not found”: Telegram sends “Bad Request: file not found” (the error catalogue).
-
-What to do: tdlib knows no file with the internal id it was given: send the request again, and if it repeats, take the file_id anew from an update or upload the file with InputFile.
-
-```python
-class FileNotFound(BadRequest)
-```
-
-## `FileOfSize`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “file of size”: Telegram sends “Bad Request: file of size … bytes is too big…; the maximum size is … bytes” (the error catalogue).
-
-What to do: A file is bigger than Telegram takes for its kind (its size and the maximum, in bytes, are in the message): compress or downscale it.
-
-```python
-class FileOfSize(BadRequest)
-```
-
-## `FilePart1Missing`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “file_part_1_missing”: Telegram sends “Bad Request: FILE_PART_1_MISSING” (the error catalogue).
-
-What to do: Telegram lost a part of the file the Bot API server uploaded in parts for this request (the parts are the server's, not the bot's): send the request again; if it repeats, the Bot API server in use is the cause.
-
-```python
-class FilePart1Missing(BadRequest)
-```
-
-## `FilePartInvalid`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “file_part_invalid”: Telegram sends “Bad Request: FILE_PART_INVALID” (the error catalogue).
-
-What to do: Telegram refused the number of an upload part the Bot API server sent for this file (the parts are the server's, not the bot's): send the request again; if it repeats, try a smaller file or another Bot API server.
-
-```python
-class FilePartInvalid(BadRequest)
-```
-
-## `FilePartLengthInvalid`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “file_part_length_invalid”: Telegram sends “Bad Request: FILE_PART_LENGTH_INVALID” (the error catalogue).
-
-What to do: Telegram refused the size of an upload part the Bot API server sent for this file (the parts are the server's, not the bot's): send the request again; if it repeats, try a smaller file or another Bot API server.
-
-```python
-class FilePartLengthInvalid(BadRequest)
-```
-
-## `FileSizeHasChanged`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “file size has changed”: Telegram sends “Bad Request: file size has changed” (the error catalogue).
-
-What to do: The local file's size changed while the Bot API server was uploading it (a file:// URI on a local Bot API server): finish writing the file before you call the method, and leave it alone until the method returns.
-
-```python
-class FileSizeHasChanged(BadRequest)
-```
-
-## `FileSourceIsNotFound`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “file source is not found”: Telegram sends “Bad Request: file source is not found” (the error catalogue).
-
-What to do: tdlib had to refresh the file reference inside a file_id (it expires) and knows no message or other source the file came from: use a file_id from a recent update, or upload the file again with InputFile.
-
-```python
-class FileSourceIsNotFound(BadRequest)
-```
-
-## `FileWasModified`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “file was modified”: Telegram sends “Bad Request: file was modified” (the error catalogue).
-
-What to do: The local file's modification time changed while the Bot API server was uploading it (a file:// URI on a local Bot API server): write a new file to a fresh path and pass that, rather than rewriting the one being sent.
-
-```python
-class FileWasModified(BadRequest)
 ```

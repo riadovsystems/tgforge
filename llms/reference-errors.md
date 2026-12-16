@@ -122,6 +122,16 @@ What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises Unicod
 class AnchorNameMustBeEncodedInUtf8(BadRequest)
 ```
 
+## `AnimatedStickerMustBeUploadedAsInputFile`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “animated sticker must be uploaded as an inputfile”: Telegram sends “Bad Request: animated sticker must be uploaded as an InputFile” (the error catalogue).
+
+What to do: create_new_sticker_set without stickers, or add_sticker_to_set or replace_sticker_in_set without sticker, took the old form of these methods (tgs_sticker, which the Bot API docs no longer list: bot.call() only), and its tgs_sticker is a str (a file_id or a URL) or an attach:// name whose file is not in the request: that form takes an animated sticker as a new upload only. Pass an InputSticker with format "animated" in sticker or stickers.
+
+```python
+class AnimatedStickerMustBeUploadedAsInputFile(BadRequest)
+```
+
 ## `AnimatedStickersCantBeUploadedByUrl`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “animated stickers can't be uploaded by url”: Telegram sends “Bad Request: animated stickers can't be uploaded by URL” (the error catalogue).
@@ -370,6 +380,16 @@ What to do: tdlib got an empty item in the list of settings to change; the Bot A
 
 ```python
 class BotSettingMustBeNonEmpty(BadRequest)
+```
+
+## `BotUsernameMustBeEmptyForLoginUrlButtonsInRich`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't parse inputrichblock: …bot username must be empty for login_url buttons in rich messages”, the text of `CantParseInputRichBlock` around “Bad Request: bot username must be empty for login_url buttons in rich messages” (directly or inside another text it wraps), or that text alone (the error catalogue).
+
+What to do: The login_url of a RichMessageButton (a button of an InputRichBlockButtons, or the button of a RichTextButton) has a bot_username: a login button of a rich message takes none, so leave bot_username out. In a block of an InputRichMessage the text comes inside "Can't parse InputRichBlock: …", and from a RichTextButton in quote_rich_texts of the reply_parameters alone: this class both ways; in a result of answer_inline_query it raises CantParseInlineQueryResult.
+
+```python
+class BotUsernameMustBeEmptyForLoginUrlButtonsInRich(CantParseInputRichBlock)
 ```
 
 ## `BotsCantSendScheduledMessages`
@@ -920,44 +940,4 @@ What to do: tdlib got a request_poll button that asks for quizzes and regular po
 
 ```python
 class CantForceQuizModeAndRegularPollSimultaneously(BadRequest)
-```
-
-## `CantForceVideoProcessing`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “can't force video processing”: Telegram sends “Bad Request: can't force video processing” (the error catalogue).
-
-What to do: Waiting for a video to be processed before posting is a scheduling option of user accounts: a bot sends the video right away, without any scheduling state.
-
-```python
-class CantForceVideoProcessing(BadRequest)
-```
-
-## `CantForwardMessagesAsBusiness`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “can't forward messages as business”: Telegram sends “Bad Request: can't forward messages as business” (the error catalogue).
-
-What to do: forward_message or copy_message got a business_connection_id, which neither method documents: messages can't be forwarded or copied on behalf of a business account, so send the content anew with the send method of its kind (send_message, send_photo, …) and business_connection_id.
-
-```python
-class CantForwardMessagesAsBusiness(BadRequest)
-```
-
-## `CantForwardMessagesToSpecificMessageThread`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “can't forward messages to a specific message thread”: Telegram sends “Bad Request: can't forward messages to a specific message thread” (the error catalogue).
-
-What to do: message_thread_id was given for a chat where forwarding into a thread is not possible: pass it only for a topic of a forum supergroup or of a bot's private chat with topics, and leave it out for any other chat.
-
-```python
-class CantForwardMessagesToSpecificMessageThread(BadRequest)
-```
-
-## `CantForwardNegativeNumberOfMessages`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “can't forward negative number of messages”: Telegram sends “Bad Request: can't forward negative number of messages” (the error catalogue).
-
-What to do: tdlib was asked to add a member to a basic group with a negative number of earlier messages to show them; the Bot API's methods never add members, so a bot sees this only from a modified Bot API server; ask its operator.
-
-```python
-class CantForwardNegativeNumberOfMessages(BadRequest)
 ```

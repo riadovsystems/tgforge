@@ -22,7 +22,10 @@ from tgforge import AsyncBot, Bot, InputFile
 from tgforge.filters import Owner, build_checks
 from tgforge.testing import AsyncMockBot, MockBot
 from tgforge.types import (
+    EphemeralMessageParameters,
     InlineQueryResultArticle,
+    InlineQueryResultsButton,
+    InputProfilePhotoStatic,
     InputRichMessage,
     InputTextMessageContent,
     ReplyParameters,
@@ -1118,6 +1121,48 @@ HINT_BATCHES = {
         "UnsupportedTypeSpecified",
         "UserIdentifiersAreNotSpecified",
     ],
+    "10e": [  # request parsing: the rest (uploads, encodings, field combinations, limits, chat types)
+        "AnimatedStickerMustBeUploadedAsInputFile",
+        "BotUsernameMustBeEmptyForLoginUrlButtonsInRich",
+        "ExpectedUnicodeEmoji",
+        "FieldReceiverUserIdOrCallbackQueryIdMustBe",
+        "HashIsntValidBase64EncodedString",
+        "InlineQueryResultsButtonMustHaveExactlyOneOptional",
+        "InputInvoiceMessageContentPayloadMustBeEncodedIn",
+        "MethodIsAvailableOnlyInGroupsAndSupergroups",
+        "MethodIsAvailableOnlyInSupergroupAndChannelChats",
+        "OnlyOwnerCanEditTheirCustomTitle",
+        "PayloadMustBeEncodedInUtf8",
+        "PhotoMustBeUploadedAsFile",
+        "PhotoMustBeUploadedAsInputFile",
+        "StoryPhotoMustBeUploadedAsFile",
+        "StoryVideoMustBeUploadedAsFile",
+        "SuggestedPostPriceMustBeDivisibleBy10000000",
+        "TerminatedByOtherSetWebhook",
+        "TextButtonsAreNotAllowedInInlineKeyboard",
+        "TextIsTooLong",
+        "ThereAreNoAdministratorsInPrivateChat",
+        "ThereIsNoAnimationInRequest",
+        "ThereIsNoAudioInRequest",
+        "ThereIsNoDocumentInRequest",
+        "ThereIsNoLivePhotoInRequest",
+        "ThereIsNoPhotoInRequest",
+        "ThereIsNoStickerFileInRequest",
+        "ThereIsNoStickerInRequest",
+        "ThereIsNoVideoInRequest",
+        "ThereIsNoVideoNoteInRequest",
+        "ThereIsNoVoiceInRequest",
+        "TooManyEmojiSpecified",
+        "TooManyItemsSpecified",
+        "TooManyMessageIdentifiersSpecified",
+        "TooManyUserIdentifiersSpecified",
+        "UserIsNotAdministrator",
+        "VideoStickerMustBeUploadedAsInputFile",
+        "WrongParameterActionInRequest",
+        "WrongPointSpecifiedInMaskPosition",
+        "WrongSourceSpecified",
+        "WrongTelegramPassportElementTypeSpecified",
+    ],
 }
 CATALOGUE_HINTS = {error.name: error for error in OVERRIDES.errors if error.entry and not error.inside}
 # hinted entries with no class of their own: sent only inside another wrapper's text (DEC-192)
@@ -1162,6 +1207,7 @@ def test_every_catalogue_hint_is_in_a_batch() -> None:
     assert len(HINT_BATCHES["10b"]) == len(set(HINT_BATCHES["10b"])) == 31
     assert len(HINT_BATCHES["10c"]) == len(set(HINT_BATCHES["10c"])) == 41
     assert len(HINT_BATCHES["10d"]) == len(set(HINT_BATCHES["10d"])) == 57
+    assert len(HINT_BATCHES["10e"]) == len(set(HINT_BATCHES["10e"])) == 40
     assert {entry: hint.inside for entry, hint in INSIDE_HINTS.items()} == {  # and 5 of batch 10b without a class
         "can't parse inputchecklisttask": "CantParseInputChecklist",
         "can't parse inputrichblocklistitem": "CantParseInputRichBlock",
@@ -1401,7 +1447,7 @@ def test_a_str_that_is_not_utf8_never_reaches_the_server(photo: InputFile | None
             else:
                 bot.send_photo(1, photo, caption="a\udc80b", parse_mode="HTML")
     assert requests == []
-    assert len(UTF8_HINTS) == 52
+    assert len(UTF8_HINTS) == 54
     for name in UTF8_HINTS:
         assert "UnicodeEncodeError" in CATALOGUE_HINTS[name].hint, name
         assert "surrogate" not in CATALOGUE_HINTS[name].hint, name
@@ -2033,6 +2079,134 @@ def test_a_missing_value_is_left_out_and_an_empty_list_is_sent() -> None:
     assert article["result"]["input_message_content"] == {"message_text": ""}  # "Input message content is not …"
 
 
+def test_the_upload_limit_and_combination_texts_keep_their_own_classes() -> None:
+    """Batch 10e: a reason a wrapper sends is nested under the wrapper of the function that raises it (DEC-189,
+    DEC-194), and raises it also sent alone; inside another wrapper's text the outermost one wins (DEC-191); a reason
+    also sent bare by a path its wrapper does not name (an inline button's action, read for a RichTextButton of
+    quote_rich_texts too) or by a method's own parameter ("Text is too long") is a plain class (DEC-195)."""
+    for text, cls in (
+        ("Can't parse emoji list: Too many emoji specified", e.TooManyEmojiSpecified),
+        ("Can't parse emoji list: Expected a Unicode emoji", e.ExpectedUnicodeEmoji),
+        ("Can't parse sticker: too many emoji specified", e.CantParseSticker),
+        ("Can't parse InputSticker: expected a Unicode emoji", e.CantParseInputSticker),
+        ("Can't parse mask position: Wrong point specified in MaskPosition", e.WrongPointSpecifiedInMaskPosition),
+        ("Can't parse sticker: Wrong point specified in MaskPosition", e.CantParseSticker),
+        ("Can't parse InputSticker: Wrong point specified in MaskPosition", e.CantParseInputSticker),
+        ("Can't parse PassportElementError: wrong source specified", e.WrongSourceSpecified),
+        (
+            "Can't parse PassportElementError: wrong Telegram Passport element type specified",
+            e.WrongTelegramPassportElementTypeSpecified,
+        ),
+        (
+            "Can't parse inline query results button: InlineQueryResultsButton must have exactly one optional field",
+            e.InlineQueryResultsButtonMustHaveExactlyOneOptional,
+        ),
+        (
+            "Can't parse InputRichBlock: Can't parse RichMessageButton: Bot username must be empty for login_url "
+            "buttons in rich messages",
+            e.BotUsernameMustBeEmptyForLoginUrlButtonsInRich,
+        ),
+        (
+            "Can't parse InputRichBlock: Bot username must be empty for login_url buttons in rich messages",
+            e.BotUsernameMustBeEmptyForLoginUrlButtonsInRich,
+        ),
+        # a RichTextButton in quote_rich_texts of the reply_parameters: sent alone
+        (
+            "Bot username must be empty for login_url buttons in rich messages",
+            e.BotUsernameMustBeEmptyForLoginUrlButtonsInRich,
+        ),
+        (
+            "Can't parse InlineQueryResult: Can't parse InputRichBlock: Can't parse RichMessageButton: Bot username "
+            "must be empty for login_url buttons in rich messages",
+            e.CantParseInlineQueryResult,
+        ),
+        (
+            "Can't parse InlineQueryResult: InputInvoiceMessageContent payload must be encoded in UTF-8",
+            e.InputInvoiceMessageContentPayloadMustBeEncodedIn,
+        ),
+        (
+            "InputInvoiceMessageContent payload must be encoded in UTF-8",
+            e.InputInvoiceMessageContentPayloadMustBeEncodedIn,
+        ),
+        ("Text buttons are not allowed in the inline keyboard", e.TextButtonsAreNotAllowedInInlineKeyboard),
+        (
+            "Can't parse InlineKeyboardButton: Text buttons are not allowed in the inline keyboard",
+            e.CantParseInlineKeyboardButton,
+        ),
+        (
+            "Can't parse InputRichBlock: Can't parse RichMessageButton: Text buttons are not allowed in the inline "
+            "keyboard",
+            e.CantParseInputRichBlock,
+        ),
+        ("Text is too long", e.TextIsTooLong),
+        ("Can't parse InputMedia: Text is too long", e.CantParseInputMedia),
+        ("Can't parse InputPollOption: Text is too long", e.CantParseInputPollOption),
+        ("photo must be uploaded as a file", e.PhotoMustBeUploadedAsFile),
+        ("Story photo must be uploaded as a file", e.StoryPhotoMustBeUploadedAsFile),
+        ("Photo must be uploaded as an InputFile", e.PhotoMustBeUploadedAsInputFile),
+        ("There is no photo in the request", e.ThereIsNoPhotoInRequest),
+        ("There is no live photo in the request", e.ThereIsNoLivePhotoInRequest),
+        ("There is no sticker file in the request", e.ThereIsNoStickerFileInRequest),
+        ("There is no sticker in the request", e.ThereIsNoStickerInRequest),
+        ("method is available only in supergroups", e.MethodForSupergroupsOnly),  # by hand, unchanged
+        (
+            "method is available only in supergroup and channel chats",
+            e.MethodIsAvailableOnlyInSupergroupAndChannelChats,
+        ),
+        ("Too many message identifiers specified", e.TooManyMessageIdentifiersSpecified),
+        ("too many messages identifiers specified", e.TooManyMessagesIdentifiersSpecified),  # tdlib's, batch 8
+    ):
+        assert type(e.error_for(400, f"Bad Request: {text}")) is cls, text
+    assert type(e.error_for(409, "Conflict: terminated by other setWebhook")) is e.TerminatedByOtherSetWebhook
+    assert issubclass(e.TerminatedByOtherSetWebhook, e.Conflict)
+    nested = {name: CATALOGUE_HINTS[name].parent for name in HINT_BATCHES["10e"] if CATALOGUE_HINTS[name].parent}
+    assert nested == {
+        "ExpectedUnicodeEmoji": "CantParseEmojiList",
+        "TooManyEmojiSpecified": "CantParseEmojiList",
+        "WrongPointSpecifiedInMaskPosition": "CantParseMaskPosition",
+        "HashIsntValidBase64EncodedString": "CantParsePassportElementError",
+        "WrongSourceSpecified": "CantParsePassportElementError",
+        "WrongTelegramPassportElementTypeSpecified": "CantParsePassportElementError",
+        "InlineQueryResultsButtonMustHaveExactlyOneOptional": "CantParseInlineQueryResultsButton",
+        "BotUsernameMustBeEmptyForLoginUrlButtonsInRich": "CantParseInputRichBlock",
+        "InputInvoiceMessageContentPayloadMustBeEncodedIn": "CantParseInlineQueryResult",
+    }
+
+
+def test_a_new_upload_and_an_ephemeral_message_are_sent_as_the_hints_say() -> None:
+    """The batch 10e hints say tgforge sends a top-level InputFile as a part named after its parameter and a nested one
+    as attach://<part> with its part (so "There is no … in the request" and "… must be uploaded as …" come only from a
+    str), an EphemeralMessageParameters() as {} (an ordinary message) and one with only
+    replace_callback_query_message without the ids, and an InlineQueryResultsButton without start_parameter or web_app
+    when neither is given."""
+    requests: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        requests.append(request)
+        return httpx.Response(200, json={"ok": True, "result": True})
+
+    photo = InputFile(b"x", filename="x.jpg")
+    with Bot(TOKEN, transport=httpx.MockTransport(handler)) as bot:
+        bot.call("setChatPhoto", chat_id=1, photo=photo)
+        bot.call("setMyProfilePhoto", photo=InputProfilePhotoStatic(photo=photo))
+        bot.call("sendMessage", chat_id=1, text="t", ephemeral_message_parameters=EphemeralMessageParameters())
+        bot.call(
+            "sendMessage",
+            chat_id=1,
+            text="t",
+            ephemeral_message_parameters=EphemeralMessageParameters(replace_callback_query_message=True),
+        )
+        bot.call("answerInlineQuery", inline_query_id="1", results=[], button=InlineQueryResultsButton(text="Log in"))
+    chat_photo, profile_photo = (request.content for request in requests[:2])
+    assert b'name="photo"; filename="x.jpg"' in chat_photo
+    assert b'{"type":"static","photo":"attach://file1"}' in profile_photo
+    assert b'name="file1"; filename="x.jpg"' in profile_photo
+    plain, replace, inline = (msgspec.json.decode(request.content) for request in requests[2:])
+    assert plain["ephemeral_message_parameters"] == {}  # no field: an ordinary message
+    assert replace["ephemeral_message_parameters"] == {"replace_callback_query_message": True}  # neither id
+    assert inline["button"] == {"text": "Log in"}  # neither start_parameter nor web_app
+
+
 @pytest.mark.parametrize(
     ("text", "name"),
     [
@@ -2083,7 +2257,10 @@ def test_a_missing_value_is_left_out_and_an_empty_list_is_sent() -> None:
             "label must be non-empty",
             "CantParseShippingOption",
         ),
-        ("Can't parse PassportElementError: hash isn't a valid base64-encoded string", "CantParsePassportElementError"),
+        (
+            "Can't parse PassportElementError: hash isn't a valid base64-encoded string",
+            "HashIsntValidBase64EncodedString",  # nested under it since batch 10e
+        ),
         ("Can't parse sticker: sticker not found", "StickerNotFound"),
         ("Can't parse InputSticker: sticker not found", "CantParseInputSticker"),
         # a text a class by hand caught at 10.5.0 keeps it, whatever wraps it (DEC-189)

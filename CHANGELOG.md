@@ -16,6 +16,12 @@ update job; fixes, conveniences and deprecations by hand.
   `CantParsePreparedKeyboardButton` (`save_prepared_keyboard_button`) and `CantParseReplyKeyboardButton` (a
   `ReplyKeyboardMarkup`). A text a named error of 10.5.0 caught raises it again wherever it comes, also inside
   "Can't parse entities: …" (a longer pattern by hand wins there again, as in 10.5.0).
+- 40 more named errors, each with a hint saying what to do: a file the Bot API server takes only as a new upload or
+  did not find in the request, a list over its limit, a field combination or chat type a method does not take, e.g.
+  `ThereIsNoPhotoInRequest`, `StoryPhotoMustBeUploadedAsFile`, `TooManyMessageIdentifiersSpecified`,
+  `TextIsTooLong`, `TextButtonsAreNotAllowedInInlineKeyboard`, `UserIsNotAdministrator`, a `BadRequest` each,
+  `TerminatedByOtherSetWebhook` (a `Conflict`), and the classes nested under the "Can't parse <X>: …" errors, such as
+  `TooManyEmojiSpecified` (a `CantParseEmojiList`) and `WrongSourceSpecified` (a `CantParsePassportElementError`).
 - 57 more named errors, each with a hint saying what to do: a parameter, or a field of one, the Bot API server found
   missing, empty or of an unknown value, e.g. `UnsupportedParseMode`, `MessageIdentifierIsNotSpecified`,
   `ParameterPricesIsRequired`, `RichMessageMustBeNonEmpty`, `InvalidChatIdSpecified`, a `BadRequest` each, and the

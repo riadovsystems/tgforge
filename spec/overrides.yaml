@@ -5047,17 +5047,18 @@ errors:
     name: CantParseEmojiList
     hint: >-
       emoji_list of set_sticker_emoji_list is JSON but no valid list of emoji; the text after the colon says why: no
-      JSON array, more than 20 items, or an item that is not a single Unicode emoji (an empty list raises its subclass
-      EmojiListMustBeNonEmpty, an item that is not a str EmojiMustBeString). Pass a list of 1-20 emoji, such as
-      ["👍"].
+      JSON array (an empty list raises its subclass EmojiListMustBeNonEmpty, more than 20 items TooManyEmojiSpecified,
+      an item that is not a str EmojiMustBeString, an item that is not one Unicode emoji ExpectedUnicodeEmoji). Pass a
+      list of 1-20 emoji, such as ["👍"].
   - entry: "can't parse inline query results button"
     error_code: 400
     name: CantParseInlineQueryResultsButton
     hint: >-
       button of answer_inline_query is JSON but no valid InlineQueryResultsButton; the text after the colon says why:
-      no text, or neither start_parameter nor web_app set (a button that is no JSON object raises its subclass
-      InlineQueryResultsButtonMustBeObject). Pass an InlineQueryResultsButton with text and exactly one of
-      start_parameter or web_app.
+      no text, or a web_app without url (a button that is no JSON object raises its subclass
+      InlineQueryResultsButtonMustBeObject, one with neither start_parameter nor web_app
+      InlineQueryResultsButtonMustHaveExactlyOneOptional). Pass an InlineQueryResultsButton with text and exactly one
+      of start_parameter or web_app.
   - entry: "can't parse inlinekeyboardbutton"
     error_code: 400
     name: CantParseInlineKeyboardButton
@@ -5082,13 +5083,14 @@ errors:
     name: CantParseInlineQueryResult
     hint: >-
       An item of results of answer_inline_query is no valid InlineQueryResult; the text after the colon says which field
-      and why: a missing field, or an item of its reply_markup, caption_entities or input_message_content (the
-      entities, prices or suggested tip amounts of the content, the blocks or media of a rich message) whose own "Can't
-      parse …: …" text follows, such as "Can't parse InlineKeyboardButton: …": they all raise this class, the outermost
-      wrapper (an item that is no JSON object raises its subclass InlineQueryResultMustBeObject, an unknown type
-      IsUnsupportedForInlineQueryResult, and an article whose input_message_content holds no content
-      InputMessageContentIsNotSpecified). Pass InlineQueryResult objects with their required fields set. A text that can't
-      be parsed with parse_mode raises CantParseEntities, and an empty legacy message_text field (no
+      and why: a missing field, or an item of its reply_markup, caption_entities or input_message_content (the entities,
+      prices or suggested tip amounts of the content, the blocks or media of a rich message) whose own "Can't parse …:
+      …" text follows, such as "Can't parse InlineKeyboardButton: …": they all raise this class, the outermost wrapper
+      (an item that is no JSON object raises its subclass InlineQueryResultMustBeObject, an unknown type
+      IsUnsupportedForInlineQueryResult, an article whose input_message_content holds no content
+      InputMessageContentIsNotSpecified, and an invoice payload that is no valid UTF-8
+      InputInvoiceMessageContentPayloadMustBeEncodedIn). Pass InlineQueryResult objects with their required fields set.
+      A text that can't be parsed with parse_mode raises CantParseEntities, and an empty legacy message_text field (no
       input_message_content) MessageTextIsEmpty.
   - entry: "can't parse inputchecklist"
     error_code: 400
@@ -5153,13 +5155,14 @@ errors:
       InputRichBlockListItem: …", "Can't parse PageBlockTableCell: …" or "Can't parse RichMessageButton: …" follows):
       they all raise this class, the outermost wrapper. Pass InputRichBlock objects with their required fields set: each
       InputRichBlockListItem with its blocks, each RichBlockTableCell with an align of left, center or right and a
-      valign of top, middle or bottom, each RichMessageButton with text and exactly one action field (no bot_username in
-      a login_url). A block, a list item, a caption, a table cell or a button that is no JSON object raises its
+      valign of top, middle or bottom, each RichMessageButton with text and exactly one action field. A block, a list
+      item, a caption, a table cell or a button that is no JSON object raises its
       subclass ObjectExpectedAsInputRichMessageBlock, ObjectExpectedAsInputRichBlockListItem,
       RichBlockCaptionMustBeObject, RichBlockTableCellMustBeObject or InlineButtonMustBeObject; an align or a valign of
       another value InvalidHorizontalAlignmentSpecified or InvalidVerticalAlignmentSpecified, the media of a media
       block of another type UnexpectedMediaType, a RichText of an unknown type UnsupportedRichTextType, and a RichText
-      that is a number or a boolean InvalidRichTextSpecified. A block inside answer_inline_query's results raises
+      that is a number or a boolean InvalidRichTextSpecified, and a login_url with a bot_username
+      BotUsernameMustBeEmptyForLoginUrlButtonsInRich. A block inside answer_inline_query's results raises
       CantParseInlineQueryResult.
   - entry: "can't parse inputrichblocklistitem"
     error_code: 400
@@ -5243,9 +5246,9 @@ errors:
     name: CantParseMaskPosition
     hint: >-
       mask_position of set_sticker_mask_position is JSON but no valid MaskPosition; the text after the colon says why:
-      a point other than forehead, eyes, mouth or chin, or no x_shift, y_shift or scale (a mask_position that is no
-      JSON object raises its subclass MaskPositionMustBeObject). Pass a
-      MaskPosition, or leave mask_position out to remove it.
+      no point, x_shift, y_shift or scale, or one of another type (a mask_position that is no JSON object raises its
+      subclass MaskPositionMustBeObject, a point other than forehead, eyes, mouth and chin
+      WrongPointSpecifiedInMaskPosition). Pass a MaskPosition, or leave mask_position out to remove it.
   - entry: "can't parse menu button"
     error_code: 400
     name: CantParseMenuButton
@@ -5279,9 +5282,10 @@ errors:
     name: CantParsePassportElementError
     hint: >-
       An item of errors of set_passport_data_errors is no valid PassportElementError; the text after the colon says why:
-      no JSON object, an unknown type or source, no message, or a file hash that is not valid base64 (an item of
-      file_hashes that is not a str raises its subclass HashMustBeString). Pass PassportElementError objects with their
-      source, type, message and hashes as received.
+      no JSON object, or a missing field, such as message or the hash of its source (an unknown type raises its subclass
+      WrongTelegramPassportElementTypeSpecified, an unknown source WrongSourceSpecified, a hash that is not valid base64
+      HashIsntValidBase64EncodedString, an item of file_hashes that is not a str HashMustBeString). Pass
+      PassportElementError objects with their source, type, message and hashes as received.
   - entry: "can't parse reactiontype"
     error_code: 400
     name: CantParseReactionType
@@ -5295,9 +5299,9 @@ errors:
     error_code: 400
     inside: CantParseInputRichBlock
     hint: >-
-      A button of buttons of an InputRichBlockButtons is no valid RichMessageButton (its text, an unknown style, a
-      bot_username in a login_url, or a button with no action field; a button that is no JSON object raises the
-      subclass InlineButtonMustBeObject). The Bot API server reads these
+      A button of buttons of an InputRichBlockButtons is no valid RichMessageButton (its text, an unknown style, or a
+      button with no action field; a button that is no JSON object raises the subclass InlineButtonMustBeObject, a
+      bot_username in a login_url BotUsernameMustBeEmptyForLoginUrlButtonsInRich). The Bot API server reads these
       buttons only inside a block of an InputRichMessage, so this text comes only after "Can't parse InputRichBlock: "
       (in a result of answer_inline_query that text comes inside "Can't parse InlineQueryResult: …" in turn): give each
       RichMessageButton text and exactly one action field.
@@ -6067,6 +6071,306 @@ errors:
       with its required fields, a non-empty message_text for text. It comes alone from save_prepared_inline_message,
       answer_web_app_query or answer_guest_query, and inside "Can't parse InlineQueryResult: …" from
       answer_inline_query: this class both ways.
+  # batch 10e: request parsing, the rest (files that must be uploaded, encodings, field combinations, limits, chat
+  # types)
+  - entry: "animated sticker must be uploaded as an inputfile"
+    error_code: 400
+    name: AnimatedStickerMustBeUploadedAsInputFile
+    hint: >-
+      create_new_sticker_set without stickers, or add_sticker_to_set or replace_sticker_in_set without sticker, took
+      the old form of these methods (tgs_sticker, which the Bot API docs no longer list: bot.call() only), and its
+      tgs_sticker is a str (a file_id or a URL) or an attach:// name whose file is not in the request: that form takes
+      an animated sticker as a new upload only. Pass an InputSticker with format "animated" in sticker or stickers.
+  - entry: "video sticker must be uploaded as an inputfile"
+    error_code: 400
+    name: VideoStickerMustBeUploadedAsInputFile
+    hint: >-
+      create_new_sticker_set without stickers, or add_sticker_to_set or replace_sticker_in_set without sticker, took
+      the old form of these methods (webm_sticker, which the Bot API docs no longer list: bot.call() only), and its
+      webm_sticker is a str (a file_id or a URL) or an attach:// name whose file is not in the request: that form takes
+      a video sticker as a new upload only. Pass an InputSticker with format "video" in sticker or stickers.
+  - entry: "there is no sticker file in the request"
+    error_code: 400
+    name: ThereIsNoStickerFileInRequest
+    hint: >-
+      add_sticker_to_set or replace_sticker_in_set got no sticker, or create_new_sticker_set no stickers (tgforge
+      leaves out a None), and none of the old png_sticker, tgs_sticker and webm_sticker parameters the Bot API docs no
+      longer list either: pass an InputSticker as sticker, or a list of them as stickers.
+  - entry: 'field "receiver_user_id" or "callback_query_id" must be specified'
+    error_code: 400
+    name: FieldReceiverUserIdOrCallbackQueryIdMustBe
+    hint: >-
+      ephemeral_message_parameters of a send method has another field set, such as
+      EphemeralMessageParameters(replace_callback_query_message=True), but neither receiver_user_id nor
+      callback_query_id (or both are 0): give receiver_user_id (the user who will receive the message) or
+      callback_query_id (an ephemeral reply to that callback query). An EphemeralMessageParameters with no field set
+      sends an ordinary message instead.
+  - entry: "method is available only in groups and supergroups"
+    error_code: 400
+    name: MethodIsAvailableOnlyInGroupsAndSupergroups
+    hint: >-
+      set_chat_administrator_custom_title or set_chat_member_tag got the chat_id of a private chat or a channel: custom
+      titles and member tags exist in groups and supergroups only, so pass such a chat.
+  - entry: "method is available only in supergroup and channel chats"
+    error_code: 400
+    name: MethodIsAvailableOnlyInSupergroupAndChannelChats
+    hint: >-
+      promote_chat_member or unban_chat_member got the chat_id of a basic group or a private chat: the Bot API server
+      takes these methods for supergroups and channels only. A basic group becomes a supergroup when its owner upgrades
+      it, under a new chat id (Message.migrate_to_chat_id).
+  - entry: "only the owner can edit their custom title"
+    error_code: 400
+    name: OnlyOwnerCanEditTheirCustomTitle
+    hint: >-
+      user_id of set_chat_administrator_custom_title is the chat's owner: no bot can set the owner's custom title, only
+      the owner in a Telegram app. Set titles of administrators the bot may edit, such as those it promoted.
+  - entry: "user is not an administrator"
+    error_code: 400
+    name: UserIsNotAdministrator
+    hint: >-
+      user_id of set_chat_administrator_custom_title is no administrator of the chat (a member, a restricted or banned
+      user, or one not in the chat): promote the user with promote_chat_member first, then set the title.
+  - entry: "there are no administrators in the private chat"
+    error_code: 400
+    name: ThereAreNoAdministratorsInPrivateChat
+    hint: >-
+      get_chat_administrators got the chat_id of a private chat (a user's id): call it for a group, a supergroup or a
+      channel.
+  - entry: "photo must be uploaded as a file"
+    error_code: 400
+    name: PhotoMustBeUploadedAsFile
+    hint: >-
+      The photo of an InputProfilePhotoStatic, or the animation of an InputProfilePhotoAnimated (photo of
+      set_my_profile_photo or set_business_account_profile_photo), is a str (a file_id or a URL) or an attach:// name
+      whose file is not in the request: a profile photo can't be reused, so pass an InputFile, which tgforge sends as a
+      file part of its own.
+  - entry: "photo must be uploaded as an inputfile"
+    error_code: 400
+    name: PhotoMustBeUploadedAsInputFile
+    hint: >-
+      photo of set_chat_photo is a str (a file_id or a URL) or an attach:// name whose file is not in the request: a
+      chat photo must be a new upload, so pass an InputFile.
+  - entry: "story photo must be uploaded as a file"
+    error_code: 400
+    name: StoryPhotoMustBeUploadedAsFile
+    hint: >-
+      The photo of an InputStoryContentPhoto (content of post_story or edit_story) is a str (a file_id or a URL) or an
+      attach:// name whose file is not in the request: a story photo can't be reused, so pass an InputFile, which
+      tgforge sends as a file part of its own.
+  - entry: "story video must be uploaded as a file"
+    error_code: 400
+    name: StoryVideoMustBeUploadedAsFile
+    hint: >-
+      The video of an InputStoryContentVideo (content of post_story or edit_story) is a str (a file_id or a URL) or an
+      attach:// name whose file is not in the request: a story video can't be reused, so pass an InputFile, which
+      tgforge sends as a file part of its own.
+  - entry: "suggested post price must be divisible by 10000000 nanograms"
+    error_code: 400
+    name: SuggestedPostPriceMustBeDivisibleBy10000000
+    hint: >-
+      The price of suggested_post_parameters has currency "TON" and an amount in nanograms that is not a multiple of
+      10000000 (0.01 TON): pass a multiple, such as 10000000 for 0.01 TON.
+  - entry: "text buttons are not allowed in the inline keyboard"
+    error_code: 400
+    name: TextButtonsAreNotAllowedInInlineKeyboard
+    hint: >-
+      A button of an inline keyboard has text but no action: none of url and callback_data non-empty, nor web_app,
+      login_url, switch_inline_query, switch_inline_query_current_chat, switch_inline_query_chosen_chat, copy_text,
+      callback_game or pay set. Give it exactly one; a button with text only is a KeyboardButton of a
+      ReplyKeyboardMarkup. This class comes only from the button of a RichTextButton in quote_rich_texts of the
+      reply_parameters: in reply_markup the text comes inside "Can't parse InlineKeyboardButton: …" and raises
+      CantParseInlineKeyboardButton, in a button of a rich message CantParseInputRichBlock, in a result of
+      answer_inline_query CantParseInlineQueryResult.
+  - entry: "text is too long"
+    error_code: 400
+    name: TextIsTooLong
+    hint: >-
+      A text, caption, poll question or explanation, quote or other formatted text is longer than 32768 bytes in UTF-8
+      as sent, before parse_mode is applied: the Bot API server refuses it before Telegram's own limits apply (4096
+      characters of a message, 1024 of a caption). Shorten it, or send a long text or caption with split=True
+      (send_message, send_<media>), which sends it in parts. Inside an object the server parses (an InputMedia, an
+      InputPollOption, an InputChecklist, a result of answer_inline_query) it raises that object's "Can't parse …"
+      class instead.
+  - entry: "the payload must be encoded in utf-8"
+    error_code: 400
+    name: PayloadMustBeEncodedInUtf8
+    hint: >-
+      tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram
+      saw invalid UTF-8 in the payload of send_invoice or create_invoice_link: the request was changed after tgforge
+      encoded it, by a proxy or a modified Bot API server in between.
+  - entry: "there is no animation in the request"
+    error_code: 400
+    name: ThereIsNoAnimationInRequest
+    hint: >-
+      animation of send_animation is missing or an empty str (tgforge leaves out a None), or an attach:// name whose
+      file is not in the request: pass a file_id, an HTTP URL or an InputFile, which tgforge sends as a file part of
+      its own.
+  - entry: "there is no audio in the request"
+    error_code: 400
+    name: ThereIsNoAudioInRequest
+    hint: >-
+      audio of send_audio is missing or an empty str (tgforge leaves out a None), or an attach:// name whose file is
+      not in the request: pass a file_id, an HTTP URL or an InputFile, which tgforge sends as a file part of its own.
+  - entry: "there is no document in the request"
+    error_code: 400
+    name: ThereIsNoDocumentInRequest
+    hint: >-
+      document of send_document is missing or an empty str (tgforge leaves out a None), or an attach:// name whose file
+      is not in the request: pass a file_id, an HTTP URL or an InputFile, which tgforge sends as a file part of its
+      own.
+  - entry: "there is no live photo in the request"
+    error_code: 400
+    name: ThereIsNoLivePhotoInRequest
+    hint: >-
+      live_photo of send_live_photo is missing or an empty str (tgforge leaves out a None), or an attach:// name whose
+      file is not in the request: pass the video of the live photo as a file_id or an InputFile (the Bot API docs
+      don't support a URL for live photos).
+  - entry: "there is no photo in the request"
+    error_code: 400
+    name: ThereIsNoPhotoInRequest
+    hint: >-
+      photo of send_photo, send_live_photo or set_chat_photo is missing or an empty str (tgforge leaves out a None), or,
+      in send_photo or send_live_photo, an attach:// name whose file is not in the request: pass a file_id, an HTTP URL
+      (send_photo only) or an InputFile; set_chat_photo takes an InputFile only.
+  - entry: "there is no sticker in the request"
+    error_code: 400
+    name: ThereIsNoStickerInRequest
+    hint: >-
+      sticker of send_sticker is missing or an empty str (tgforge leaves out a None), or an attach:// name whose file
+      is not in the request: pass a file_id, an HTTP URL of a .WEBP sticker, or an InputFile with a .WEBP, .TGS or
+      .WEBM sticker.
+  - entry: "there is no video in the request"
+    error_code: 400
+    name: ThereIsNoVideoInRequest
+    hint: >-
+      video of send_video is missing or an empty str (tgforge leaves out a None), or an attach:// name whose file is
+      not in the request: pass a file_id, an HTTP URL or an InputFile, which tgforge sends as a file part of its own.
+  - entry: "there is no video note in the request"
+    error_code: 400
+    name: ThereIsNoVideoNoteInRequest
+    hint: >-
+      video_note of send_video_note is missing or an empty str (tgforge leaves out a None), or an attach:// name whose
+      file is not in the request: pass a file_id or an InputFile (the Bot API docs don't support a URL for video
+      notes).
+  - entry: "there is no voice in the request"
+    error_code: 400
+    name: ThereIsNoVoiceInRequest
+    hint: >-
+      voice of send_voice is missing or an empty str (tgforge leaves out a None), or an attach:// name whose file is
+      not in the request: pass a file_id, an HTTP URL or an InputFile, which tgforge sends as a file part of its own.
+  - entry: "too many items specified"
+    error_code: 400
+    name: TooManyItemsSpecified
+    hint: >-
+      country_codes of send_poll has more than 12 items: pass up to 12 two-letter ISO 3166-1 alpha-2 country codes.
+  - entry: "too many message identifiers specified"
+    error_code: 400
+    name: TooManyMessageIdentifiersSpecified
+    hint: >-
+      message_ids of forward_messages, copy_messages, delete_messages or delete_business_messages has more than 100
+      items: send the ids in calls of up to 100 each.
+  - entry: "too many user identifiers specified"
+    error_code: 400
+    name: TooManyUserIdentifiersSpecified
+    hint: >-
+      added_user_ids of set_managed_bot_access_settings has more than 10 items: pass up to 10 user ids besides the
+      bot's owner.
+  - entry: "wrong parameter action in request"
+    error_code: 400
+    name: WrongParameterActionInRequest
+    hint: >-
+      action of send_chat_action is none of typing, upload_photo, record_video, upload_video, record_voice,
+      upload_voice, upload_document, choose_sticker, find_location, record_video_note and upload_video_note (the Bot API
+      server ignores their case, but not surrounding spaces; an empty action fails too): pass one of them, such as
+      action="typing".
+  - entry: "terminated by other setwebhook"
+    error_code: 409
+    name: TerminatedByOtherSetWebhook
+    hint: >-
+      A set_webhook or delete_webhook call was still in progress (the Bot API server was closing the old webhook or
+      checking the new one) when another set_webhook or delete_webhook of the same bot came in, which cancelled it: the
+      later call decides the webhook. Set the webhook from one place only, and wait for each call's answer before the
+      next.
+  - entry: "expected a unicode emoji"
+    error_code: 400
+    name: ExpectedUnicodeEmoji
+    parent: CantParseEmojiList
+    hint: >-
+      An item of emoji_list of set_sticker_emoji_list is not one Unicode emoji (a word, an emoticon such as ":)", or
+      two emoji in one str): pass each emoji as an item of its own, such as ["👍", "🔥"]. The emoji_list of an
+      InputSticker gets the same text inside "Can't parse sticker: …" or "Can't parse InputSticker: …", which raise
+      CantParseSticker and CantParseInputSticker.
+  - entry: "too many emoji specified"
+    error_code: 400
+    name: TooManyEmojiSpecified
+    parent: CantParseEmojiList
+    hint: >-
+      emoji_list of set_sticker_emoji_list has more than 20 items: pass 1-20 emoji. The emoji_list of an InputSticker
+      gets the same text inside "Can't parse sticker: …" or "Can't parse InputSticker: …", which raise CantParseSticker
+      and CantParseInputSticker.
+  - entry: "wrong point specified in maskposition"
+    error_code: 400
+    name: WrongPointSpecifiedInMaskPosition
+    parent: CantParseMaskPosition
+    hint: >-
+      The point of mask_position of set_sticker_mask_position (or of the legacy png_sticker form of the sticker
+      methods, bot.call() only) is none of "forehead", "eyes", "mouth" and "chin" (the Bot API server ignores their
+      case and surrounding spaces): pass a MaskPosition with one of them. The mask_position of an InputSticker gets the
+      same text inside "Can't parse sticker: …" or "Can't parse InputSticker: …", which raise CantParseSticker and
+      CantParseInputSticker.
+  - entry: "hash isn't a valid base64-encoded string"
+    error_code: 400
+    name: HashIsntValidBase64EncodedString
+    parent: CantParsePassportElementError
+    hint: >-
+      A hash of a PassportElementError (errors of set_passport_data_errors: its element_hash, data_hash, file_hash or
+      an item of file_hashes) is not valid base64: pass each hash as Telegram gave it, base64-encoded, such as the hash
+      of the EncryptedPassportElement, or the data_hash or file_hash of the decrypted credentials.
+  - entry: "wrong source specified"
+    error_code: 400
+    name: WrongSourceSpecified
+    parent: CantParsePassportElementError
+    hint: >-
+      The source of a PassportElementError (errors of set_passport_data_errors) is none of "data", "front_side",
+      "reverse_side", "selfie", "file", "files", "translation_file", "translation_files" and "unspecified". The
+      PassportElementError classes send their source themselves, so a hand-built dict was sent (bot.call()): pass one
+      of them.
+  - entry: "wrong telegram passport element type specified"
+    error_code: 400
+    name: WrongTelegramPassportElementTypeSpecified
+    parent: CantParsePassportElementError
+    hint: >-
+      The type of a PassportElementError (errors of set_passport_data_errors) is no Telegram Passport element type
+      (personal_details, passport, driver_license, identity_card, internal_passport, address, utility_bill,
+      bank_statement, rental_agreement, passport_registration, temporary_registration, phone_number or email; the Bot
+      API server compares them case-sensitively): pass the type of the element with the error, such as
+      EncryptedPassportElement.type.
+  - entry: "inlinequeryresultsbutton must have exactly one optional field"
+    error_code: 400
+    name: InlineQueryResultsButtonMustHaveExactlyOneOptional
+    parent: CantParseInlineQueryResultsButton
+    hint: >-
+      button of answer_inline_query has text but neither start_parameter nor web_app: set one of them, such as
+      InlineQueryResultsButton(text="Log in", start_parameter="login") (with both set, the Bot API server takes
+      start_parameter).
+  - entry: "bot username must be empty for login_url buttons in rich messages"
+    error_code: 400
+    name: BotUsernameMustBeEmptyForLoginUrlButtonsInRich
+    parent: CantParseInputRichBlock
+    hint: >-
+      The login_url of a RichMessageButton (a button of an InputRichBlockButtons, or the button of a RichTextButton) has
+      a bot_username: a login button of a rich message takes none, so leave bot_username out. In a block of an
+      InputRichMessage the text comes inside "Can't parse InputRichBlock: …", and from a RichTextButton in
+      quote_rich_texts of the reply_parameters alone: this class both ways; in a result of answer_inline_query it
+      raises CantParseInlineQueryResult.
+  - entry: "inputinvoicemessagecontent payload must be encoded in utf-8"
+    error_code: 400
+    name: InputInvoiceMessageContentPayloadMustBeEncodedIn
+    parent: CantParseInlineQueryResult
+    hint: >-
+      tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram
+      saw invalid UTF-8 in the payload of an InputInvoiceMessageContent (the input_message_content of an inline query
+      result): the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
   # --- 409 Conflict ----------------------------------------------------------------------------------------------
   - name: TerminatedByOtherGetUpdates
     error_code: 409
