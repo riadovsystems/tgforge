@@ -1,5 +1,395 @@
 # Errors (6)
 
+## `InviteLinkMustBeNonEmpty`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “invite link must be non-empty”: Telegram sends “Bad Request: invite link must be non-empty” (the error catalogue).
+
+What to do: edit_chat_invite_link, edit_chat_subscription_invite_link or revoke_chat_invite_link got an empty invite_link: pass the ChatInviteLink.invite_link of a link the bot created.
+
+```python
+class InviteLinkMustBeNonEmpty(BadRequest)
+```
+
+## `InviteRequestDeclined`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “invite_request_declined”: Telegram sends “Bad Request: INVITE_REQUEST_DECLINED” (the error catalogue).
+
+What to do: Telegram's servers answered a join of the chat with INVITE_REQUEST_DECLINED: an administrator declined the request to join. Only users join chats (a bot is added), so the Bot API's methods never cause this: seen from a bot, the Bot API server in use is a modified one; ask its operator.
+
+```python
+class InviteRequestDeclined(BadRequest)
+```
+
+## `InviteRequestSent`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “invite_request_sent”: Telegram sends “Bad Request: INVITE_REQUEST_SENT” (the error catalogue).
+
+What to do: Telegram's servers answered a join of the chat with INVITE_REQUEST_SENT: the join waits for an administrator's approval. Only users join chats, by an invite link or a username (a bot is added), so the Bot API's methods never cause this: seen from a bot, the Bot API server in use is a modified one; ask its operator.
+
+```python
+class InviteRequestSent(BadRequest)
+```
+
+## `InvoiceBotStartParameterMustBeEncodedInUtf8`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “invoice bot start parameter must be encoded in utf-8”: Telegram sends “Bad Request: invoice bot start parameter must be encoded in UTF-8” (the error catalogue).
+
+What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in the start_parameter of send_invoice: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
+
+```python
+class InvoiceBotStartParameterMustBeEncodedInUtf8(BadRequest)
+```
+
+## `InvoiceCurrencyMustBeEncodedInUtf8`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “invoice currency must be encoded in utf-8”: Telegram sends “Bad Request: invoice currency must be encoded in UTF-8” (the error catalogue).
+
+What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in the currency of send_invoice, create_invoice_link or an InputInvoiceMessageContent: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
+
+```python
+class InvoiceCurrencyMustBeEncodedInUtf8(BadRequest)
+```
+
+## `InvoiceDescriptionMustBeEncodedInUtf8`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “invoice description must be encoded in utf-8”: Telegram sends “Bad Request: invoice description must be encoded in UTF-8” (the error catalogue).
+
+What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in the description of send_invoice, create_invoice_link or an InputInvoiceMessageContent: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
+
+```python
+class InvoiceDescriptionMustBeEncodedInUtf8(BadRequest)
+```
+
+## `InvoiceMustBeNonEmpty`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “invoice must be non-empty”: Telegram sends “Bad Request: invoice must be non-empty” (the error catalogue).
+
+What to do: tdlib got an invoice message without its invoice; the Bot API server always builds one for send_invoice, create_invoice_link and an InputInvoiceMessageContent, so a bot sees this only from a modified Bot API server; ask its operator.
+
+```python
+class InvoiceMustBeNonEmpty(BadRequest)
+```
+
+## `InvoicePhotoUrlMustBeEncodedInUtf8`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “invoice photo url must be encoded in utf-8”: Telegram sends “Bad Request: invoice photo URL must be encoded in UTF-8” (the error catalogue).
+
+What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in the photo_url of send_invoice, create_invoice_link or an InputInvoiceMessageContent: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
+
+```python
+class InvoicePhotoUrlMustBeEncodedInUtf8(BadRequest)
+```
+
+## `InvoiceProviderDataMustBeEncodedInUtf8`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “invoice provider data must be encoded in utf-8”: Telegram sends “Bad Request: invoice provider data must be encoded in UTF-8” (the error catalogue).
+
+What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in the provider_data of send_invoice, create_invoice_link or an InputInvoiceMessageContent: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
+
+```python
+class InvoiceProviderDataMustBeEncodedInUtf8(BadRequest)
+```
+
+## `InvoiceProviderTokenMustBeEncodedInUtf8`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “invoice provider token must be encoded in utf-8”: Telegram sends “Bad Request: invoice provider token must be encoded in UTF-8” (the error catalogue).
+
+What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in the provider_token of send_invoice, create_invoice_link or an InputInvoiceMessageContent: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
+
+```python
+class InvoiceProviderTokenMustBeEncodedInUtf8(BadRequest)
+```
+
+## `InvoiceTermsOfServiceUrlMustBeEncodedInUtf8`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “invoice terms of service url must be encoded in utf-8”: Telegram sends “Bad Request: invoice terms of service URL must be encoded in UTF-8” (the error catalogue).
+
+What to do: tdlib checks the terms of service URLs of an invoice, which the Bot API server always sends empty (no Bot API method has such a parameter), so a bot sees this only from a modified Bot API server; ask its operator.
+
+```python
+class InvoiceTermsOfServiceUrlMustBeEncodedInUtf8(BadRequest)
+```
+
+## `InvoiceTitleMustBeEncodedInUtf8`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “invoice title must be encoded in utf-8”: Telegram sends “Bad Request: invoice title must be encoded in UTF-8” (the error catalogue).
+
+What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in the title of send_invoice, create_invoice_link or an InputInvoiceMessageContent: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
+
+```python
+class InvoiceTitleMustBeEncodedInUtf8(BadRequest)
+```
+
+## `IsReservedAndMustBeEscapedWithPreceding`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't parse entities: …is reserved and must be escaped with the preceding '\”, the text of `CantParseEntities` around “Bad Request: character '…' is reserved and must be escaped with the preceding '\'”, or that text alone (the error catalogue).
+
+What to do: In MarkdownV2 the characters _*[]()~`>#+-=|{}.! must be escaped with "\" when they are plain text: escape them (a helper over the text), or use parse_mode="HTML".
+
+```python
+class IsReservedAndMustBeEscapedWithPreceding(CantParseEntities)
+```
+
+## `JoinGuardTimeout`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “join_guard_timeout”: Telegram sends “Bad Request: JOIN_GUARD_TIMEOUT” (the error catalogue).
+
+What to do: Telegram's servers answered a join of the chat with JOIN_GUARD_TIMEOUT. Only users join chats (a bot is added), so the Bot API's methods never cause this: seen from a bot, the Bot API server in use is a modified one; ask its operator.
+
+```python
+class JoinGuardTimeout(BadRequest)
+```
+
+## `KeyboardButtonTextMustBeEncodedInUtf8`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “keyboard button text must be encoded in utf-8”: Telegram sends “Bad Request: keyboard button text must be encoded in UTF-8” (the error catalogue).
+
+What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in the text of a reply keyboard button (a KeyboardButton, or the button of save_prepared_keyboard_button): the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
+
+```python
+class KeyboardButtonTextMustBeEncodedInUtf8(BadRequest)
+```
+
+## `KeyboardButtonTextMustBeNonEmpty`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “keyboard button text must be non-empty”: Telegram sends “Bad Request: keyboard button text must be non-empty” (the error catalogue).
+
+What to do: A reply keyboard button has an icon_custom_emoji_id but an empty text (a button with neither is left out without an error), or the button of save_prepared_keyboard_button has an empty text: give the button a text.
+
+```python
+class KeyboardButtonTextMustBeNonEmpty(BadRequest)
+```
+
+## `KeyboardButtonWebApp`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “keyboard button web app”: Telegram sends “Bad Request: keyboard button Web App …” (the error catalogue).
+
+What to do: The web_app.url of a reply keyboard button (a KeyboardButton, or the button of save_prepared_keyboard_button) is not a valid HTTPS URL (the rest of the text says why): give the Web App's https:// URL with a full host name.
+
+```python
+class KeyboardButtonWebApp(BadRequest)
+```
+
+## `KeywordsMustBeEncodedInUtf8`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “keywords must be encoded in utf-8”: Telegram sends “Bad Request: keywords must be encoded in UTF-8” (the error catalogue).
+
+What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in the keywords of an InputSticker: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
+
+```python
+class KeywordsMustBeEncodedInUtf8(BadRequest)
+```
+
+## `LanguageMustBeEncodedInUtf8`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “language must be encoded in utf-8”: Telegram sends “Bad Request: language must be encoded in UTF-8” (the error catalogue).
+
+What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in the language of an InputRichBlockPreformatted: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
+
+```python
+class LanguageMustBeEncodedInUtf8(BadRequest)
+```
+
+## `LastNameMustBeEncodedInUtf8`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “last name must be encoded in utf-8”: Telegram sends “Bad Request: last name must be encoded in UTF-8” (the error catalogue).
+
+What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in the last_name of a contact: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
+
+```python
+class LastNameMustBeEncodedInUtf8(BadRequest)
+```
+
+## `LimitMustBeNonNegative`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “limit must be non-negative”: Telegram sends “Bad Request: limit must be non-negative” (the error catalogue).
+
+What to do: tdlib got a negative limit for a list (of Star transactions, gifts or another); the Bot API server clamps the limit of its methods into the documented range itself, so a bot sees this only from a modified Bot API server; ask its operator.
+
+```python
+class LimitMustBeNonNegative(BadRequest)
+```
+
+## `LimitMustBePositive`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “limit must be positive”: Telegram sends “Bad Request: limit must be positive” (the error catalogue).
+
+What to do: tdlib got a limit of 0 or less for a list of its message queries; the Bot API server sets or clamps the limits it passes there itself, so a bot sees this only from a modified Bot API server; ask its operator.
+
+```python
+class LimitMustBePositive(BadRequest)
+```
+
+## `LinkPreviewUrlMustBeEncodedInUtf8`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “link preview url must be encoded in utf-8”: Telegram sends “Bad Request: link preview URL must be encoded in UTF-8” (the error catalogue).
+
+What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in link_preview_options.url: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
+
+```python
+class LinkPreviewUrlMustBeEncodedInUtf8(BadRequest)
+```
+
+## `LinkToUserCantBeUsedInLoginUrlButtons`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “link to a user can't be used in login url buttons”: Telegram sends “Bad Request: link to a user can't be used in login URL buttons” (the error catalogue).
+
+What to do: The login_url.url of an inline keyboard button or a RichMessageButton is a tg://user?id= link: give the https:// URL of the page that logs the user in.
+
+```python
+class LinkToUserCantBeUsedInLoginUrlButtons(BadRequest)
+```
+
+## `LinkToUserCantBeUsedInWebAppButton`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “link to a user can't be used in the web app button”: Telegram sends “Bad Request: link to a user can't be used in the Web App button” (the error catalogue).
+
+What to do: The web_app.url of answer_inline_query's InlineQueryResultsButton is a tg://user?id= link: give the https:// URL of the Web App to open.
+
+```python
+class LinkToUserCantBeUsedInWebAppButton(BadRequest)
+```
+
+## `LinkToUserCantBeUsedInWebAppUrlButtons`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “link to a user can't be used in web app url buttons”: Telegram sends “Bad Request: link to a user can't be used in Web App URL buttons” (the error catalogue).
+
+What to do: The web_app.url of an inline keyboard button, a RichMessageButton or a reply keyboard button is a tg://user?id= link: give the https:// URL of the Web App to open.
+
+```python
+class LinkToUserCantBeUsedInWebAppUrlButtons(BadRequest)
+```
+
+## `ListItemMustBeNonEmpty`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “list item must be non-empty”: Telegram sends “Bad Request: list item must be non-empty” (the error catalogue).
+
+What to do: tdlib got an empty item in the items of a rich message's list; the Bot API server builds one item for each InputRichBlockListItem it accepts, never an empty one, so a bot sees this only from a modified Bot API server; ask its operator.
+
+```python
+class ListItemMustBeNonEmpty(BadRequest)
+```
+
+## `ListMustBeEitherOrderedOrUnordered`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “list must be either ordered or unordered”: Telegram sends “Bad Request: list must be either ordered or unordered” (the error catalogue).
+
+What to do: An InputRichBlockList of a rich message mixes items with a type (ordered) and items without one (unordered): give every item of the list a type, or none of them.
+
+```python
+class ListMustBeEitherOrderedOrUnordered(BadRequest)
+```
+
+## `ListMustBeNonEmpty`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “list must be non-empty”: Telegram sends “Bad Request: list must be non-empty” (the error catalogue).
+
+What to do: An InputRichBlockList of a rich message has no items: give it at least one InputRichBlockListItem, or leave the block out.
+
+```python
+class ListMustBeNonEmpty(BadRequest)
+```
+
+## `LiveLocationMustBeNonEmpty`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “live location must be non-empty”: Telegram sends “Bad Request: live location must be non-empty” (the error catalogue).
+
+What to do: tdlib got a live location with no point in it; the Bot API server always builds one from latitude and longitude, so a bot sees this only from a modified Bot API server; ask its operator.
+
+```python
+class LiveLocationMustBeNonEmpty(BadRequest)
+```
+
+## `LocationCanBeRequestedInPrivateChatsOnly`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “location can be requested in private chats only”: Telegram sends “Bad Request: location can be requested in private chats only” (the error catalogue).
+
+What to do: A reply keyboard button with request_location was sent to a group, a supergroup or a channel's direct messages chat: such buttons work only in private chats with the bot, so send that keyboard to a private chat, or leave request_location out.
+
+```python
+class LocationCanBeRequestedInPrivateChatsOnly(BadRequest)
+```
+
+## `LocationInvalid`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “location_invalid”: Telegram sends “Bad Request: LOCATION_INVALID” (the error catalogue).
+
+What to do: Telegram's servers refused the file location a file_id holds: take the file_id anew from an update that carries the file, or upload the file again with InputFile.
+
+```python
+class LocationInvalid(BadRequest)
+```
+
+## `LocationMustBeNonEmpty`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “location must be non-empty”: Telegram sends “Bad Request: location must be non-empty” (the error catalogue).
+
+What to do: tdlib got an InlineQueryResultLocation without its point; the Bot API server always builds one from latitude and longitude, so a bot sees this only from a modified Bot API server; ask its operator.
+
+```python
+class LocationMustBeNonEmpty(BadRequest)
+```
+
+## `LoginUrlBotUsernameIsInvalid`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't parse inlinekeyboardbutton: loginurl bot username is invalid”, the text of `CantParseInlineKeyboardButton` around “Bad Request: loginUrl bot username is invalid”, or that text alone (the error catalogue).
+
+What to do: The bot_username of a LoginUrl in an inline keyboard button holds a character other than Latin letters, digits and underscores, or is a bare "@": pass the username of the bot that authorizes the user, with or without "@", or leave bot_username out to use this bot.
+
+```python
+class LoginUrlBotUsernameIsInvalid(CantParseInlineKeyboardButton)
+```
+
+## `ManagedBotsCanBeRequestedInPrivateChatsOnly`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “managed bots can be requested in private chats only”: Telegram sends “Bad Request: managed bots can be requested in private chats only” (the error catalogue).
+
+What to do: A reply keyboard button with request_managed_bot was sent to a group, a supergroup or a channel's direct messages chat: such buttons work only in private chats with the bot, so send that keyboard to a private chat, or leave request_managed_bot out.
+
+```python
+class ManagedBotsCanBeRequestedInPrivateChatsOnly(BadRequest)
+```
+
+## `MathematicalExpressionMustBeEncodedInUtf8`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “mathematical expression must be encoded in utf-8”: Telegram sends “Bad Request: mathematical expression must be encoded in UTF-8” (the error catalogue).
+
+What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in the expression of a RichTextMathematicalExpression or an InputRichBlockMathematicalExpression: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
+
+```python
+class MathematicalExpressionMustBeEncodedInUtf8(BadRequest)
+```
+
+## `MediaCaptionTooLong`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “media_caption_too_long”: Telegram sends “Bad Request: MEDIA_CAPTION_TOO_LONG” (the error catalogue).
+
+What to do: Telegram's servers found the media's caption over their limit (the Bot API documents 0-1024 characters after entities parsing): shorten caption, and send the rest with send_message after the media.
+
+```python
+class MediaCaptionTooLong(BadRequest)
+```
+
+## `MediaEmpty`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “media_empty”: Telegram sends “Bad Request: MEDIA_EMPTY” (the error catalogue).
+
+What to do: Telegram's servers found the media of the request empty or unusable: upload the file with InputFile, or check the file_id or URL you passed.
+
+```python
+class MediaEmpty(BadRequest)
+```
+
+## `MediaMustBeNonEmpty`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “media must be non-empty”: Telegram sends “Bad Request: media must be non-empty” (the error catalogue).
+
+What to do: An InputRichMessageMedia reached Telegram without its media: give each one an InputMediaPhoto, InputMediaVideo, InputMediaAnimation, InputMediaAudio, InputMediaDocument or InputMediaVoiceNote.
+
+```python
+class MediaMustBeNonEmpty(BadRequest)
+```
+
 ## `MemberLimitCantBeSpecifiedForLinksRequiringAdministratorApproval`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “member limit can't be specified for links requiring administrator approval”: Telegram sends “Bad Request: member limit can't be specified for links requiring administrator approval” (the error catalogue).
@@ -558,444 +948,4 @@ What to do: A method called with business_connection_id got the business account
 
 ```python
 class MessagesMustNotBeSentToSelf(BadRequest)
-```
-
-## `MethodCanBeUsedToSetThumbnailOnlyForCustomEmoji`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “the method can be used to set thumbnail only for custom emoji sticker sets”: Telegram sends “Bad Request: the method can be used to set thumbnail only for custom emoji sticker sets” (the error catalogue).
-
-What to do: set_custom_emoji_sticker_set_thumbnail was called for a regular or mask sticker set: set the thumbnail of those with set_sticker_set_thumbnail.
-
-```python
-class MethodCanBeUsedToSetThumbnailOnlyForCustomEmoji(BadRequest)
-```
-
-## `MethodCantBeUsedToSetThumbnailOfCustomEmojiSticker`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “the method can't be used to set thumbnail of custom emoji sticker sets”: Telegram sends “Bad Request: the method can't be used to set thumbnail of custom emoji sticker sets” (the error catalogue).
-
-What to do: set_sticker_set_thumbnail was called for a custom emoji sticker set: use set_custom_emoji_sticker_set_thumbnail with the custom_emoji_id of a sticker of the set.
-
-```python
-class MethodCantBeUsedToSetThumbnailOfCustomEmojiSticker(BadRequest)
-```
-
-## `MethodForSupergroupsOnly`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “method is available only in supergroups”.
-
-What to do: This method works in supergroups only, not in basic groups: upgrade the group to a supergroup and use its new chat id.
-
-```python
-class MethodForSupergroupsOnly(BadRequest)
-```
-
-## `MethodNotFound`
-
-Error (tgforge.errors). `error_code` 404 with a description containing “method not found”: Telegram sends “Not Found: method not found” (the error catalogue).
-
-What to do: The Bot API server knows no method of that name: check the name passed to bot.call(), the docs name such as "sendMessage"; or, when base_url points to your own Bot API server, update that server: it is older than the Bot API version that added the method.
-
-```python
-class MethodNotFound(NotFound)
-```
-
-## `MsgIdInvalid`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “msg_id_invalid”: Telegram sends “Bad Request: MSG_ID_INVALID” (the error catalogue).
-
-What to do: Telegram's servers rejected a message identifier of the request (MSG_ID_INVALID): the id names no message of that chat as the server sees it; never reuse a message_id across chats or after the message was deleted.
-
-```python
-class MsgIdInvalid(BadRequest)
-```
-
-## `MsgWaitFailed`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “msg_wait_failed”: Telegram sends “Bad Request: MSG_WAIT_FAILED” (the error catalogue).
-
-What to do: Telegram's servers didn't run a request because one it had to wait for failed (MSG_WAIT_FAILED); tdlib sends such requests again itself, so a bot is not expected to see it; if it does, send the request again.
-
-```python
-class MsgWaitFailed(BadRequest)
-```
-
-## `MsgWaitTimeout`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “msg_wait_timeout”: Telegram sends “Bad Request: MSG_WAIT_TIMEOUT” (the error catalogue).
-
-What to do: Telegram's servers didn't run a request because one it had to wait for took too long (MSG_WAIT_TIMEOUT); tdlib sends such requests again itself, so a bot is not expected to see it; if it does, send the request again.
-
-```python
-class MsgWaitTimeout(BadRequest)
-```
-
-## `MtprotoClusterInvalid`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “mtproto_cluster_invalid”: Telegram sends “Bad Request: MTPROTO_CLUSTER_INVALID” (the error catalogue).
-
-What to do: Telegram's servers refused the data center a file_id names for its file: pass the file_id exactly as received; if it was, upload the file again with InputFile.
-
-```python
-class MtprotoClusterInvalid(BadRequest)
-```
-
-## `NameMustBeNonEmpty`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “name must be non-empty”: Telegram sends “Bad Request: name must be non-empty” (the error catalogue).
-
-What to do: The topic name is empty, or only spaces once Telegram trims it: create_forum_topic and edit_general_forum_topic take 1-128 characters; edit_forum_topic keeps the current name when name is left out.
-
-```python
-class NameMustBeNonEmpty(BadRequest)
-```
-
-## `NeedAdministratorRightsInChannelChat`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “need administrator rights in the channel chat”: Telegram sends “Bad Request: need administrator rights in the channel chat” (the error catalogue).
-
-What to do: The bot may not post in this channel: make it an administrator with the can_post_messages right.
-
-```python
-class NeedAdministratorRightsInChannelChat(BadRequest)
-```
-
-## `NeedFullLocalOrGenerate`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “need full local (or generate, or inactive remote) location for upload”: Telegram sends “Bad Request: need full local (or generate, or inactive remote) location for upload” (the error catalogue).
-
-What to do: Telegram had to upload a file anew but holds neither its contents nor a way to fetch them (a file_id that cannot be reused here): pass the file's contents as InputFile.
-
-```python
-class NeedFullLocalOrGenerate(BadRequest)
-```
-
-## `NeedOwnerRightsInGroupChat`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “need owner rights in the group chat”: Telegram sends “Bad Request: need owner rights in the group chat” (the error catalogue).
-
-What to do: tdlib needs a basic group's creator rights to change its administrators, which a bot never has; the Bot API server answers every basic-group request that would get here itself first, so a bot sees this only from a modified Bot API server; ask its operator.
-
-```python
-class NeedOwnerRightsInGroupChat(BadRequest)
-```
-
-## `NewFilesCantBeUploadedUsingMethod`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “new files can't be uploaded using the method”: Telegram sends “Bad Request: new files can't be uploaded using the method” (the error catalogue).
-
-What to do: This method takes only files already on Telegram, not a new upload: pass the file_id of a file sent before (from the Message that carried it) instead of an InputFile.
-
-```python
-class NewFilesCantBeUploadedUsingMethod(BadRequest)
-```
-
-## `NewPermissionsMustBeNonEmpty`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “new permissions must be non-empty”: Telegram sends “Bad Request: new permissions must be non-empty” (the error catalogue).
-
-What to do: tdlib got no permissions object for the chat; the Bot API server builds one from the permissions of set_chat_permissions, or fails first when it can't parse them, so a bot sees this only from a modified Bot API server; ask its operator.
-
-```python
-class NewPermissionsMustBeNonEmpty(BadRequest)
-```
-
-## `NewProfilePhotoMustBeNonEmpty`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “new profile photo must be non-empty”: Telegram sends “Bad Request: new profile photo must be non-empty” (the error catalogue).
-
-What to do: tdlib got no new profile photo for the bot; the Bot API server rejects a set_my_profile_photo without a photo itself ("photo isn't specified"), so a bot sees this only from a modified Bot API server; ask its operator. To remove the photo, call remove_my_profile_photo.
-
-```python
-class NewProfilePhotoMustBeNonEmpty(BadRequest)
-```
-
-## `NoLocation`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “no location”: Telegram sends “Bad Request: no location” (the error catalogue).
-
-What to do: tdlib found no location of the file where it needed one, an internal state of the Bot API server's tdlib: send the request again; if it repeats, take the file_id anew from an update or upload the file with InputFile.
-
-```python
-class NoLocation(BadRequest)
-```
-
-## `NoTextToEdit`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “there is no text in the message to edit”.
-
-What to do: The message has no text (a photo, a document, ...): edit its caption with edit_message_caption, or its media with edit_message_media.
-
-```python
-class NoTextToEdit(BadRequest)
-```
-
-## `NoWriteAccess`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “have no write access to the chat”.
-
-What to do: The bot may not write in this chat (it is restricted, or only administrators may post): make it an administrator or lift the restriction.
-
-```python
-class NoWriteAccess(BadRequest)
-```
-
-## `NonAnonymousPollsCantBeSentToChannelChats`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “non-anonymous polls can't be sent to channel chats”: Telegram sends “Bad Request: non-anonymous polls can't be sent to channel chats” (the error catalogue).
-
-What to do: Polls in channels are always anonymous: send_poll got is_anonymous=False for a channel (leave it out or pass True there), or forward_message(s) or copy_message(s) would put a non-anonymous poll into a channel.
-
-```python
-class NonAnonymousPollsCantBeSentToChannelChats(BadRequest)
-```
-
-## `NotEnoughRights`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “not enough rights”.
-
-What to do: The bot lacks a right this call needs: make it an administrator with that right, or relax the chat's member permissions.
-
-```python
-class NotEnoughRights(BadRequest)
-```
-
-## `NotEnoughRightsToChangeUserEmojiStatus`
-
-Error (tgforge.errors). `error_code` 403 with a description containing “not enough rights to change the user's emoji status”: Telegram sends “Forbidden: not enough rights to change the user's emoji status” (the error catalogue).
-
-What to do: set_user_emoji_status works only for a user who allowed the bot to manage their emoji status: ask for that in the bot's Mini App (its requestEmojiStatusAccess method), then retry once the user agreed.
-
-```python
-class NotEnoughRightsToChangeUserEmojiStatus(Forbidden)
-```
-
-## `NotEnoughRightsToSend`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “not enough rights to send”.
-
-What to do: The chat's permissions forbid the bot this kind of message (text, photos, ...): ask an administrator to allow it, or make the bot an administrator.
-
-```python
-class NotEnoughRightsToSend(BadRequest)
-```
-
-## `NotFound`
-
-Error (tgforge.errors). `error_code` 404: the method or the token in the request URL does not exist.
-
-What to do: Check the method name and the token; a local Bot API server needs the right base_url.
-
-```python
-class NotFound(TelegramError)
-```
-
-## `NotInChat`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “not in the chat”: Telegram sends “Bad Request: not in the chat” (the error catalogue).
-
-What to do: The bot is no longer a member of this basic group (it left or was removed), so it can't change the status of other members there: have it added back as an administrator, or drop the call.
-
-```python
-class NotInChat(BadRequest)
-```
-
-## `OldStickerMustBeNonEmpty`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “old sticker must be non-empty”: Telegram sends “Bad Request: old sticker must be non-empty” (the error catalogue).
-
-What to do: tdlib got replace_sticker_in_set without the sticker to replace; the Bot API server answers an empty old_sticker itself ("Sticker is not specified"), so a bot sees this only from a modified Bot API server; ask its operator.
-
-```python
-class OldStickerMustBeNonEmpty(BadRequest)
-```
-
-## `OnlyCustomEmojiStickersSupportRepainting`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “only custom emoji stickers support repainting”: Telegram sends “Bad Request: only custom emoji stickers support repainting” (the error catalogue).
-
-What to do: create_new_sticker_set got needs_repainting=True for a set whose sticker_type isn't "custom_emoji": leave needs_repainting out, or create a custom emoji set.
-
-```python
-class OnlyCustomEmojiStickersSupportRepainting(BadRequest)
-```
-
-## `OtherChatsCanOnlyBeBannedOrUnbanned`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “other chats can only be banned or unbanned”: Telegram sends “Bad Request: other chats can only be banned or unbanned” (the error catalogue).
-
-What to do: tdlib was asked to give a chat (a channel) a member status other than banned or left; the Bot API's methods only ban and unban sender chats (ban_chat_sender_chat, unban_chat_sender_chat), so a bot sees this only from a modified Bot API server; ask its operator.
-
-```python
-class OtherChatsCanOnlyBeBannedOrUnbanned(BadRequest)
-```
-
-## `PaidMediaCanBeSentOnlyInChannelChats`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “paid media can be sent only in channel chats”: Telegram sends “Bad Request: paid media can be sent only in channel chats” (the error catalogue).
-
-What to do: tdlib makes this check for user accounts only (a bot sends paid media to any chat send_paid_media takes), so a bot sees this only from a modified Bot API server that runs a user account; ask its operator.
-
-```python
-class PaidMediaCanBeSentOnlyInChannelChats(BadRequest)
-```
-
-## `PaidMediaMustBeNonEmpty`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “paid media must be non-empty”: Telegram sends “Bad Request: paid media must be non-empty” (the error catalogue).
-
-What to do: tdlib got an empty paid media item; the Bot API server builds every InputPaidMedia it accepts (and answers a malformed one itself), so a bot sees this only from a modified Bot API server; ask its operator.
-
-```python
-class PaidMediaMustBeNonEmpty(BadRequest)
-```
-
-## `PaidMediaTypeMustBeNonEmpty`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “paid media type must be non-empty”: Telegram sends “Bad Request: paid media type must be non-empty” (the error catalogue).
-
-What to do: tdlib got a paid media item without its kind; the Bot API server always sets it from the type of the InputPaidMediaPhoto, InputPaidMediaLivePhoto or InputPaidMediaVideo item, so a bot sees this only from a modified Bot API server; ask its operator.
-
-```python
-class PaidMediaTypeMustBeNonEmpty(BadRequest)
-```
-
-## `ParameterLimitMustBeNonNegative`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “parameter limit must be non-negative”: Telegram sends “Bad Request: parameter limit must be non-negative” (the error catalogue).
-
-What to do: tdlib got a negative limit for a list of chat members or stickers; the Bot API server sets those lists' limits itself and never takes them from a bot, so a bot sees this only from a modified Bot API server; ask its operator.
-
-```python
-class ParameterLimitMustBeNonNegative(BadRequest)
-```
-
-## `ParameterLimitMustBePositive`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “parameter limit must be positive”: Telegram sends “Bad Request: parameter limit must be positive” (the error catalogue).
-
-What to do: tdlib got a limit of 0 or less for a list of profile photos, profile audios or chat members; the Bot API server keeps the limit of get_user_profile_photos and get_user_profile_audios within 1-100 itself, so a bot sees this only from a modified Bot API server; ask its operator.
-
-```python
-class ParameterLimitMustBePositive(BadRequest)
-```
-
-## `ParameterOffsetMustBeNonNegative`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “parameter offset must be non-negative”: Telegram sends “Bad Request: parameter offset must be non-negative” (the error catalogue).
-
-What to do: The offset of a list was negative: get_user_profile_photos and get_user_profile_audios take an offset of 0 or more (the number of photos or audios to skip); tdlib's lists of members and stickers get theirs from the Bot API server itself.
-
-```python
-class ParameterOffsetMustBeNonNegative(BadRequest)
-```
-
-## `ParameterShowCaptionAboveMediaMustBeSameForAll`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “parameter show_caption_above_media must be the same for all messages”: Telegram sends “Bad Request: parameter show_caption_above_media must be the same for all messages” (the error catalogue).
-
-What to do: The items of the send_media_group album disagree on show_caption_above_media: give every InputMedia item of the album the same value, or leave it out of all of them.
-
-```python
-class ParameterShowCaptionAboveMediaMustBeSameForAll(BadRequest)
-```
-
-## `ParseModeMustBeNonEmpty`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “parse mode must be non-empty”: Telegram sends “Bad Request: parse mode must be non-empty” (the error catalogue).
-
-What to do: The text reached Telegram's parser without a parse mode: pass parse_mode="HTML", "MarkdownV2" or "Markdown", or leave it out and give the formatting as entities instead.
-
-```python
-class ParseModeMustBeNonEmpty(BadRequest)
-```
-
-## `PeerIdInvalid`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “peer_id_invalid”.
-
-What to do: The chat_id is not a chat the bot can reach: take it from an update the bot received; a user must start the bot first, and the bot must be a member of a group or channel.
-
-```python
-class PeerIdInvalid(BadRequest)
-```
-
-## `PerformerMustBeEncodedInUtf8`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “performer must be encoded in utf-8”: Telegram sends “Bad Request: performer must be encoded in UTF-8” (the error catalogue).
-
-What to do: Only tdlib's album covers of audio files give this, when an audio's performer is not valid UTF-8; tdlib makes them for user accounts only and skips one it can't make, so the Bot API's methods never return it: seen from a bot, the Bot API server in use is a modified one; ask its operator.
-
-```python
-class PerformerMustBeEncodedInUtf8(BadRequest)
-```
-
-## `PersistentTimestampInvalid`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “persistent_timestamp_invalid”: Telegram sends “Bad Request: PERSISTENT_TIMESTAMP_INVALID” (the error catalogue).
-
-What to do: Telegram's servers refused a request for a channel's missed updates (PERSISTENT_TIMESTAMP_INVALID); tdlib makes that request on its own, never for a Bot API method, so a bot is not expected to see it.
-
-```python
-class PersistentTimestampInvalid(BadRequest)
-```
-
-## `PhoneNumberCanBeRequestedInPrivateChatsOnly`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “phone number can be requested in private chats only”: Telegram sends “Bad Request: phone number can be requested in private chats only” (the error catalogue).
-
-What to do: A reply keyboard button with request_contact was sent to a group, a supergroup or a channel's direct messages chat: such buttons work only in private chats with the bot, so send that keyboard to a private chat, or leave request_contact out.
-
-```python
-class PhoneNumberCanBeRequestedInPrivateChatsOnly(BadRequest)
-```
-
-## `PhoneNumberMustBeEncodedInUtf8`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “phone number must be encoded in utf-8”: Telegram sends “Bad Request: phone number must be encoded in UTF-8” (the error catalogue).
-
-What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in the phone_number of a contact: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
-
-```python
-class PhoneNumberMustBeEncodedInUtf8(BadRequest)
-```
-
-## `PhotoCantBeDeleted`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “photo can't be deleted”: Telegram sends “Bad Request: photo can't be deleted” (the error catalogue).
-
-What to do: Telegram removed no profile photo when asked to delete one: check the current photos with get_user_profile_photos, and remove again only if there still is one.
-
-```python
-class PhotoCantBeDeleted(BadRequest)
-```
-
-## `PhotoExtInvalid`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “photo_ext_invalid”: Telegram sends “Bad Request: PHOTO_EXT_INVALID” (the error catalogue).
-
-What to do: Telegram's servers refused the photo's file extension: send a photo whose URL or InputFile filename ends in .jpg, .jpeg, .gif, .png, .tif or .bmp, or send any other file with send_document.
-
-```python
-class PhotoExtInvalid(BadRequest)
-```
-
-## `PhotoHasUnsupportedExtension`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “photo has unsupported extension.
-
-What to do: The photo's URL or file name must end in one of the extensions the message lists: use such a URL, or upload the image with InputFile(data, filename="photo.jpg").
-
-```python
-class PhotoHasUnsupportedExtension(BadRequest)
-```
-
-## `PhotoMustBeNonEmpty`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “photo must be non-empty”: Telegram sends “Bad Request: photo must be non-empty” (the error catalogue).
-
-What to do: tdlib got the photo with no file in it; the Bot API server rejects a missing or empty photo itself ("there is no photo in the request"), also in the media of an InputMedia, so a bot sees this only from a modified Bot API server; ask its operator.
-
-```python
-class PhotoMustBeNonEmpty(BadRequest)
 ```

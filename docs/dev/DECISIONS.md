@@ -7845,6 +7845,9 @@ reason a `media` / `explanation_media` of sendPoll is no InputPollMedia); nothin
 texts are the JSON parser's (no catalogue entries) or shared with other paths. "Can't parse JSON encoded web view
 query results <reason>" has no `": "` and stays a plain class (batch 7a's rule). "Failed to parse poll option media:
 …" reaches a bot only inside "Can't parse InputPollOption: …", so it waits for batch 10b and its wrapper.
+→ Batch 10b adds the 32 "Can't parse <X>: …" wrappers of Client.cpp's request parsing, whose patterns are the start
+of longer texts of other classes ("can't parse sticker" of "Can't parse sticker JSON object"): a wrapper from the
+catalogue matches `"<pattern>: "`, and the rows by hand come before the wrappers from the catalogue: DEC-189.
 
 Stage 11 item "Error hints, batch 1a". Extends DEC-185 (the classes from the catalogue) and DEC-020 (the lookup order).
 
@@ -7917,3 +7920,57 @@ rows came after it, and the batch lines of `## Unreleased` name the new classes.
 **Rejected.** Raising the cap or splitting a `##` section (DEC-177 makes a section over it an error on purpose); a
 table per area in the guide (the same growth, spread over sections); the most common catalogue errors in the table too
 (a choice to maintain by hand, and the reference already holds every class with its hint).
+
+## DEC-189. Wrappers from the catalogue match "<pattern>: "; the rows by hand come before them — `active`
+
+Stage 11 item "Error hints, batch 10b". Amends DEC-187 (the order of the wrappers' rows); keeps DEC-185.
+
+**The case.** Batch 10b hints the 32 "Can't parse <X>: …" texts of Client.cpp (`get_array`, `get_array_generic`
+and the single-object parsers), each a wrapper (DEC-187). Most of their patterns are the start of a longer text of
+batch 10a's classes: "can't parse sticker" of "Can't parse sticker JSON object" and "… stickers JSON object", "can't
+parse botcommand" of "Can't parse BotCommandScope JSON object", "can't parse inputchecklist" of "Can't parse
+InputChecklistTask: …". A wrapper's row comes first among its code's rows, so it took those texts, and the generator
+failed (a hinted class losing its own text). And the wrapped inner texts include texts of the named errors by hand:
+`get_formatted_text` sends a caption's parse error as "Can't parse entities: …" inside "Can't parse InputMedia: …"
+(and the InlineQueryResult, InputChecklist, InputChecklistTask, InputPollOption ones), and `get_input_message_text`
+"Message text is empty" inside "Can't parse InlineQueryResult: …". At 10.5.0 those raised `CantParseEntities` and
+`MessageTextIsEmpty`; the new wrappers, longer and first, would have taken them, and `except CantParseEntities` would
+have stopped catching a bad caption in `send_media_group`, which DEC-185 forbids. The generator's check (DEC-187)
+wraps the catalogue's texts in each wrapper but allowed any wrapper for them, so it did not see it.
+
+**Rows.** A wrapper from the catalogue (a hinted entry) has the row `"<pattern>: "` instead of its pattern: every
+text it wraps holds it (DEC-187's definition of a wrapper), and a longer text that only starts with its words does
+not; its docstring names that row. A wrapper by hand (`CantParseEntities`, released) keeps its pattern: a hand
+pattern changes only by its own DEC. Nested rows are unchanged (`"<pattern>: <entry pattern>"`).
+
+**Order.** Per code: a wrapper by hand's rows and the rows nested under it; the other rows by hand; the wrappers from
+the catalogue and their nested rows; the rest; longer patterns first in each group (`Wrapper.by_hand`,
+`_sorted_table`). So a text a class by hand caught at 10.5.0 (when the table held only rows by hand) still raises it,
+wherever a wrapper from the catalogue wraps it; and since an entry a pattern by hand matches is covered (DEC-185), no
+catalogue class's own text moves; DEC-185's failure "a hinted pattern would take a text of a class by hand" can no
+longer happen (the order prevents it), and between catalogue classes it fails as before. Among the catalogue's wrappers the longer pattern still wins (DEC-187): "Can't parse
+ShippingOption: Can't parse shipping option prices: Can't parse LabeledPrice: …" raises
+`CantParseShippingOptionPrices`.
+
+**The check.** `_check_wrapped` also looks every wrapped catalogue text up in the rows by hand alone (in the order
+above): when one of them takes it, the table must give that class or one nested under it, else generation fails
+("a text a named error by hand caught stays its own"). The tests build a table in the wrong order and see it fail.
+Batch 2a's and 2b's tests had "message is too long" inside a file wrapper raise the wrapper; a synthetic text, it now
+raises `MessageIsTooLong`, as at 10.5.0.
+
+**A class nested under two wrappers.** "sticker not found" comes inside "Can't parse sticker: …"
+(`add_sticker_to_set`, `replace_sticker_in_set`) and "Can't parse InputSticker: …" (`create_new_sticker_set`). A
+class has one parent (DEC-187): `StickerNotFound` is nested under `CantParseSticker`, and the other form raises
+`CantParseInputSticker`, whose hint names it. Two parents (multiple inheritance) were rejected: `except
+CantParseSticker` would also catch the text of `create_new_sticker_set`, a class that says it is a "Can't parse
+sticker" when Telegram did not say so.
+
+**Order of the classes.** A class nested under a wrapper from the catalogue whose pattern sorts before the wrapper's
+would be defined before its base: `errors.py` defines it right after its wrapper instead (no class at 10b; the
+classes' order is otherwise unchanged).
+
+**Rejected.** Matching every wrapper with `": "`, the hand one too (changes a released pattern); the longer pattern
+alone deciding between a wrapper by hand and one from the catalogue (DEC-187's rule, which let the new wrappers take
+`CantParseEntities`'s texts); taking the 10a classes' texts into the wrappers as nested classes (they are no texts a
+wrapper wraps: "Can't parse sticker JSON object" has no colon); and leaving the wrappers without a class.
+

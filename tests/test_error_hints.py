@@ -978,6 +978,44 @@ HINT_BATCHES = {
         "CantParseSuggestedTipAmountsJsonObject",
         "FailedToParseInputPollMedia",
     ],
+    "10b": [  # request parsing: an item of an array or an object that is not valid (DEC-187, DEC-189)
+        "CantParseBotCommand",
+        "CantParseBotCommandScope",
+        "CantParseChatAdministratorRights",
+        "CantParseChatPermissions",
+        "CantParseEmojiList",
+        "CantParseInlineKeyboardButton",
+        "CantParseInlineQueryResult",
+        "CantParseInlineQueryResultsButton",
+        "CantParseInputChecklist",
+        "CantParseInputChecklistTask",
+        "CantParseInputMedia",
+        "CantParseInputPaidMedia",
+        "CantParseInputPollOption",
+        "CantParseInputRichBlock",
+        "CantParseInputRichBlockListItem",
+        "CantParseInputRichMessageMedia",
+        "CantParseInputSticker",
+        "CantParseInputStoryArea",
+        "CantParseKeyboardButton",
+        "CantParseKeyboardButton2",
+        "CantParseLabeledPrice",
+        "CantParseMaskPosition",
+        "CantParseMenuButton",
+        "CantParseMessageEntity",
+        "CantParsePageBlockTableCell",
+        "CantParsePassportElementError",
+        "CantParseReactionType",
+        "CantParseRichMessageButton",
+        "CantParseShippingOption",
+        "CantParseShippingOptionPrices",
+        "CantParseSticker",
+        "CantParseSuggestedTipAmount",
+        "FailedToParsePollOptionMedia",
+        "InvalidUserIdSpecified",
+        "LoginUrlBotUsernameIsInvalid",
+        "StickerNotFound",
+    ],
 }
 CATALOGUE_HINTS = {error.name: error for error in OVERRIDES.errors if error.entry}
 ENTRIES = {(entry.error_code, entry.pattern): entry for entry in CATALOGUE}
@@ -1017,6 +1055,7 @@ def test_every_catalogue_hint_is_in_a_batch() -> None:
     assert len(HINT_BATCHES["9a"]) == len(set(HINT_BATCHES["9a"])) == 30
     assert len(HINT_BATCHES["9b"]) == len(set(HINT_BATCHES["9b"])) == 36
     assert len(HINT_BATCHES["10a"]) == len(set(HINT_BATCHES["10a"])) == 41
+    assert len(HINT_BATCHES["10b"]) == len(set(HINT_BATCHES["10b"])) == 36
 
 
 @pytest.mark.parametrize(("batch", "name"), BATCH_ROWS, ids=[f"{batch}-{name}" for batch, name in BATCH_ROWS])
@@ -1041,11 +1080,14 @@ def test_a_hinted_entry_raises_its_class_on_every_source_text(batch: str, name: 
     if stage == "9":
         assert entry.area == "bot settings, webhooks and misc"
     if stage == "10":
-        assert entry.area == "request parsing"
+        # batch 10b nests two entries of other areas a bot gets only inside its wrappers
+        assert entry.area == "request parsing" or name in ("InvalidUserIdSpecified", "StickerNotFound")
     cls = getattr(e, name)
     assert cls.hint == hint.hint
     assert cls.__bases__ == (getattr(e, hint.parent) if hint.parent else e.ERROR_CLASSES[hint.error_code],)
-    assert (hint.error_code, hint.entry, cls) in e.NAMED_ERRORS
+    # a wrapper from the catalogue matches its pattern followed by ": " (DEC-189)
+    rows = {pattern for code, pattern, named in e.NAMED_ERRORS if code == hint.error_code and named is cls}
+    assert hint.entry in rows or f"{hint.entry}: " in rows
     for text in entry.texts:
         error = e.error_for(entry.error_code, text)
         assert type(error) is cls
@@ -1084,16 +1126,19 @@ def test_a_file_url_error_is_a_wrapper_of_the_url_parser_texts() -> None:
     """td's FileManager sends a str that is no file_id and fails to parse as a URL as "Invalid file HTTP URL specified:
     <parser text>" (DEC-187): the wrapper takes the text, whatever the parser said, and the longer patterns of other
     classes inside it never win."""
-    for inner in ("Wrong port number specified in the URL", "URL host is empty", "message is too long"):
+    for inner in ("Wrong port number specified in the URL", "URL host is empty", "URL must be in UTF-8"):
         error = e.error_for(400, f"Bad Request: invalid file HTTP URL specified: {inner}")
         assert type(error) is e.InvalidFileHttpUrlSpecified
+    # but a text a class by hand caught stays its own (DEC-185, DEC-189)
+    too_long = e.error_for(400, "Bad Request: invalid file HTTP URL specified: message is too long")
+    assert type(too_long) is e.MessageIsTooLong
     assert type(e.error_for(400, "Bad Request: URL must be in UTF-8")) is e.UrlMustBeInUtf8
 
 
 def test_a_file_id_error_is_a_wrapper_of_the_base64_texts() -> None:
     """td's FileManager sends a str that is no valid base64url as "Wrong remote file identifier specified: <decoder
     text>" (DEC-187); its two texts that start so are nested under it, so one except catches every bad file_id."""
-    for inner in ("Wrong string length", "Wrong character in the string", "message is too long"):
+    for inner in ("Wrong string length", "Wrong character in the string", "URL must be in UTF-8"):
         error = e.error_for(400, f"Bad Request: wrong remote file identifier specified: {inner}")
         assert type(error) is e.WrongRemoteFileIdentifierSpecified
     nested = [name for _, name in BATCH_ROWS if CATALOGUE_HINTS[name].parent == "WrongRemoteFileIdentifierSpecified"]
@@ -1389,19 +1434,18 @@ def test_a_name_with_no_close_member_gets_the_plain_message() -> None:
 def test_the_sticker_texts_keep_their_own_classes() -> None:
     """Batch 6: the longer sticker texts win over the shorter ones they contain ("sticker must be non-empty", "wrong
     file type"), and "sticker not found", reached by a bot only inside "Can't parse sticker: …" / "Can't parse
-    InputSticker: …", is left to batch 10b with those wrappers."""
+    InputSticker: …", is left to batch 10b with those wrappers (it nests it under CantParseSticker)."""
     assert type(e.error_for(400, "Bad Request: sticker must be non-empty")) is e.StickerMustBeNonEmpty
     assert type(e.error_for(400, "Bad Request: old sticker must be non-empty")) is e.OldStickerMustBeNonEmpty
     assert type(e.error_for(400, "Bad Request: input sticker must be non-empty")) is e.InputStickerMustBeNonEmpty
     assert type(e.error_for(400, "Bad Request: wrong file type")) is e.WrongFileType
     wrong_type = e.error_for(400, "Bad Request: can't upload sticker file: wrong file type")
     assert type(wrong_type) is e.CantUploadStickerFileWrongFileType
-    for description in (
-        "Bad Request: sticker not found",
-        "Bad Request: can't parse sticker: sticker not found",
-        "Bad Request: can't parse InputSticker: sticker not found",
-    ):
-        assert type(e.error_for(400, description)) is e.BadRequest
+    # batch 10b: nested under one wrapper, the other keeps its text (DEC-187: one parent)
+    assert type(e.error_for(400, "Bad Request: sticker not found")) is e.StickerNotFound
+    assert type(e.error_for(400, "Bad Request: can't parse sticker: sticker not found")) is e.StickerNotFound
+    create = e.error_for(400, "Bad Request: can't parse InputSticker: sticker not found")
+    assert type(create) is e.CantParseInputSticker
 
 
 def test_the_inline_mode_texts_keep_their_own_classes() -> None:
@@ -1447,14 +1491,17 @@ def test_the_keyboard_button_texts_keep_their_own_classes() -> None:
         "able to use the button without knowing bot's username"
     )
     assert type(e.error_for(400, channel)) is e.ButtonInChannelChat
-    assert type(e.error_for(400, "Bad Request: Invalid user_id specified")) is e.BadRequest
+    # batch 10b: nested under the scope's wrapper, the one way a bot gets it
+    scope = e.error_for(400, "Bad Request: Can't parse BotCommandScope: Invalid user_id specified")
+    assert type(scope) is e.InvalidUserIdSpecified
+    assert isinstance(scope, e.CantParseBotCommandScope)
 
 
 def test_the_business_and_story_texts_keep_their_own_classes() -> None:
     """Batch 8: "wrong message identifier specified" (business messages, game high scores) raises its own class, no
     longer the shorter "wrong message identifier" of batch 3a; the story and gift texts that contain another one of the
     batch ("invalid amount of Telegram Stars …", "story … not found", "can't access the story …") raise their own.
-    Until batch 10b hints "Can't parse InlineKeyboardButton: …", UsernameIsInvalid takes its login URL text."""
+    Batch 10b nests the login URL text under CantParseInlineKeyboardButton: UsernameIsInvalid no longer takes it."""
     specified = e.error_for(400, "Bad Request: Wrong message identifier specified")
     assert type(specified) is e.WrongMessageIdentifierSpecified
     assert not isinstance(specified, e.WrongMessageIdentifier)
@@ -1467,7 +1514,8 @@ def test_the_business_and_story_texts_keep_their_own_classes() -> None:
     assert type(repost) is e.CantAccessStoryToRepost
     assert type(e.error_for(400, "Bad Request: Can't access the story")) is e.CantAccessStory
     login = "Bad Request: Can't parse InlineKeyboardButton: LoginUrl bot username is invalid"
-    assert type(e.error_for(400, login)) is e.UsernameIsInvalid
+    assert type(e.error_for(400, login)) is e.LoginUrlBotUsernameIsInvalid
+    assert type(e.error_for(400, "Bad Request: Username is invalid")) is e.UsernameIsInvalid
 
 
 def test_the_bot_settings_texts_keep_their_own_classes() -> None:
@@ -1496,8 +1544,8 @@ def test_the_bot_settings_texts_keep_their_own_classes() -> None:
 def test_the_game_and_rich_block_texts_keep_their_own_classes() -> None:
     """Batch 9b: "game short name must be non-empty" raises its own class, no longer the shorter "name must be
     non-empty" of batch 3b, both unreleased (DEC-185); the date format of a <tg-time> tag is nested under
-    CantParseEntities (DEC-187); "list must be non-empty" takes the wrapped "emoji list must be non-empty" texts until
-    batch 10 gives them their own classes, before any release."""
+    CantParseEntities (DEC-187); the wrapped "emoji list must be non-empty" texts raise their wrapper since batch 10b,
+    no longer "list must be non-empty", before any release."""
     game = e.error_for(400, "Bad Request: Game short name must be non-empty")
     assert type(game) is e.GameShortNameMustBeNonEmpty
     assert not isinstance(game, e.NameMustBeNonEmpty)
@@ -1511,7 +1559,7 @@ def test_the_game_and_rich_block_texts_keep_their_own_classes() -> None:
     list_item = e.error_for(400, "Bad Request: List item must be non-empty")
     assert type(list_item) is e.ListItemMustBeNonEmpty
     emoji = e.error_for(400, "Bad Request: Can't parse emoji list: emoji list must be non-empty")
-    assert type(emoji) is e.ListMustBeNonEmpty
+    assert type(emoji) is e.CantParseEmojiList
     tag = e.error_for(400, "Bad Request: TAG_INVALID")
     assert type(tag) is e.TagInvalid
     assert not isinstance(tag, e.CustomTitleInvalid)
@@ -1533,7 +1581,7 @@ def test_the_json_parameter_texts_keep_their_own_classes() -> None:
     assert type(sticker) is e.CantParseStickerJsonObject
     assert type(e.error_for(400, "Bad Request: Can't parse stickers JSON object")) is e.CantParseStickersJsonObject
     option = "Bad Request: Can't parse InputPollOption: Failed to parse poll option media: media not found"
-    assert type(e.error_for(400, option)) is e.BadRequest
+    assert type(e.error_for(400, option)) is e.FailedToParsePollOptionMedia
     # review round 1: a bare custom emoji id (all digits) parses as a JSON number and gets the other text
     assert "Expected an Array of custom emoji identifiers" in e.CantParseCustomEmojiIdentifiersJsonObject.hint
     assert "is missing" in e.CantParseEmojiListJsonArray.hint  # no empty check before json_decode (Client.cpp:17633)
@@ -1572,3 +1620,54 @@ def test_a_json_parameter_is_json_from_a_type_and_a_str_as_it_is(photo: InputFil
         assert _form_field(raw, "reply_parameters") == b"5,"
     assert b'name="sticker"; filename="x.webp"' in sticker.content
     assert b'name="sticker"\r\n' not in sticker.content
+
+
+def test_the_request_item_texts_keep_their_own_classes() -> None:
+    """Batch 10b: the 32 "Can't parse <X>: …" wrappers match their text and ": " (DEC-189), so the "… JSON object"
+    texts of batch 10a that start with the same words keep their classes; an item wrapper inside another wrapper's text
+    raises the longer pattern (DEC-187); a text a class by hand caught inside one keeps that class."""
+    for text, cls in (
+        ("Can't parse sticker JSON object", e.CantParseStickerJsonObject),
+        ("Can't parse stickers JSON object", e.CantParseStickersJsonObject),
+        ("Can't parse BotCommandScope JSON object", e.CantParseBotCommandScopeJsonObject),
+        ("Can't parse keyboard button JSON object", e.CantParseKeyboardButtonJsonObject),
+        ("Can't parse sticker: Invalid sticker format specified", e.CantParseSticker),
+        ("Can't parse InputSticker: emoji list must be non-empty", e.CantParseInputSticker),
+        ("Can't parse BotCommandScope: Unsupported type specified", e.CantParseBotCommandScope),
+        ("Can't parse BotCommand: Can't find field \"description\"", e.CantParseBotCommand),
+        ("Can't parse keyboard button: KeyboardButton must be a String or an Object", e.CantParseKeyboardButton),
+        ("Can't parse KeyboardButton: KeyboardButton must be a String or an Object", e.CantParseKeyboardButton2),
+        (
+            "Can't parse InputChecklist: Can't parse InputChecklistTask: Can't find field \"id\"",
+            e.CantParseInputChecklistTask,
+        ),
+        ("Can't parse ShippingOption: ShippingOption title must be non-empty", e.CantParseShippingOption),
+        (
+            "Can't parse ShippingOption: Can't parse shipping option prices: Can't parse LabeledPrice: LabeledPrice "
+            "label must be non-empty",
+            e.CantParseShippingOptionPrices,
+        ),
+        ("Can't parse suggested tip amount: Can't parse suggested tip amount as Number", e.CantParseSuggestedTipAmount),
+        ("Can't parse InlineQueryResult: Message text is empty", e.MessageTextIsEmpty),
+        ("Can't parse InputPollOption: Expected InputPollOption to be an Object", e.CantParseInputPollOption),
+    ):
+        assert type(e.error_for(400, f"Bad Request: {text}")) is cls, text
+    caption = e.error_for(
+        400, "Bad Request: Can't parse InputMedia: Can't parse entities: Can't find end of the entity"
+    )
+    assert isinstance(caption, e.CantParseEntities)
+    for text in (
+        "Can't parse ReactionType: Invalid reaction type specified",
+        "Can't parse InputStoryArea: can't parse ReactionType: invalid reaction type specified",
+        "Invalid reaction type specified",
+    ):
+        reaction = e.error_for(400, f"Bad Request: {text}")
+        assert type(reaction) is e.InvalidReactionTypeSpecified, text
+        assert isinstance(reaction, e.CantParseReactionType)
+    nested = {name: CATALOGUE_HINTS[name].parent for name in HINT_BATCHES["10b"] if CATALOGUE_HINTS[name].parent}
+    assert nested == {
+        "FailedToParsePollOptionMedia": "CantParseInputPollOption",
+        "InvalidUserIdSpecified": "CantParseBotCommandScope",
+        "LoginUrlBotUsernameIsInvalid": "CantParseInlineKeyboardButton",
+        "StickerNotFound": "CantParseSticker",
+    }

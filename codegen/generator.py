@@ -3494,9 +3494,9 @@ class CatalogueError(NamedTuple):
     parent: str = ""
     """The wrapper class it is nested under (DEC-187), ``""`` for none: the class subclasses it."""
     pattern: str = ""
-    """Its row's pattern: the entry's, or under a wrapper ``"<wrapper pattern>: <entry pattern>"`` (with ``…`` before
-    the entry's pattern when its texts do not start with it), unless the entry's pattern already starts with
-    ``"<wrapper pattern>: "``."""
+    """Its row's pattern: the entry's; a wrapper's ``"<entry pattern>: "`` (DEC-189); or under a wrapper
+    ``"<wrapper pattern>: <entry pattern>"`` (with ``…`` before the entry's pattern when its texts do not start with
+    it), unless the entry's pattern already starts with ``"<wrapper pattern>: "``."""
 
 
 class Wrapper(NamedTuple):
@@ -3508,6 +3508,8 @@ class Wrapper(NamedTuple):
     """Its catalogue entry's pattern, a row of its class: the description holds it followed by ``": "``."""
     texts: tuple[str, ...]
     """Its entry's texts as sent, each ending with ``"<pattern>: …"``."""
+    by_hand: bool = False
+    """A named error by hand (``CantParseEntities``): its rows and those nested under it come first (DEC-189)."""
 
     def wrap(self, inner: str) -> list[str]:
         """The descriptions Telegram sends for an inner text (a catalogue text, its ``Bad Request: `` prefix
@@ -3571,16 +3573,27 @@ def _lookup(rows: Iterable[tuple[int, str, str]], code: int, text: str) -> str |
 
 
 def _sorted_table(
-    rows: Iterable[tuple[int, str, str]], wrappers: Iterable[Wrapper] = ()
+    rows: Iterable[tuple[int, str, str]], wrappers: Iterable[Wrapper] = (), hand: Iterable[str] = ()
 ) -> tuple[tuple[int, str, str], ...]:
     """Per code, longer patterns first; a wrapper's row and its nested rows before every other row of their code
-    (DEC-187), so no other class takes a text the wrapper wraps."""
-    first = {(wrapper.error_code, wrapper.pattern) for wrapper in wrappers}
+    (DEC-187), so no other class takes a text the wrapper wraps. A named error by hand (``hand``, the class names) keeps
+    every text it caught (DEC-185, DEC-189): a wrapper by hand's rows and those nested under it come first, then the
+    other rows by hand, then the wrappers from the catalogue and their nested rows, then the rest; so a text by hand
+    inside a wrapper from the catalogue (“Can't parse InputMedia: Can't parse entities: …”) still raises its class."""
+    first = {(wrapper.error_code, wrapper.pattern, wrapper.by_hand) for wrapper in wrappers}
+    by_hand = set(hand)
 
-    def wrapped(code: int, pattern: str) -> bool:
-        return any(c == code and (pattern == p or pattern.startswith(f"{p}: ")) for c, p in first)
+    def group(code: int, pattern: str, name: str) -> int:
+        """0: a wrapper by hand's family, 1: another row by hand, 2: a wrapper from the catalogue's family, 3: the
+        rest."""
+        found = [hand for c, p, hand in first if c == code and (pattern.startswith(f"{p}: ") or pattern == p)]
+        if any(found):
+            return 0
+        if name in by_hand:
+            return 1
+        return 2 if found else 3
 
-    return tuple(sorted(rows, key=lambda row: (row[0], not wrapped(row[0], row[1]), -len(row[1]), row[1])))
+    return tuple(sorted(rows, key=lambda row: (row[0], group(*row), -len(row[1]), row[1])))
 
 
 def error_plan(
@@ -3654,8 +3667,9 @@ def error_plan(
     rows = {(code, pattern, name) for code, pattern, name in hand_rows}
     rows |= {(error.error_code, error.entry, error.name) for error in hints if not error.parent}
     class_of = {**covered_by, **{by_key[(error.error_code, error.entry)]: error.name for error in hints}}
+    hand_names = {error.name for error in hand}
     wrappers = {
-        name: Wrapper(name, entry.error_code, entry.pattern, entry.texts)
+        name: Wrapper(name, entry.error_code, entry.pattern, entry.texts, name in hand_names)
         for entry, name in sorted(class_of.items(), key=lambda item: (item[0].error_code, item[0].pattern))
         if _is_wrapper(entry) and (entry.error_code, entry.pattern, name) in rows
     }
@@ -3668,6 +3682,11 @@ def error_plan(
                 f"`name: {names[entry]}` (kept from then on, DEC-185)"
             )
         pattern = entry.pattern
+        if error.name in wrappers:
+            # a wrapper from the catalogue matches its text followed by ": " (DEC-189): its bare pattern is often the
+            # start of a longer text of another class ("can't parse sticker" of "Can't parse sticker JSON object"),
+            # which its row, first among its code's, would take
+            pattern = f"{entry.pattern}: "
         if error.parent:
             wrapper = wrappers.get(error.parent)
             if wrapper is None or wrapper.error_code != entry.error_code:
@@ -3681,6 +3700,7 @@ def error_plan(
                 pattern = f"{wrapper.pattern}: {gap}{entry.pattern}"
         classes.append(CatalogueError(error.name, entry, error.hint, error.parent, pattern))
     classes.sort(key=lambda error: (error.entry.error_code, error.entry.pattern))
+    classes = _parents_first(classes)
     table = _sorted_table(
         [
             *hand_rows,
@@ -3693,6 +3713,7 @@ def error_plan(
             ),
         ],
         wrappers.values(),
+        hand_names,
     )
     own = {error.entry: error.name for error in classes}
     for entry in entries:
@@ -3704,11 +3725,33 @@ def error_plan(
                     f"errors: {text!r} (error_code {entry.error_code}) would raise {found}, not {expected}: the "
                     f"pattern of {found} takes it"
                 )
-    _check_wrapped(table, entries, classes, wrappers.values())
+    _check_wrapped(table, entries, classes, wrappers.values(), _sorted_table(hand_rows, wrappers.values(), hand_names))
     plan = ErrorPlan(hand, tuple(classes), table, tuple(covered_by), names, tuple(wrappers.values()))
     if pending is not None:
         _check_pending(plan, pending)
     return plan
+
+
+def _parents_first(classes: list[CatalogueError]) -> list[CatalogueError]:
+    """``classes`` in their order, but a class nested under a wrapper from the catalogue that sorts after it
+    ("bar not found" under "can't parse foo") deferred until right after its wrapper, which it subclasses."""
+    names = {error.name for error in classes}
+    ordered: list[CatalogueError] = []
+    done: set[str] = set()
+    waiting: dict[str, list[CatalogueError]] = {}
+
+    def emit(error: CatalogueError) -> None:
+        ordered.append(error)
+        done.add(error.name)
+        for child in waiting.pop(error.name, []):
+            emit(child)
+
+    for error in classes:
+        if error.parent in names and error.parent not in done:
+            waiting.setdefault(error.parent, []).append(error)
+        else:
+            emit(error)
+    return ordered
 
 
 def _check_wrapped(
@@ -3716,10 +3759,16 @@ def _check_wrapped(
     entries: Iterable[Entry],
     classes: Iterable[CatalogueError],
     wrappers: Iterable[Wrapper],
+    hand_rows: Iterable[tuple[int, str, str]] = (),
 ) -> None:
     """Every text a wrapper wraps raises the wrapper or a class nested under it (DEC-187): a nested entry's texts,
-    wrapped, raise its own class; any other catalogue text, wrapped, raises the wrapper, never a class of its own."""
+    wrapped, raise its own class; any other catalogue text, wrapped, raises the wrapper, never a class of its own.
+    And a wrapped text the named errors by hand (``hand_rows``, in lookup order) give to one of them raises it or a
+    class nested under it (DEC-185, DEC-189): a wrapper from the catalogue never takes a text ``except <hand-named
+    class>`` caught."""
     nested = {(error.parent, error.entry): error.name for error in classes if error.parent}
+    hand_list = list(hand_rows)
+    under = {error.name: error.parent for error in classes if error.parent}
     wrappers_list = list(wrappers)
     for wrapper in wrappers_list:
         # a wrapper's own text inside another wrapper's raises one of the two (the longer pattern)
@@ -3742,7 +3791,13 @@ def _check_wrapped(
                 }
                 for wrapped in wrapper.wrap(inner):
                     found = _lookup(table, entry.error_code, wrapped)
-                    if (found != expected) if expected else (found not in allowed | inside):
+                    by_hand = _lookup(hand_list, entry.error_code, wrapped)
+                    if by_hand is not None and by_hand not in {found, under.get(found or "")}:
+                        raise GenerationError(
+                            f"errors: {wrapped!r} (error_code {entry.error_code}) would raise {found}, not "
+                            f"{by_hand}: a text a named error by hand caught stays its own (DEC-185, DEC-189)"
+                        )
+                    if by_hand is None and ((found != expected) if expected else (found not in allowed | inside)):
                         raise GenerationError(
                             f"errors: {wrapped!r} (error_code {entry.error_code}) would raise {found}, not "
                             f"{expected or wrapper.name}: a text {wrapper.name} wraps raises it or a class nested "
@@ -3968,7 +4023,7 @@ def _render_errors(spec: Spec, plan: ErrorPlan) -> str:
             )
         else:
             doc = (
-                f"``error_code`` {entry.error_code} with a description containing “{entry.pattern}”: Telegram sends "
+                f"``error_code`` {entry.error_code} with a description containing “{error.pattern}”: Telegram sends "
                 f"{texts} (the error catalogue, DEC-185)."
             )
         parts.append("\n\n")

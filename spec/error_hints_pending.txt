@@ -7,39 +7,7 @@
 400 bot username must be empty for login_url buttons in rich messages
 400 botcommandscope must be an object
 400 can't parse "max_tip_amount" as number
-400 can't parse botcommand
-400 can't parse botcommandscope
-400 can't parse chat permissions
-400 can't parse chatadministratorrights
-400 can't parse emoji list
-400 can't parse inline query results button
-400 can't parse inlinekeyboardbutton
-400 can't parse inlinequeryresult
-400 can't parse inputchecklist
-400 can't parse inputchecklisttask
-400 can't parse inputmedia
-400 can't parse inputpaidmedia
-400 can't parse inputpolloption
-400 can't parse inputrichblock
-400 can't parse inputrichblocklistitem
-400 can't parse inputrichmessagemedia
-400 can't parse inputsticker
-400 can't parse inputstoryarea
-400 can't parse keyboard button
-400 can't parse keyboardbutton
-400 can't parse labeledprice
-400 can't parse mask position
-400 can't parse menu button
 400 can't parse message identifier as a number
-400 can't parse messageentity
-400 can't parse pageblocktablecell
-400 can't parse passportelementerror
-400 can't parse reactiontype
-400 can't parse richmessagebutton
-400 can't parse shipping option prices
-400 can't parse shippingoption
-400 can't parse sticker
-400 can't parse suggested tip amount
 400 can't parse suggested tip amount as number
 400 can't parse user identifier as a number
 400 chat identifier is empty
@@ -78,7 +46,6 @@
 400 expected an array of user identifiers
 400 expected an object
 400 expected inputpolloption to be an object
-400 failed to parse poll option media
 400 field "keywords" must be an array
 400 field "quote_rich_texts" must be an array
 400 field "quote_rich_texts" must not contain null
@@ -106,7 +73,6 @@
 400 invalid story area type specified
 400 invalid story content type specified
 400 invalid suggested post price currency specified
-400 invalid user_id specified
 400 invalid vertical alignment specified
 400 is unsupported for the inline query result
 400 keyboardbutton must be a string or an object
@@ -114,7 +80,6 @@
 400 labeledprice label must be non-empty
 400 labeledprice must be an object
 400 latitude is empty
-400 loginurl bot username is invalid
 400 longitude is empty
 400 maskposition must be an object
 400 menubutton has unsupported type
@@ -165,7 +130,6 @@
 400 shippingoption must be an object
 400 shippingoption title must be non-empty
 400 sticker is not specified
-400 sticker not found
 400 story content isn't specified
 400 story photo must be uploaded as a file
 400 story video must be uploaded as a file

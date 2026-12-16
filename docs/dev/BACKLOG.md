@@ -1856,7 +1856,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     "Failed to parse poll option media: …" left to batch 10b: it reaches a bot only inside "Can't parse InputPollOption:
     …". No class narrowed. Checked against telegram-bot-api 5df614c and tdlib f10611e (tdutils' `JsonBuilder.h` and
     tdnet's `HttpReader.cpp` fetched at the pinned commit, not in `spec/error_sources.json`).
-  - [ ] Error hints, batch 10b — request parsing of Client.cpp: an item of an array or an object that is not valid
+  - [x] Error hints, batch 10b — request parsing of Client.cpp: an item of an array or an object that is not valid
     ("Can't parse BotCommand: …", "Can't parse KeyboardButton: …", "Can't parse sticker: …", the 32 "Can't parse <X>"
     wrappers of the area, one per class, without the four "Can't parse … as (a) Number", which go to batch 10f), as
     batch 1a. Verified the same way. Split by batch 10a: the area left 201 entries, and the 61 "Can't parse …" /
@@ -1879,22 +1879,43 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     invalid" (the entry "loginUrl bot username is invalid", reached by a bot only inside that wrapper), and the
     wrapper's class after a release would narrow `except UsernameIsInvalid` (DEC-185, DEC-187); the same holds for the
     unreleased `ListMustBeNonEmpty` (batch 9b), which takes "Can't parse emoji list: emoji list must be non-empty" and
-    the same text under "Can't parse sticker: …" and "Can't parse InputSticker: …".
+    the same text under "Can't parse sticker: …" and "Can't parse InputSticker: …". Done: 36 hints, the 32 wrappers
+    (each naming its parameter, its methods and the reasons Client.cpp gives after the colon) and 4 entries nested
+    under them: "failed to parse poll option media" (`FailedToParsePollOptionMedia`, under `CantParseInputPollOption`),
+    "invalid user_id specified" (under `CantParseBotCommandScope`), "loginUrl bot username is invalid" (under
+    `CantParseInlineKeyboardButton`) and "sticker not found" (under `CantParseSticker`; inside "Can't parse
+    InputSticker: …" it raises `CantParseInputSticker`, whose hint names it: one parent, DEC-189). The generator
+    conflict is resolved by DEC-189: a wrapper from the catalogue matches `"<pattern>: "`, and the rows by hand come
+    before the wrappers from the catalogue, so "Can't parse InputMedia: Can't parse entities: …" and "Can't parse
+    InlineQueryResult: Message text is empty" keep `CantParseEntities` and `MessageTextIsEmpty`, as at 10.5.0 (with a
+    check and negative tests). The batch 9b "invalid reaction type specified" (`InvalidReactionTypeSpecified`, sent
+    bare by tdlib and wrapped by Client.cpp) is now nested under `CantParseReactionType`, its hint widened to the
+    wrapped path (a `ReactionTypePaid`); the unreleased `UsernameIsInvalid`, `ListMustBeNonEmpty` and
+    `TitleMustBeNonEmpty` no longer take the wrapped login URL, emoji list and shipping option texts, before any
+    release. Left of area "request parsing": 167, all pending: 10c (about 40), 10d (about 58, with the 16 "parameter
+    … is required"), 10e (about 40), 10f (29). Checked against telegram-bot-api 5df614c and tdlib f10611e
+    (`MessageReaction.cpp`, `ReactionType.cpp` fetched at the pinned commit).
   - [ ] Error hints, batch 10c — request parsing of Client.cpp: mistyped parameters ("… must be of type …", "… must be
-    an Object"), as batch 1a. Verified the same way.
+    an Object"), as batch 1a. Verified the same way. An entry a bot gets only inside a batch 10b wrapper (the item
+    parsers of Client.cpp: "BotCommandScope must be an Object", "LabeledPrice must be an Object", …) is nested under
+    that wrapper (DEC-187): a plain class would never see its text, the wrappers' rows coming first.
   - [ ] Error hints, batch 10d — request parsing of Client.cpp: missing, empty and invalid values ("… is empty", "… is
     not specified", "… must be non-empty", "invalid … specified", "unsupported …"), as batch 1a. Verified the same
     way. It hints "shippingOption title must be non-empty", and must land before the next release: until then the
     unreleased `TitleMustBeNonEmpty` (batch 3b) takes that text, and a class of its own after a release would narrow
-    `except TitleMustBeNonEmpty` (DEC-185). It hints "emoji list must be non-empty", and must land before the next
-    release for the same reason: until then the unreleased `ListMustBeNonEmpty` (batch 9b) takes its texts, all
-    wrapped ("Can't parse emoji list: …", "Can't parse sticker: …", "Can't parse InputSticker: …").
+    `except TitleMustBeNonEmpty` (DEC-185); its text reaches a bot only inside "Can't parse ShippingOption: …" (batch
+    10b), so it is nested under `CantParseShippingOption`. It hints "emoji list must be non-empty", reached only
+    wrapped ("Can't parse emoji list: …", "Can't parse sticker: …", "Can't parse InputSticker: …"), which raise their
+    wrappers since batch 10b: nested under one of them (DEC-189: one parent). Its other entries a bot gets only inside
+    a batch 10b wrapper ("LabeledPrice label must be non-empty", "ShippingOption identifier must be non-empty",
+    "Empty chat_id specified", …) are nested the same way (DEC-187).
   - [ ] Error hints, batch 10e — request parsing of Client.cpp: the rest (files that must be uploaded as `InputFile`,
     encodings, field combinations, limits), as batch 1a. Verified the same way.
   - [ ] Error hints, batch 10f — request parsing of Client.cpp, split from batch 10b by batch 10a: the "Expected an
     Array of …" texts (25: an array parameter or field that is no JSON array, e.g. a single value where a list is
     expected) and the four "Can't parse … as (a) Number" texts (`max_tip_amount`, message and user identifiers,
-    suggested tip amounts), as batch 1a. Verified the same way.
+    suggested tip amounts), as batch 1a. Verified the same way. "Can't parse suggested tip amount as Number" reaches a
+    bot only inside "Can't parse suggested tip amount: …" (batch 10b): nested under `CantParseSuggestedTipAmount`.
   - [ ] Error catalogue complete (tgforge): the generator fails when any catalogue entry lacks a hint, naming each
     one (DEC-186: `spec/error_hints_pending.txt` is empty by then; the file and `--pending` go); the guide's errors section (every Telegram error has a named class; catch the class, never the text) and its
     translations; DEC-020 / DEC-127 cross-referenced to the new DEC; a line under `## Unreleased`. Verified by a

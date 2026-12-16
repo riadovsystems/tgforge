@@ -933,9 +933,13 @@ errors:
   - entry: "invalid reaction type specified"
     error_code: 400
     name: InvalidReactionTypeSpecified
+    parent: CantParseReactionType
     hint: >-
-      A ReactionType in set_message_reaction's reaction is not valid: use ReactionTypeEmoji with one of the emoji the
-      Bot API lists, or ReactionTypeCustomEmoji with the custom_emoji_id of an existing custom emoji.
+      A ReactionType (in reaction of set_message_reaction, or the reaction_type of a suggested reaction area of
+      post_story or edit_story) is not one a bot can set: the Bot API server takes only ReactionTypeEmoji and
+      ReactionTypeCustomEmoji (so a ReactionTypePaid is refused), and tdlib refuses an empty emoji. Use
+      ReactionTypeEmoji with one of the emoji the Bot API lists, or ReactionTypeCustomEmoji with the custom_emoji_id
+      of an existing custom emoji.
   - entry: "invalid reactions specified"
     error_code: 400
     name: InvalidReactionsSpecified
@@ -4998,6 +5002,268 @@ errors:
       media or explanation_media of send_poll is JSON but no valid InputPollMedia; the text after the colon says what is
       wrong ("media not found": media is empty or names an attach:// part missing from the request). Pass one of the
       InputPollMedia types with its media set; a link or a sticker is media of an InputPollOption only.
+  - entry: "can't parse botcommand"
+    error_code: 400
+    name: CantParseBotCommand
+    hint: >-
+      An item of commands of set_my_commands is no valid BotCommand; the text after the colon says why (an item that
+      is no JSON object, or no command or description). Pass a list of BotCommand objects, which always send both
+      fields; a field error means a hand-built dict or str was sent (bot.call()).
+  - entry: "can't parse botcommandscope"
+    error_code: 400
+    name: CantParseBotCommandScope
+    hint: >-
+      scope of set_my_commands, get_my_commands or delete_my_commands is JSON but no valid BotCommandScope; the text
+      after the colon says why: an unknown type, an empty or missing chat_id (BotCommandScopeChat,
+      BotCommandScopeChatAdministrators, BotCommandScopeChatMember), or a user_id of BotCommandScopeChatMember that is
+      0 or negative. Pass one of the BotCommandScope types with its fields set.
+  - entry: "invalid user_id specified"
+    error_code: 400
+    name: InvalidUserIdSpecified
+    parent: CantParseBotCommandScope
+    hint: >-
+      The user_id of a BotCommandScopeChatMember (scope of set_my_commands, get_my_commands or delete_my_commands) is 0
+      or negative: pass the positive id of the user, such as message.from_user.id.
+  - entry: "can't parse chat permissions"
+    error_code: 400
+    name: CantParseChatPermissions
+    hint: >-
+      permissions of set_chat_permissions or restrict_chat_member is a JSON object, but one of its fields is not a
+      boolean (the text after the colon names it). A ChatPermissions always sends booleans, so a hand-built dict or str
+      was sent (bot.call()): pass a ChatPermissions.
+  - entry: "can't parse chatadministratorrights"
+    error_code: 400
+    name: CantParseChatAdministratorRights
+    hint: >-
+      rights of set_my_default_administrator_rights is JSON but no valid ChatAdministratorRights: it is no JSON object,
+      or one of its fields is not a boolean (the text after the colon says which). A ChatAdministratorRights always
+      sends booleans, so a hand-built dict or str was sent (bot.call()): pass a ChatAdministratorRights.
+  - entry: "can't parse emoji list"
+    error_code: 400
+    name: CantParseEmojiList
+    hint: >-
+      emoji_list of set_sticker_emoji_list is JSON but no valid list of emoji; the text after the colon says why: no
+      JSON array, an empty list, more than 20 items, or an item that is not a str or not a single Unicode emoji. Pass a
+      list of 1-20 emoji, such as ["👍"].
+  - entry: "can't parse inline query results button"
+    error_code: 400
+    name: CantParseInlineQueryResultsButton
+    hint: >-
+      button of answer_inline_query is JSON but no valid InlineQueryResultsButton; the text after the colon says why:
+      no JSON object, no text, or neither start_parameter nor web_app set. Pass an InlineQueryResultsButton with text
+      and exactly one of start_parameter or web_app.
+  - entry: "can't parse inlinekeyboardbutton"
+    error_code: 400
+    name: CantParseInlineKeyboardButton
+    hint: >-
+      A button of the inline_keyboard of an InlineKeyboardMarkup (reply_markup) is no valid InlineKeyboardButton; the
+      text after the colon says why: no JSON object, no text, a button with text only (an inline button needs one
+      action field, such as callback_data or url), an unknown style, or an invalid login_url bot_username. Give each
+      InlineKeyboardButton text and exactly one action field.
+  - entry: "loginurl bot username is invalid"
+    error_code: 400
+    name: LoginUrlBotUsernameIsInvalid
+    parent: CantParseInlineKeyboardButton
+    hint: >-
+      The bot_username of a LoginUrl in an inline keyboard button holds a character other than Latin letters, digits
+      and underscores, or is a bare "@": pass the username of the bot that authorizes the user, with or without "@",
+      or leave bot_username out to use this bot.
+  - entry: "can't parse inlinequeryresult"
+    error_code: 400
+    name: CantParseInlineQueryResult
+    hint: >-
+      An item of results of answer_inline_query is no valid InlineQueryResult; the text after the colon says which
+      field and why (no JSON object, an unknown type, a missing field, or its input_message_content or reply_markup).
+      Pass InlineQueryResult objects with their required fields set; a field error means a hand-built dict or str was
+      sent (bot.call()).
+  - entry: "can't parse inputchecklist"
+    error_code: 400
+    name: CantParseInputChecklist
+    hint: >-
+      checklist of send_checklist or edit_message_checklist is JSON but no valid InputChecklist; the text after the
+      colon says why: no JSON object, no title or tasks, or a title_entities item that can't be parsed. Pass an
+      InputChecklist with a title and a list of InputChecklistTask objects.
+  - entry: "can't parse inputchecklisttask"
+    error_code: 400
+    name: CantParseInputChecklistTask
+    hint: >-
+      An item of tasks of the InputChecklist (send_checklist, edit_message_checklist) is no valid InputChecklistTask;
+      the text after the colon says why: no JSON object, no id or text, or a text_entities item that can't be parsed.
+      Give each InputChecklistTask an id and a text.
+  - entry: "can't parse inputmedia"
+    error_code: 400
+    name: CantParseInputMedia
+    hint: >-
+      An item of media of send_media_group, or media of edit_message_media or edit_ephemeral_message_media, is no
+      valid InputMedia; the text after the colon says why: "media not found" (media is empty, or an attach:// name
+      whose file is not in the request: pass a file_id, a URL or an InputFile), a type the method does not take, or a
+      caption_entities item that can't be parsed.
+  - entry: "can't parse inputpaidmedia"
+    error_code: 400
+    name: CantParseInputPaidMedia
+    hint: >-
+      An item of media of send_paid_media is no valid InputPaidMedia; the text after the colon says why: "media not
+      found" (media is empty, or an attach:// name whose file is not in the request: pass a file_id, a URL or an
+      InputFile), "Photo not found" (the photo of an InputPaidMediaLivePhoto, the same way), or an unknown type.
+  - entry: "can't parse inputpolloption"
+    error_code: 400
+    name: CantParseInputPollOption
+    hint: >-
+      An item of options of send_poll is no valid InputPollOption; the text after the colon says why: an item that is
+      neither a str nor a JSON object, no text, a text_entities item that can't be parsed, or its media ("Failed to
+      parse poll option media: …"). Pass InputPollOption objects with their text set.
+  - entry: "failed to parse poll option media"
+    error_code: 400
+    name: FailedToParsePollOptionMedia
+    parent: CantParseInputPollOption
+    hint: >-
+      The media of an InputPollOption in options of send_poll is no valid InputPollOptionMedia; the text after the
+      colon says why ("media not found": media is empty or an attach:// name whose file is not in the request). Pass
+      one of the InputPollOptionMedia types with its media set; an audio or a document is media of the poll itself
+      (media of send_poll), not of an option.
+  - entry: "can't parse inputrichblock"
+    error_code: 400
+    name: CantParseInputRichBlock
+    hint: >-
+      A block of an InputRichMessage (rich_message of send_rich_message, send_rich_message_draft, edit_message_text,
+      edit_ephemeral_message_text, or an InputRichMessageContent), or a block nested in one, is no valid
+      InputRichBlock; the text after the colon says which field and why. Pass InputRichBlock objects with their
+      required fields set.
+  - entry: "can't parse inputrichblocklistitem"
+    error_code: 400
+    name: CantParseInputRichBlockListItem
+    hint: >-
+      An item of items of an InputRichBlockList is no valid InputRichBlockListItem; the text after the colon says why
+      (no JSON object, or one of its blocks). Pass InputRichBlockListItem objects.
+  - entry: "can't parse inputrichmessagemedia"
+    error_code: 400
+    name: CantParseInputRichMessageMedia
+    hint: >-
+      An item of media of an InputRichMessage given as markdown or html is no valid InputRichMessageMedia; the text
+      after the colon says why: no JSON object, no id or media, or its media ("media not found": empty, or an
+      attach:// name whose file is not in the request). Give each InputRichMessageMedia an id and its media.
+  - entry: "can't parse inputsticker"
+    error_code: 400
+    name: CantParseInputSticker
+    hint: >-
+      An item of stickers of create_new_sticker_set is no valid InputSticker; the text after the colon says why:
+      "sticker not found" (sticker is empty, or an attach:// name whose file is not in the request), an unknown
+      format, an emoji_list that is empty, longer than 20 or holds no Unicode emoji, an invalid mask_position, or a
+      keyword that is not a str. Pass InputSticker objects with sticker, format and emoji_list set.
+  - entry: "can't parse sticker"
+    error_code: 400
+    name: CantParseSticker
+    hint: >-
+      sticker of add_sticker_to_set or replace_sticker_in_set is JSON but no valid InputSticker; the text after the
+      colon says why: "sticker not found" (its sticker is empty, or an attach:// name whose file is not in the
+      request), an unknown format, an emoji_list that is empty, longer than 20 or holds no Unicode emoji, an invalid
+      mask_position, or a keyword that is not a str. Pass an InputSticker with sticker and emoji_list set.
+  - entry: "sticker not found"
+    error_code: 400
+    name: StickerNotFound
+    parent: CantParseSticker
+    hint: >-
+      The sticker of the InputSticker is empty, or an attach:// name whose file is not in the request: pass a file_id,
+      an HTTP URL or an InputFile, which tgforge sends as a file part of its own. create_new_sticker_set sends the same
+      text inside "Can't parse InputSticker: …", which raises CantParseInputSticker.
+  - entry: "can't parse inputstoryarea"
+    error_code: 400
+    name: CantParseInputStoryArea
+    hint: >-
+      An item of areas of post_story or edit_story is no valid StoryArea; the text after the colon says why: no JSON
+      object, a missing position field, an unknown type, a background_color of a weather area outside 0-0xFFFFFFFF,
+      or the reaction_type of a suggested reaction. Pass StoryArea objects with their position and type set.
+  - entry: "can't parse keyboard button"
+    error_code: 400
+    name: CantParseKeyboardButton
+    hint: >-
+      button of save_prepared_keyboard_button is JSON but no valid KeyboardButton; the text after the colon says why:
+      neither a str nor a JSON object, no text, or an unknown style. Pass a KeyboardButton with its text and one of
+      request_users, request_chat or request_managed_bot set.
+  - entry: "can't parse keyboardbutton"
+    error_code: 400
+    name: CantParseKeyboardButton2
+    hint: >-
+      A button of the keyboard of a ReplyKeyboardMarkup (reply_markup) is no valid KeyboardButton; the text after the
+      colon says why: neither a str nor a JSON object, no text, or an unknown style. Pass KeyboardButton objects with
+      their text set.
+  - entry: "can't parse labeledprice"
+    error_code: 400
+    name: CantParseLabeledPrice
+    hint: >-
+      An item of prices (send_invoice, create_invoice_link, an InputInvoiceMessageContent, or a ShippingOption of
+      answer_shipping_query) is no valid LabeledPrice; the text after the colon says why: no JSON object, an empty
+      label, or no amount. Pass LabeledPrice objects with a non-empty label and an int amount.
+  - entry: "can't parse mask position"
+    error_code: 400
+    name: CantParseMaskPosition
+    hint: >-
+      mask_position of set_sticker_mask_position is JSON but no valid MaskPosition; the text after the colon says why:
+      no JSON object, a point other than forehead, eyes, mouth or chin, or no x_shift, y_shift or scale. Pass a
+      MaskPosition, or leave mask_position out to remove it.
+  - entry: "can't parse menu button"
+    error_code: 400
+    name: CantParseMenuButton
+    hint: >-
+      menu_button of set_chat_menu_button is JSON but no valid MenuButton; the text after the colon says why: no JSON
+      object, an unknown type, or a MenuButtonWebApp without text or web_app. Pass MenuButtonCommands,
+      MenuButtonWebApp or MenuButtonDefault.
+  - entry: "can't parse messageentity"
+    error_code: 400
+    name: CantParseMessageEntity
+    hint: >-
+      An item of an entities list (entities, caption_entities, text_entities, …) is no valid MessageEntity; the text
+      after the colon says why: no JSON object, no offset or length, an unknown type, or a field its type needs (url,
+      user, custom_emoji_id, unix_time) missing or not valid. Pass MessageEntity objects with offset, length and type.
+  - entry: "can't parse pageblocktablecell"
+    error_code: 400
+    name: CantParsePageBlockTableCell
+    hint: >-
+      A cell of cells of an InputRichBlockTable is no valid RichBlockTableCell; the text after the colon says why: no
+      JSON object, its text, or an align other than left, center and right, or a valign other than top, middle and
+      bottom. Pass RichBlockTableCell objects.
+  - entry: "can't parse passportelementerror"
+    error_code: 400
+    name: CantParsePassportElementError
+    hint: >-
+      An item of errors of set_passport_data_errors is no valid PassportElementError; the text after the colon says
+      why: no JSON object, an unknown type or source, no message, or a file hash that is not a str. Pass
+      PassportElementError objects with their source, type, message and hashes set.
+  - entry: "can't parse reactiontype"
+    error_code: 400
+    name: CantParseReactionType
+    hint: >-
+      A ReactionType (an item of reaction of set_message_reaction, or the reaction_type of a suggested reaction area of
+      post_story or edit_story) is not valid; the text after the colon says why: no JSON object, a type other than
+      emoji and custom_emoji, or no emoji or custom_emoji_id. Pass ReactionTypeEmoji or ReactionTypeCustomEmoji.
+  - entry: "can't parse richmessagebutton"
+    error_code: 400
+    name: CantParseRichMessageButton
+    hint: >-
+      A button of buttons of an InputRichBlockButtons is no valid RichMessageButton; the text after the colon says why:
+      no JSON object, its text, an unknown style, a bot_username in a login_url (rich messages take none), or a button
+      with no action field. Give each RichMessageButton text and exactly one action field.
+  - entry: "can't parse shipping option prices"
+    error_code: 400
+    name: CantParseShippingOptionPrices
+    hint: >-
+      prices of a ShippingOption in shipping_options of answer_shipping_query is not a valid list of LabeledPrice; the
+      text after the colon says why (an item that is no JSON object, an empty label, or no amount). Pass LabeledPrice
+      objects with a non-empty label and an int amount.
+  - entry: "can't parse shippingoption"
+    error_code: 400
+    name: CantParseShippingOption
+    hint: >-
+      An item of shipping_options of answer_shipping_query is no valid ShippingOption; the text after the colon says
+      why: no JSON object, an empty or missing id or title, or its prices. Pass ShippingOption objects with a
+      non-empty id and title and a list of LabeledPrice.
+  - entry: "can't parse suggested tip amount"
+    error_code: 400
+    name: CantParseSuggestedTipAmount
+    hint: >-
+      An item of suggested_tip_amounts (send_invoice, create_invoice_link, an InputInvoiceMessageContent) is neither a
+      number nor a str of an int, or does not fit an int64; the text after the colon says which. Pass a list of int
+      amounts in the smallest units of the currency.
   # --- 409 Conflict ----------------------------------------------------------------------------------------------
   - name: TerminatedByOtherGetUpdates
     error_code: 409

@@ -15,6 +15,8 @@ from codegen.errors_catalogue import Entry, read_catalogue, read_pending
 from codegen.generator import (
     BASE_ERRORS,
     GenerationError,
+    Wrapper,
+    _check_wrapped,  # pyright: ignore[reportPrivateUsage]
     error_parent,
     error_plan,
     main,
@@ -91,15 +93,25 @@ def test_named_errors_follow_overrides(error: ErrorDef) -> None:
 def test_lookup_table_order() -> None:
     table = [(code, pattern, cls.__name__) for code, pattern, cls in e.NAMED_ERRORS]
     assert table == named_errors(OVERRIDES, SPEC, CATALOGUE, TAKEN)
-    # per code, the wrappers' rows first (each and the classes nested under it, DEC-187), then longer patterns first
-    wrappers = [w.pattern for w in error_plan(OVERRIDES, SPEC, CATALOGUE, TAKEN).wrappers]
-    nested_first = [row for row in table if any(row[1] == p or row[1].startswith(f"{p}: ") for p in wrappers)]
-    assert table[: len(nested_first)] == nested_first
-    assert (400, "can't parse entities", "CantParseEntities") in nested_first
-    assert (400, "invalid file http url specified", "InvalidFileHttpUrlSpecified") in nested_first
-    rest = table[len(nested_first) :]
-    assert rest == sorted(rest, key=lambda row: (row[0], -len(row[1]), row[1]))
-    assert nested_first == sorted(nested_first, key=lambda row: -len(row[1]))
+    # per code (DEC-187, DEC-189): a wrapper by hand's rows and those nested under it, the other rows by hand, the
+    # wrappers from the catalogue and their nested rows, then the rest; longer patterns first in each group
+    plan = error_plan(OVERRIDES, SPEC, CATALOGUE, TAKEN)
+    hand = {error.name for error in plan.hand}
+
+    def family(row: tuple[int, str, str], by_hand: bool) -> bool:
+        return any(
+            w.by_hand is by_hand and (row[1] == w.pattern or row[1].startswith(f"{w.pattern}: ")) for w in plan.wrappers
+        )
+
+    def group(row: tuple[int, str, str]) -> int:
+        return 0 if family(row, True) else 1 if row[2] in hand else 2 if family(row, False) else 3
+
+    assert table == sorted(table, key=lambda row: (row[0], group(row), -len(row[1]), row[1]))
+    assert group((400, "can't parse entities", "CantParseEntities")) == 0
+    assert group((400, "message text is empty", "MessageTextIsEmpty")) == 1
+    assert (400, "invalid file http url specified: ", "InvalidFileHttpUrlSpecified") in table
+    assert group((400, "can't parse sticker: ", "CantParseSticker")) == 2
+    assert group((400, "can't parse sticker json object", "CantParseStickerJsonObject")) == 3
     # a nested class has two rows: inside the wrapper's text and alone (DEC-187); one whose own pattern starts with the
     # wrapper's ("wrong remote file identifier specified: can't unserialize it") has that one row
     wrapper_of = {w.name: w.pattern for w in error_plan(OVERRIDES, SPEC, CATALOGUE, TAKEN).wrappers}
@@ -611,8 +623,10 @@ def test_a_hint_may_not_take_a_text_from_another_named_error() -> None:
         _entry(400, "foo bar baz qux"),  # longer than "message foo" and in its text
     )
     hand = _error("NotFoundHere", 400, "not found")
-    with pytest.raises(GenerationError, match="would raise FoundTryLater, not NotFoundHere"):
-        render(_small_spec(), Overrides(errors=(hand, _hint("found, try later"))), catalogue)
+    # a row by hand comes before every row from the catalogue (DEC-189): the longer hinted pattern can't take its text
+    module = _module(hand, _hint("found, try later"), catalogue=catalogue)
+    assert type(module.error_for(400, "Bad Request: message not found, try later")) is module.NotFoundHere
+    assert type(module.error_for(400, "Bad Request: found, try later")) is module.FoundTryLater
     with pytest.raises(GenerationError, match="would raise FooBarBazQux, not MessageFoo"):
         render(_small_spec(), Overrides(errors=(_hint("message foo"), _hint("foo bar baz qux"))), catalogue)
     render(_small_spec(), Overrides(errors=(hand, _hint("message foo"))), catalogue)  # no conflict
@@ -688,13 +702,20 @@ def test_a_parent_must_be_a_wrapper(errors: tuple[ErrorDef, ...], message: str) 
 
 def test_a_wrapper_is_found_from_the_catalogue() -> None:
     plan = error_plan(OVERRIDES, SPEC, CATALOGUE, TAKEN)
-    assert sorted((w.name, w.pattern) for w in plan.wrappers) == [
+    found = {(w.name, w.pattern) for w in plan.wrappers}
+    earlier = {
         ("CantParseEntities", "can't parse entities"),
         ("CantParseJsonEncodedInlineQueryResults", "can't parse json encoded inline query results"),  # batch 10a
         ("FailedToParseInputPollMedia", "failed to parse inputpollmedia"),  # batch 10a
         ("InvalidFileHttpUrlSpecified", "invalid file http url specified"),  # batch 2a
         ("WrongRemoteFileIdentifierSpecified", "wrong remote file identifier specified"),  # batch 2b
-    ]
+    }
+    assert earlier <= found
+    # batch 10b: the 32 "Can't parse <X>: …" of Client.cpp's request parsing
+    assert len(found - earlier) == 32
+    assert all(pattern.startswith("can't parse ") for _, pattern in found - earlier)
+    assert ("CantParseSticker", "can't parse sticker") in found
+    assert [w.name for w in plan.wrappers if w.by_hand] == ["CantParseEntities"]
     wrapper = next(w for w in plan.wrappers if w.name == "CantParseEntities")
     assert wrapper.wrap("Unclosed start tag") == ["Bad Request: can't parse entities: Unclosed start tag"]
 
@@ -709,7 +730,7 @@ def test_a_text_a_wrapper_wraps_never_raises_another_class() -> None:
 def test_a_nested_entry_whose_own_text_is_wrapped_keeps_its_pattern() -> None:
     """An entry whose pattern already starts with "<wrapper pattern>: " (td sends it whole, e.g. "Wrong remote file
     identifier specified: can't unserialize it") nests with its own pattern as its one row, never the wrapper's prefix
-    twice; inside another wrapper's text it raises the inner class, like the inner wrapper's own text (DEC-187)."""
+    twice. A wrapper by hand (CantParseEntities) keeps every text it caught, either way round (DEC-189)."""
     catalogue = (
         *WRAPPER_CATALOGUE,
         _entry(400, "wrong id specified", "Bad Request: wrong id specified: …"),
@@ -729,8 +750,12 @@ def test_a_nested_entry_whose_own_text_is_wrapped_keeps_its_pattern() -> None:
         module.Unserialize
     )
     assert type(module.error_for(400, "Bad Request: wrong id specified: bad length")) is module.WrongIdSpecified
+    # a wrapper by hand keeps every text it caught (DEC-189): inside a wrapper from the catalogue, its text is its own
+    inside = "Bad Request: wrong id specified: can't parse entities: x"
+    assert type(module.error_for(400, inside)) is module.CantParseEntities
+    # and a wrapper from the catalogue inside it, nested class or not, is still its text
     wrapped = "Bad Request: can't parse entities: wrong id specified: can't unserialize it, really"
-    assert type(module.error_for(400, wrapped)) is module.Unserialize
+    assert type(module.error_for(400, wrapped)) is module.CantParseEntities
 
 
 def test_a_class_nested_under_another_wrapper_never_takes_a_text_without_that_wrapper() -> None:
@@ -945,3 +970,90 @@ def test_cli_reads_the_pending_list_next_to_the_spec(tmp_path: Path, capsys) -> 
     assert f"error: {pending}: line 2: '400 x' is given twice" in capsys.readouterr().err
     pending.write_bytes(PENDING_PATH.read_bytes())
     assert main(["--spec", str(spec), "--out", str(out)]) == 0
+
+
+# --- wrappers from the catalogue: "<pattern>: ", and the rows by hand first (DEC-189) -------------------------------
+
+FOO_CATALOGUE = (
+    *WRAPPER_CATALOGUE,
+    _entry(400, "can't parse foo", "Bad Request: can't parse foo: …"),  # a wrapper once hinted
+    _entry(400, "can't parse foo json object"),  # longer, and starts with the wrapper's pattern
+    _entry(400, "can't parse foobar", "Bad Request: can't parse foobar: …"),  # another wrapper it is the start of
+    _entry(400, "bar not found"),  # sent only inside "can't parse foo: …"
+)
+MESSAGE_TEXT_IS_EMPTY = _error("MessageTextIsEmpty", 400, "message text is empty")
+
+
+def test_a_wrapper_from_the_catalogue_matches_its_pattern_and_a_colon() -> None:
+    """Its bare pattern is often the start of a longer class's text ("can't parse sticker" of "Can't parse sticker JSON
+    object"): first among its code's rows, it would take that text, and the generator refused the pair; matched with
+    ": " it takes only the texts it wraps (DEC-189)."""
+    module = _module(
+        PARSE,
+        _hint("can't parse foo", name="CantParseFoo"),
+        _hint("can't parse foo json object", name="CantParseFooJsonObject"),
+        _hint("can't parse foobar", name="CantParseFoobar"),
+        catalogue=FOO_CATALOGUE,
+    )
+    rows = [(pattern, cls.__name__) for _, pattern, cls in module.NAMED_ERRORS]
+    assert ("can't parse foo: ", "CantParseFoo") in rows
+    assert ("can't parse foo", "CantParseFoo") not in rows
+    assert ("can't parse entities", "CantParseEntities") in rows  # a wrapper by hand keeps its pattern
+    assert type(module.error_for(400, "Bad Request: can't parse foo JSON object")) is module.CantParseFooJsonObject
+    assert type(module.error_for(400, "Bad Request: can't parse foo: bar not found")) is module.CantParseFoo
+    assert type(module.error_for(400, "Bad Request: can't parse foobar: x")) is module.CantParseFoobar
+    # never sent without the colon: the wrapper does not take it
+    assert type(module.error_for(400, "Bad Request: can't parse foo")) is module.BadRequest
+    assert "“can't parse foo: ”" in (module.CantParseFoo.__doc__ or "")
+
+
+def test_a_nested_entry_of_a_wrapper_from_the_catalogue_keeps_its_rows() -> None:
+    module = _module(
+        PARSE,
+        _hint("can't parse foo", name="CantParseFoo"),
+        _hint("can't parse foo json object", name="CantParseFooJsonObject"),
+        _nested("bar not found", "BarNotFound", "Pass a bar.", "CantParseFoo"),
+        catalogue=FOO_CATALOGUE,
+    )
+    rows = [(pattern, cls.__name__) for _, pattern, cls in module.NAMED_ERRORS]
+    assert ("can't parse foo: bar not found", "BarNotFound") in rows
+    assert ("bar not found", "BarNotFound") in rows
+    error = module.error_for(400, "Bad Request: can't parse foo: bar not found")
+    assert type(error) is module.BarNotFound
+    assert isinstance(error, module.CantParseFoo)
+    assert type(module.error_for(400, "Bad Request: can't parse foo JSON object")) is module.CantParseFooJsonObject
+
+
+def test_a_text_by_hand_inside_a_wrapper_from_the_catalogue_keeps_its_class() -> None:
+    """A named error by hand keeps every text it caught (DEC-185): "Can't parse InlineQueryResult: Message text is
+    empty" and "Can't parse InputMedia: Can't parse entities: …" raised MessageTextIsEmpty and CantParseEntities before
+    their wrappers had a class, and still do (DEC-189); any other text the wrapper wraps is its own."""
+    module = _module(
+        PARSE,
+        MESSAGE_TEXT_IS_EMPTY,
+        _nested("unclosed start tag at byte offset", "UnclosedStartTagAtByteOffset", "Close it."),
+        _hint("can't parse foo", name="CantParseFoo"),
+        catalogue=(*FOO_CATALOGUE, _entry(400, "message text is empty")),
+    )
+    empty = module.error_for(400, "Bad Request: can't parse foo: Message text is empty")
+    assert type(empty) is module.MessageTextIsEmpty
+    entities = module.error_for(400, "Bad Request: can't parse foo: can't parse entities: bad thing")
+    assert type(entities) is module.CantParseEntities
+    tag = module.error_for(
+        400, "Bad Request: can't parse foo: can't parse entities: unclosed start tag at byte offset 4"
+    )
+    assert type(tag) is module.UnclosedStartTagAtByteOffset
+    other = module.error_for(400, "Bad Request: can't parse foo: unclosed start tag at byte offset 4")
+    assert type(other) is module.CantParseFoo
+
+
+def test_the_check_fails_when_a_wrapper_takes_a_text_by_hand() -> None:
+    """The negative case of the check behind the order above: a table where a wrapper from the catalogue comes before
+    a row by hand fails generation, naming the class by hand that would lose its text."""
+    foo = Wrapper("CantParseFoo", 400, "can't parse foo", ("Bad Request: can't parse foo: …",))
+    hand_rows = [(400, "message text is empty", "MessageTextIsEmpty")]
+    entries = (_entry(400, "message text is empty"), _entry(400, "can't parse foo", "Bad Request: can't parse foo: …"))
+    wrong = [(400, "can't parse foo: ", "CantParseFoo"), *hand_rows]
+    with pytest.raises(GenerationError, match="would raise CantParseFoo, not MessageTextIsEmpty"):
+        _check_wrapped(wrong, entries, (), (foo,), hand_rows)
+    _check_wrapped([*hand_rows, (400, "can't parse foo: ", "CantParseFoo")], entries, (), (foo,), hand_rows)

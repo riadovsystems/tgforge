@@ -258,7 +258,7 @@ def register_errors(bot: Bot) -> None:
 | `TerminatedByOtherGetUpdates` | `Conflict` (409) | “terminated by other getupdates request” | Another process is polling with the same token: run exactly one instance of the bot, or revoke the token in @BotFather if you do not know where the other one runs. |
 | `WebhookActive` | `Conflict` (409) | “can't use getupdates method while webhook is active” | A webhook is set for this bot: call delete_webhook before long polling, or keep receiving updates through the webhook. |
 
-The other 741 named errors, from Telegram's error catalogue, are in the [errors
+The other 777 named errors, from Telegram's error catalogue, are in the [errors
 reference](https://tgforge.riadov.app/reference/errors/), each with what to do.
 
 Tell the failures of a call apart by class: `TelegramError`, Telegram refused and nothing was done; `NetworkError` /
@@ -902,7 +902,7 @@ answers bots meet most have a class of their own, and its message ends with what
 | `TerminatedByOtherGetUpdates` | `Conflict` (409) | “terminated by other getupdates request” | Another process is polling with the same token: run exactly one instance of the bot, or revoke the token in @BotFather if you do not know where the other one runs. |
 | `WebhookActive` | `Conflict` (409) | “can't use getupdates method while webhook is active” | A webhook is set for this bot: call delete_webhook before long polling, or keep receiving updates through the webhook. |
 
-The other 741 named errors, from Telegram's error catalogue, are in the [errors
+The other 777 named errors, from Telegram's error catalogue, are in the [errors
 reference](https://tgforge.riadov.app/reference/errors/), each with what to do.
 
 Tell the failures of a call apart by class: `TelegramError`, Telegram refused and nothing was done; `NetworkError` /
@@ -12336,6 +12336,26 @@ What to do: added_user_ids of set_managed_bot_access_settings is not valid JSON;
 class CantParseAddedUserIdsJsonObject(BadRequest)
 ```
 
+## `CantParseBotCommand`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't parse botcommand: ”: Telegram sends “Bad Request: can't parse BotCommand: …” (the error catalogue).
+
+What to do: An item of commands of set_my_commands is no valid BotCommand; the text after the colon says why (an item that is no JSON object, or no command or description). Pass a list of BotCommand objects, which always send both fields; a field error means a hand-built dict or str was sent (bot.call()).
+
+```python
+class CantParseBotCommand(BadRequest)
+```
+
+## `CantParseBotCommandScope`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't parse botcommandscope: ”: Telegram sends “Bad Request: can't parse BotCommandScope: …” (the error catalogue).
+
+What to do: scope of set_my_commands, get_my_commands or delete_my_commands is JSON but no valid BotCommandScope; the text after the colon says why: an unknown type, an empty or missing chat_id (BotCommandScopeChat, BotCommandScopeChatAdministrators, BotCommandScopeChatMember), or a user_id of BotCommandScopeChatMember that is 0 or negative. Pass one of the BotCommandScope types with its fields set.
+
+```python
+class CantParseBotCommandScope(BadRequest)
+```
+
 ## `CantParseBotCommandScopeJsonObject`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't parse botcommandscope json object”: Telegram sends “Bad Request: can't parse BotCommandScope JSON object” (the error catalogue).
@@ -12346,6 +12366,16 @@ What to do: scope of set_my_commands, get_my_commands or delete_my_commands is n
 class CantParseBotCommandScopeJsonObject(BadRequest)
 ```
 
+## `CantParseChatAdministratorRights`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't parse chatadministratorrights: ”: Telegram sends “Bad Request: can't parse ChatAdministratorRights: …” (the error catalogue).
+
+What to do: rights of set_my_default_administrator_rights is JSON but no valid ChatAdministratorRights: it is no JSON object, or one of its fields is not a boolean (the text after the colon says which). A ChatAdministratorRights always sends booleans, so a hand-built dict or str was sent (bot.call()): pass a ChatAdministratorRights.
+
+```python
+class CantParseChatAdministratorRights(BadRequest)
+```
+
 ## `CantParseChatAdministratorRightsJsonObject`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't parse chatadministratorrights json object”: Telegram sends “Bad Request: can't parse ChatAdministratorRights JSON object” (the error catalogue).
@@ -12354,6 +12384,16 @@ What to do: rights of set_my_default_administrator_rights is not valid JSON; tgf
 
 ```python
 class CantParseChatAdministratorRightsJsonObject(BadRequest)
+```
+
+## `CantParseChatPermissions`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't parse chat permissions: ”: Telegram sends “Bad Request: can't parse chat permissions: …” (the error catalogue).
+
+What to do: permissions of set_chat_permissions or restrict_chat_member is a JSON object, but one of its fields is not a boolean (the text after the colon names it). A ChatPermissions always sends booleans, so a hand-built dict or str was sent (bot.call()): pass a ChatPermissions.
+
+```python
+class CantParseChatPermissions(BadRequest)
 ```
 
 ## `CantParseCommandsJsonObject`
@@ -12396,6 +12436,16 @@ What to do: custom_emoji_ids of get_custom_emoji_stickers is not valid JSON; tgf
 class CantParseCustomEmojiIdentifiersJsonObject(BadRequest)
 ```
 
+## `CantParseEmojiList`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't parse emoji list: ”: Telegram sends “Bad Request: can't parse emoji list: …” (the error catalogue).
+
+What to do: emoji_list of set_sticker_emoji_list is JSON but no valid list of emoji; the text after the colon says why: no JSON array, an empty list, more than 20 items, or an item that is not a str or not a single Unicode emoji. Pass a list of 1-20 emoji, such as ["👍"].
+
+```python
+class CantParseEmojiList(BadRequest)
+```
+
 ## `CantParseEmojiListJsonArray`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't parse emoji list json array”: Telegram sends “Bad Request: can't parse emoji list JSON array” (the error catalogue).
@@ -12436,6 +12486,36 @@ What to do: errors of set_passport_data_errors is missing (only bot.call() can l
 class CantParseErrorsJsonObject(BadRequest)
 ```
 
+## `CantParseInlineKeyboardButton`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't parse inlinekeyboardbutton: ”: Telegram sends “Bad Request: can't parse InlineKeyboardButton: …” (the error catalogue).
+
+What to do: A button of the inline_keyboard of an InlineKeyboardMarkup (reply_markup) is no valid InlineKeyboardButton; the text after the colon says why: no JSON object, no text, a button with text only (an inline button needs one action field, such as callback_data or url), an unknown style, or an invalid login_url bot_username. Give each InlineKeyboardButton text and exactly one action field.
+
+```python
+class CantParseInlineKeyboardButton(BadRequest)
+```
+
+## `CantParseInlineQueryResult`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't parse inlinequeryresult: ”: Telegram sends “Bad Request: can't parse InlineQueryResult: …” (the error catalogue).
+
+What to do: An item of results of answer_inline_query is no valid InlineQueryResult; the text after the colon says which field and why (no JSON object, an unknown type, a missing field, or its input_message_content or reply_markup). Pass InlineQueryResult objects with their required fields set; a field error means a hand-built dict or str was sent (bot.call()).
+
+```python
+class CantParseInlineQueryResult(BadRequest)
+```
+
+## `CantParseInlineQueryResultsButton`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't parse inline query results button: ”: Telegram sends “Bad Request: can't parse inline query results button: …” (the error catalogue).
+
+What to do: button of answer_inline_query is JSON but no valid InlineQueryResultsButton; the text after the colon says why: no JSON object, no text, or neither start_parameter nor web_app set. Pass an InlineQueryResultsButton with text and exactly one of start_parameter or web_app.
+
+```python
+class CantParseInlineQueryResultsButton(BadRequest)
+```
+
 ## `CantParseInlineQueryResultsButtonJsonObject`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't parse inline query results button json object”: Telegram sends “Bad Request: can't parse inline query results button JSON object” (the error catalogue).
@@ -12444,6 +12524,16 @@ What to do: button of answer_inline_query is not valid JSON; tgforge encodes its
 
 ```python
 class CantParseInlineQueryResultsButtonJsonObject(BadRequest)
+```
+
+## `CantParseInputChecklist`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't parse inputchecklist: ”: Telegram sends “Bad Request: can't parse InputChecklist: …” (the error catalogue).
+
+What to do: checklist of send_checklist or edit_message_checklist is JSON but no valid InputChecklist; the text after the colon says why: no JSON object, no title or tasks, or a title_entities item that can't be parsed. Pass an InputChecklist with a title and a list of InputChecklistTask objects.
+
+```python
+class CantParseInputChecklist(BadRequest)
 ```
 
 ## `CantParseInputChecklistJsonObject`
@@ -12456,6 +12546,26 @@ What to do: checklist of send_checklist or edit_message_checklist is not valid J
 class CantParseInputChecklistJsonObject(BadRequest)
 ```
 
+## `CantParseInputChecklistTask`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't parse inputchecklisttask: ”: Telegram sends “Bad Request: can't parse InputChecklistTask: …” (the error catalogue).
+
+What to do: An item of tasks of the InputChecklist (send_checklist, edit_message_checklist) is no valid InputChecklistTask; the text after the colon says why: no JSON object, no id or text, or a text_entities item that can't be parsed. Give each InputChecklistTask an id and a text.
+
+```python
+class CantParseInputChecklistTask(BadRequest)
+```
+
+## `CantParseInputMedia`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't parse inputmedia: ”: Telegram sends “Bad Request: can't parse InputMedia: …” (the error catalogue).
+
+What to do: An item of media of send_media_group, or media of edit_message_media or edit_ephemeral_message_media, is no valid InputMedia; the text after the colon says why: "media not found" (media is empty, or an attach:// name whose file is not in the request: pass a file_id, a URL or an InputFile), a type the method does not take, or a caption_entities item that can't be parsed.
+
+```python
+class CantParseInputMedia(BadRequest)
+```
+
 ## `CantParseInputMediaJsonObject`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't parse input media json object”: Telegram sends “Bad Request: can't parse input media JSON object” (the error catalogue).
@@ -12464,6 +12574,16 @@ What to do: media of edit_message_media or edit_ephemeral_message_media is not v
 
 ```python
 class CantParseInputMediaJsonObject(BadRequest)
+```
+
+## `CantParseInputPaidMedia`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't parse inputpaidmedia: ”: Telegram sends “Bad Request: can't parse InputPaidMedia: …” (the error catalogue).
+
+What to do: An item of media of send_paid_media is no valid InputPaidMedia; the text after the colon says why: "media not found" (media is empty, or an attach:// name whose file is not in the request: pass a file_id, a URL or an InputFile), "Photo not found" (the photo of an InputPaidMediaLivePhoto, the same way), or an unknown type.
+
+```python
+class CantParseInputPaidMedia(BadRequest)
 ```
 
 ## `CantParseInputPaidMediaJsonObject`
@@ -12486,9 +12606,69 @@ What to do: media or explanation_media of send_poll is not valid JSON; tgforge e
 class CantParseInputPollMediaJsonObject(BadRequest)
 ```
 
+## `CantParseInputPollOption`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't parse inputpolloption: ”: Telegram sends “Bad Request: can't parse InputPollOption: …” (the error catalogue).
+
+What to do: An item of options of send_poll is no valid InputPollOption; the text after the colon says why: an item that is neither a str nor a JSON object, no text, a text_entities item that can't be parsed, or its media ("Failed to parse poll option media: …"). Pass InputPollOption objects with their text set.
+
+```python
+class CantParseInputPollOption(BadRequest)
+```
+
+## `CantParseInputRichBlock`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't parse inputrichblock: ”: Telegram sends “Bad Request: can't parse InputRichBlock: …” (the error catalogue).
+
+What to do: A block of an InputRichMessage (rich_message of send_rich_message, send_rich_message_draft, edit_message_text, edit_ephemeral_message_text, or an InputRichMessageContent), or a block nested in one, is no valid InputRichBlock; the text after the colon says which field and why. Pass InputRichBlock objects with their required fields set.
+
+```python
+class CantParseInputRichBlock(BadRequest)
+```
+
+## `CantParseInputRichBlockListItem`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't parse inputrichblocklistitem: ”: Telegram sends “Bad Request: can't parse InputRichBlockListItem: …” (the error catalogue).
+
+What to do: An item of items of an InputRichBlockList is no valid InputRichBlockListItem; the text after the colon says why (no JSON object, or one of its blocks). Pass InputRichBlockListItem objects.
+
+```python
+class CantParseInputRichBlockListItem(BadRequest)
+```
+
+## `CantParseInputRichMessageMedia`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't parse inputrichmessagemedia: ”: Telegram sends “Bad Request: can't parse InputRichMessageMedia: …” (the error catalogue).
+
+What to do: An item of media of an InputRichMessage given as markdown or html is no valid InputRichMessageMedia; the text after the colon says why: no JSON object, no id or media, or its media ("media not found": empty, or an attach:// name whose file is not in the request). Give each InputRichMessageMedia an id and its media.
+
+```python
+class CantParseInputRichMessageMedia(BadRequest)
+```
+
+## `CantParseInputSticker`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't parse inputsticker: ”: Telegram sends “Bad Request: can't parse InputSticker: …” (the error catalogue).
+
+What to do: An item of stickers of create_new_sticker_set is no valid InputSticker; the text after the colon says why: "sticker not found" (sticker is empty, or an attach:// name whose file is not in the request), an unknown format, an emoji_list that is empty, longer than 20 or holds no Unicode emoji, an invalid mask_position, or a keyword that is not a str. Pass InputSticker objects with sticker, format and emoji_list set.
+
+```python
+class CantParseInputSticker(BadRequest)
+```
+
+## `CantParseInputStoryArea`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't parse inputstoryarea: ”: Telegram sends “Bad Request: can't parse InputStoryArea: …” (the error catalogue).
+
+What to do: An item of areas of post_story or edit_story is no valid StoryArea; the text after the colon says why: no JSON object, a missing position field, an unknown type, a background_color of a weather area outside 0-0xFFFFFFFF, or the reaction_type of a suggested reaction. Pass StoryArea objects with their position and type set.
+
+```python
+class CantParseInputStoryArea(BadRequest)
+```
+
 ## `CantParseJsonEncodedInlineQueryResults`
 
-Error (tgforge.errors). `error_code` 400 with a description containing “can't parse json encoded inline query results”: Telegram sends “Bad Request: can't parse JSON encoded inline query results: …” (the error catalogue).
+Error (tgforge.errors). `error_code` 400 with a description containing “can't parse json encoded inline query results: ”: Telegram sends “Bad Request: can't parse JSON encoded inline query results: …” (the error catalogue).
 
 What to do: results of answer_inline_query is not valid JSON (the text after the colon is the JSON parser's reason); tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass a list of InlineQueryResult objects (InlineQueryResultArticle, InlineQueryResultPhoto, …).
 
@@ -12504,6 +12684,26 @@ What to do: result of answer_web_app_query, answer_guest_query or save_prepared_
 
 ```python
 class CantParseJsonEncodedWebViewQueryResults(BadRequest)
+```
+
+## `CantParseKeyboardButton`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't parse keyboard button: ”: Telegram sends “Bad Request: can't parse keyboard button: …” (the error catalogue).
+
+What to do: button of save_prepared_keyboard_button is JSON but no valid KeyboardButton; the text after the colon says why: neither a str nor a JSON object, no text, or an unknown style. Pass a KeyboardButton with its text and one of request_users, request_chat or request_managed_bot set.
+
+```python
+class CantParseKeyboardButton(BadRequest)
+```
+
+## `CantParseKeyboardButton2`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't parse keyboardbutton: ”: Telegram sends “Bad Request: can't parse KeyboardButton: …” (the error catalogue).
+
+What to do: A button of the keyboard of a ReplyKeyboardMarkup (reply_markup) is no valid KeyboardButton; the text after the colon says why: neither a str nor a JSON object, no text, or an unknown style. Pass KeyboardButton objects with their text set.
+
+```python
+class CantParseKeyboardButton2(BadRequest)
 ```
 
 ## `CantParseKeyboardButtonJsonObject`
@@ -12526,6 +12726,16 @@ What to do: keywords of set_sticker_keywords is not valid JSON; tgforge encodes 
 class CantParseKeywordsJsonObject(BadRequest)
 ```
 
+## `CantParseLabeledPrice`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't parse labeledprice: ”: Telegram sends “Bad Request: can't parse LabeledPrice: …” (the error catalogue).
+
+What to do: An item of prices (send_invoice, create_invoice_link, an InputInvoiceMessageContent, or a ShippingOption of answer_shipping_query) is no valid LabeledPrice; the text after the colon says why: no JSON object, an empty label, or no amount. Pass LabeledPrice objects with a non-empty label and an int amount.
+
+```python
+class CantParseLabeledPrice(BadRequest)
+```
+
 ## `CantParseLinkPreviewOptionsJsonObject`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't parse link preview options json object”: Telegram sends “Bad Request: can't parse link preview options JSON object” (the error catalogue).
@@ -12534,6 +12744,16 @@ What to do: link_preview_options of send_message, edit_message_text or edit_ephe
 
 ```python
 class CantParseLinkPreviewOptionsJsonObject(BadRequest)
+```
+
+## `CantParseMaskPosition`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't parse mask position: ”: Telegram sends “Bad Request: can't parse mask position: …” (the error catalogue).
+
+What to do: mask_position of set_sticker_mask_position is JSON but no valid MaskPosition; the text after the colon says why: no JSON object, a point other than forehead, eyes, mouth or chin, or no x_shift, y_shift or scale. Pass a MaskPosition, or leave mask_position out to remove it.
+
+```python
+class CantParseMaskPosition(BadRequest)
 ```
 
 ## `CantParseMaskPositionJsonObject`
@@ -12556,6 +12776,16 @@ What to do: media of send_media_group is not valid JSON; tgforge encodes its typ
 class CantParseMediaJsonObject(BadRequest)
 ```
 
+## `CantParseMenuButton`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't parse menu button: ”: Telegram sends “Bad Request: can't parse menu button: …” (the error catalogue).
+
+What to do: menu_button of set_chat_menu_button is JSON but no valid MenuButton; the text after the colon says why: no JSON object, an unknown type, or a MenuButtonWebApp without text or web_app. Pass MenuButtonCommands, MenuButtonWebApp or MenuButtonDefault.
+
+```python
+class CantParseMenuButton(BadRequest)
+```
+
 ## `CantParseMenuButtonJsonObject`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't parse menu button json object”: Telegram sends “Bad Request: can't parse menu button JSON object” (the error catalogue).
@@ -12564,6 +12794,16 @@ What to do: menu_button of set_chat_menu_button is not valid JSON; tgforge encod
 
 ```python
 class CantParseMenuButtonJsonObject(BadRequest)
+```
+
+## `CantParseMessageEntity`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't parse messageentity: ”: Telegram sends “Bad Request: can't parse MessageEntity: …” (the error catalogue).
+
+What to do: An item of an entities list (entities, caption_entities, text_entities, …) is no valid MessageEntity; the text after the colon says why: no JSON object, no offset or length, an unknown type, or a field its type needs (url, user, custom_emoji_id, unix_time) missing or not valid. Pass MessageEntity objects with offset, length and type.
+
+```python
+class CantParseMessageEntity(BadRequest)
 ```
 
 ## `CantParseOptionsJsonObject`
@@ -12576,6 +12816,16 @@ What to do: options of send_poll is missing (only bot.call() can leave it out) o
 class CantParseOptionsJsonObject(BadRequest)
 ```
 
+## `CantParsePageBlockTableCell`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't parse pageblocktablecell: ”: Telegram sends “Bad Request: can't parse PageBlockTableCell: …” (the error catalogue).
+
+What to do: A cell of cells of an InputRichBlockTable is no valid RichBlockTableCell; the text after the colon says why: no JSON object, its text, or an align other than left, center and right, or a valign other than top, middle and bottom. Pass RichBlockTableCell objects.
+
+```python
+class CantParsePageBlockTableCell(BadRequest)
+```
+
 ## `CantParsePaidMediaJsonObject`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't parse paid media json object”: Telegram sends “Bad Request: can't parse paid media JSON object” (the error catalogue).
@@ -12584,6 +12834,16 @@ What to do: media of send_paid_media is not valid JSON; tgforge encodes its type
 
 ```python
 class CantParsePaidMediaJsonObject(BadRequest)
+```
+
+## `CantParsePassportElementError`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't parse passportelementerror: ”: Telegram sends “Bad Request: can't parse PassportElementError: …” (the error catalogue).
+
+What to do: An item of errors of set_passport_data_errors is no valid PassportElementError; the text after the colon says why: no JSON object, an unknown type or source, no message, or a file hash that is not a str. Pass PassportElementError objects with their source, type, message and hashes set.
+
+```python
+class CantParsePassportElementError(BadRequest)
 ```
 
 ## `CantParsePermissionsJsonObject`
@@ -12616,6 +12876,16 @@ What to do: prices of send_invoice or create_invoice_link is not valid JSON; tgf
 class CantParsePricesJsonObject(BadRequest)
 ```
 
+## `CantParseReactionType`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't parse reactiontype: ”: Telegram sends “Bad Request: can't parse ReactionType: …” (the error catalogue).
+
+What to do: A ReactionType (an item of reaction of set_message_reaction, or the reaction_type of a suggested reaction area of post_story or edit_story) is not valid; the text after the colon says why: no JSON object, a type other than emoji and custom_emoji, or no emoji or custom_emoji_id. Pass ReactionTypeEmoji or ReactionTypeCustomEmoji.
+
+```python
+class CantParseReactionType(BadRequest)
+```
+
 ## `CantParseReactionTypesJsonObject`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't parse reaction types json object”: Telegram sends “Bad Request: can't parse reaction types JSON object” (the error catalogue).
@@ -12646,6 +12916,16 @@ What to do: reply_parameters is not valid JSON; tgforge encodes its types as val
 class CantParseReplyParametersJsonObject(BadRequest)
 ```
 
+## `CantParseRichMessageButton`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't parse richmessagebutton: ”: Telegram sends “Bad Request: can't parse RichMessageButton: …” (the error catalogue).
+
+What to do: A button of buttons of an InputRichBlockButtons is no valid RichMessageButton; the text after the colon says why: no JSON object, its text, an unknown style, a bot_username in a login_url (rich messages take none), or a button with no action field. Give each RichMessageButton text and exactly one action field.
+
+```python
+class CantParseRichMessageButton(BadRequest)
+```
+
 ## `CantParseRichMessageJsonObject`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't parse rich message json object”: Telegram sends “Bad Request: can't parse rich message JSON object” (the error catalogue).
@@ -12656,6 +12936,26 @@ What to do: rich_message of send_rich_message, send_rich_message_draft, edit_mes
 class CantParseRichMessageJsonObject(BadRequest)
 ```
 
+## `CantParseShippingOption`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't parse shippingoption: ”: Telegram sends “Bad Request: can't parse ShippingOption: …” (the error catalogue).
+
+What to do: An item of shipping_options of answer_shipping_query is no valid ShippingOption; the text after the colon says why: no JSON object, an empty or missing id or title, or its prices. Pass ShippingOption objects with a non-empty id and title and a list of LabeledPrice.
+
+```python
+class CantParseShippingOption(BadRequest)
+```
+
+## `CantParseShippingOptionPrices`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't parse shipping option prices: ”: Telegram sends “Bad Request: can't parse shipping option prices: …” (the error catalogue).
+
+What to do: prices of a ShippingOption in shipping_options of answer_shipping_query is not a valid list of LabeledPrice; the text after the colon says why (an item that is no JSON object, an empty label, or no amount). Pass LabeledPrice objects with a non-empty label and an int amount.
+
+```python
+class CantParseShippingOptionPrices(BadRequest)
+```
+
 ## `CantParseShippingOptionsJsonObject`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't parse shipping options json object”: Telegram sends “Bad Request: can't parse shipping options JSON object” (the error catalogue).
@@ -12664,6 +12964,16 @@ What to do: shipping_options of answer_shipping_query is not valid JSON; tgforge
 
 ```python
 class CantParseShippingOptionsJsonObject(BadRequest)
+```
+
+## `CantParseSticker`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't parse sticker: ”: Telegram sends “Bad Request: can't parse sticker: …” (the error catalogue).
+
+What to do: sticker of add_sticker_to_set or replace_sticker_in_set is JSON but no valid InputSticker; the text after the colon says why: "sticker not found" (its sticker is empty, or an attach:// name whose file is not in the request), an unknown format, an emoji_list that is empty, longer than 20 or holds no Unicode emoji, an invalid mask_position, or a keyword that is not a str. Pass an InputSticker with sticker and emoji_list set.
+
+```python
+class CantParseSticker(BadRequest)
 ```
 
 ## `CantParseStickerJsonObject`
@@ -12716,6 +13026,16 @@ What to do: suggested_post_parameters of a send, copy or forward method is not v
 class CantParseSuggestedPostParametersJsonObject(BadRequest)
 ```
 
+## `CantParseSuggestedTipAmount`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't parse suggested tip amount: ”: Telegram sends “Bad Request: can't parse suggested tip amount: …” (the error catalogue).
+
+What to do: An item of suggested_tip_amounts (send_invoice, create_invoice_link, an InputInvoiceMessageContent) is neither a number nor a str of an int, or does not fit an int64; the text after the colon says which. Pass a list of int amounts in the smallest units of the currency.
+
+```python
+class CantParseSuggestedTipAmount(BadRequest)
+```
+
 ## `CantParseSuggestedTipAmountsJsonObject`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't parse suggested_tip_amounts json object”: Telegram sends “Bad Request: can't parse suggested_tip_amounts JSON object” (the error catalogue).
@@ -12765,6 +13085,8 @@ What to do: promote_chat_member got the bot's own user_id with a right set: a bo
 ```python
 class CantPromoteSelf(BadRequest)
 ```
+
+# Errors (3)
 
 ## `CantRemoveChatOwner`
 
@@ -13145,8 +13467,6 @@ What to do: message_effect_id works in private chats only: leave it out when sen
 ```python
 class CantUseMessageEffectsInChat(BadRequest)
 ```
-
-# Errors (3)
 
 ## `CantUseMessageEffectsInMethod`
 
@@ -13738,6 +14058,8 @@ What to do: A channel's direct messages chat (Chat.is_direct_messages) takes no 
 class ChecklistsCantBeSentToChannelDirectMessagesChats(BadRequest)
 ```
 
+# Errors (4)
+
 ## `CityMustBeEncodedInUtf8`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “city must be encoded in utf-8”: Telegram sends “Bad Request: city must be encoded in UTF-8” (the error catalogue).
@@ -14108,8 +14430,6 @@ What to do: Only saving a recent sticker of a user account gives this, when tdli
 class FailedToFindSticker(BadRequest)
 ```
 
-# Errors (4)
-
 ## `FailedToGetUrlContent`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “failed to get http url content”.
@@ -14122,12 +14442,22 @@ class FailedToGetUrlContent(BadRequest)
 
 ## `FailedToParseInputPollMedia`
 
-Error (tgforge.errors). `error_code` 400 with a description containing “failed to parse inputpollmedia”: Telegram sends “Bad Request: failed to parse InputPollMedia: …” (the error catalogue).
+Error (tgforge.errors). `error_code` 400 with a description containing “failed to parse inputpollmedia: ”: Telegram sends “Bad Request: failed to parse InputPollMedia: …” (the error catalogue).
 
 What to do: media or explanation_media of send_poll is JSON but no valid InputPollMedia; the text after the colon says what is wrong ("media not found": media is empty or names an attach:// part missing from the request). Pass one of the InputPollMedia types with its media set; a link or a sticker is media of an InputPollOption only.
 
 ```python
 class FailedToParseInputPollMedia(BadRequest)
+```
+
+## `FailedToParsePollOptionMedia`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't parse inputpolloption: failed to parse poll option media”, the text of `CantParseInputPollOption` around “Bad Request: failed to parse poll option media: …”, or that text alone (the error catalogue).
+
+What to do: The media of an InputPollOption in options of send_poll is no valid InputPollOptionMedia; the text after the colon says why ("media not found": media is empty or an attach:// name whose file is not in the request). Pass one of the InputPollOptionMedia types with its media set; an audio or a document is media of the poll itself (media of send_poll), not of an option.
+
+```python
+class FailedToParsePollOptionMedia(CantParseInputPollOption)
 ```
 
 ## `FailedToRepostStory`
@@ -14670,6 +15000,8 @@ What to do: tdlib got an inline keyboard button without its kind; the Bot API se
 class InlineKeyboardButtonTypeMustBeNonEmpty(BadRequest)
 ```
 
+# Errors (5)
+
 ## `InlineKeyboardButtonWebApp`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “inline keyboard button web app”: Telegram sends “Bad Request: inline keyboard button Web App …” (the error catalogue).
@@ -14952,7 +15284,7 @@ class InvalidDateSpecified(BadRequest)
 
 ## `InvalidFileHttpUrlSpecified`
 
-Error (tgforge.errors). `error_code` 400 with a description containing “invalid file http url specified”: Telegram sends “Bad Request: invalid file HTTP URL specified: …” (the error catalogue).
+Error (tgforge.errors). `error_code` 400 with a description containing “invalid file http url specified: ”: Telegram sends “Bad Request: invalid file HTTP URL specified: …” (the error catalogue).
 
 What to do: A str given as a file that is not a file_id is read as an HTTP URL, and this one could not be parsed (the text after the colon says why), often a local path passed as a str: wrap a local file in InputFile(path), or pass a full http:// or https:// URL.
 
@@ -15029,8 +15361,6 @@ What to do: language_code of set_my_commands, delete_my_commands, get_my_command
 ```python
 class InvalidLanguageCodeSpecified(BadRequest)
 ```
-
-# Errors (5)
 
 ## `InvalidListItemTypeSpecified`
 
@@ -15304,12 +15634,12 @@ class InvalidRandomId(BadRequest)
 
 ## `InvalidReactionTypeSpecified`
 
-Error (tgforge.errors). `error_code` 400 with a description containing “invalid reaction type specified”: Telegram sends “Bad Request: invalid reaction type specified” (the error catalogue).
+Error (tgforge.errors). `error_code` 400 with a description containing “can't parse reactiontype: invalid reaction type specified”, the text of `CantParseReactionType` around “Bad Request: invalid reaction type specified”, or that text alone (the error catalogue).
 
-What to do: A ReactionType in set_message_reaction's reaction is not valid: use ReactionTypeEmoji with one of the emoji the Bot API lists, or ReactionTypeCustomEmoji with the custom_emoji_id of an existing custom emoji.
+What to do: A ReactionType (in reaction of set_message_reaction, or the reaction_type of a suggested reaction area of post_story or edit_story) is not one a bot can set: the Bot API server takes only ReactionTypeEmoji and ReactionTypeCustomEmoji (so a ReactionTypePaid is refused), and tdlib refuses an empty emoji. Use ReactionTypeEmoji with one of the emoji the Bot API lists, or ReactionTypeCustomEmoji with the custom_emoji_id of an existing custom emoji.
 
 ```python
-class InvalidReactionTypeSpecified(BadRequest)
+class InvalidReactionTypeSpecified(CantParseReactionType)
 ```
 
 ## `InvalidReactionsSpecified`
@@ -15502,6 +15832,16 @@ What to do: tdlib got a forum topic id that is not valid for the message's topic
 class InvalidTopicIdentifierSpecified(BadRequest)
 ```
 
+## `InvalidUserIdSpecified`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't parse botcommandscope: invalid user_id specified”, the text of `CantParseBotCommandScope` around “Bad Request: invalid user_id specified”, or that text alone (the error catalogue).
+
+What to do: The user_id of a BotCommandScopeChatMember (scope of set_my_commands, get_my_commands or delete_my_commands) is 0 or negative: pass the positive id of the user, such as message.from_user.id.
+
+```python
+class InvalidUserIdSpecified(CantParseBotCommandScope)
+```
+
 ## `InvalidUserIdentifier`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “invalid user identifier”: Telegram sends “Bad Request: invalid user identifier” (the error catalogue).
@@ -15561,6 +15901,8 @@ What to do: tdlib got a widget of negative width or height; the Bot API server t
 ```python
 class InvalidWidgetSizeSpecified(BadRequest)
 ```
+
+# Errors (6)
 
 ## `InviteLinkMustBeNonEmpty`
 
@@ -15892,6 +16234,16 @@ What to do: tdlib got an InlineQueryResultLocation without its point; the Bot AP
 class LocationMustBeNonEmpty(BadRequest)
 ```
 
+## `LoginUrlBotUsernameIsInvalid`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't parse inlinekeyboardbutton: loginurl bot username is invalid”, the text of `CantParseInlineKeyboardButton` around “Bad Request: loginUrl bot username is invalid”, or that text alone (the error catalogue).
+
+What to do: The bot_username of a LoginUrl in an inline keyboard button holds a character other than Latin letters, digits and underscores, or is a bare "@": pass the username of the bot that authorizes the user, with or without "@", or leave bot_username out to use this bot.
+
+```python
+class LoginUrlBotUsernameIsInvalid(CantParseInlineKeyboardButton)
+```
+
 ## `ManagedBotsCanBeRequestedInPrivateChatsOnly`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “managed bots can be requested in private chats only”: Telegram sends “Bad Request: managed bots can be requested in private chats only” (the error catalogue).
@@ -15941,8 +16293,6 @@ What to do: An InputRichMessageMedia reached Telegram without its media: give ea
 ```python
 class MediaMustBeNonEmpty(BadRequest)
 ```
-
-# Errors (6)
 
 ## `MemberLimitCantBeSpecifiedForLinksRequiringAdministratorApproval`
 
@@ -16504,6 +16854,8 @@ What to do: A method called with business_connection_id got the business account
 class MessagesMustNotBeSentToSelf(BadRequest)
 ```
 
+# Errors (7)
+
 ## `MethodCanBeUsedToSetThumbnailOnlyForCustomEmoji`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “the method can be used to set thumbnail only for custom emoji sticker sets”: Telegram sends “Bad Request: the method can be used to set thumbnail only for custom emoji sticker sets” (the error catalogue).
@@ -16943,8 +17295,6 @@ What to do: tdlib got the photo with no file in it; the Bot API server rejects a
 ```python
 class PhotoMustBeNonEmpty(BadRequest)
 ```
-
-# Errors (7)
 
 ## `PollCanBeRequestedInPrivateChatsOnly`
 
@@ -17486,6 +17836,8 @@ What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises Unicod
 class ShippingOptionTitleMustBeEncodedInUtf8(BadRequest)
 ```
 
+# Errors (8)
+
 ## `SizeOfPhotoIsTooBig`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “size of the photo is too big”: Telegram sends “Bad Request: size of the photo is too big” (the error catalogue).
@@ -17554,6 +17906,16 @@ What to do: tdlib got a chat or profile photo made from a sticker, without the s
 
 ```python
 class StickerMustNotBeNull(BadRequest)
+```
+
+## `StickerNotFound`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't parse sticker: sticker not found”, the text of `CantParseSticker` around “Bad Request: sticker not found”, or that text alone (the error catalogue).
+
+What to do: The sticker of the InputSticker is empty, or an attach:// name whose file is not in the request: pass a file_id, an HTTP URL or an InputFile, which tgforge sends as a file part of its own. create_new_sticker_set sends the same text inside "Can't parse InputSticker: …", which raises CantParseInputSticker.
+
+```python
+class StickerNotFound(CantParseSticker)
 ```
 
 ## `StickerSetNameIsAlreadyOccupied`
@@ -17915,8 +18277,6 @@ What to do: An HTML entity such as &#xD83D; decodes to half a surrogate pair: wr
 ```python
 class TextContainsInvalidUnicodeCharactersAfterDecoding(CantParseEntities)
 ```
-
-# Errors (8)
 
 ## `TextMustBeEncodedInUtf8`
 
@@ -18438,6 +18798,8 @@ What to do: Only tdlib's file generation requests (a generation_id tdlib does no
 class UnknownGenerationId(BadRequest)
 ```
 
+# Errors (9)
+
 ## `UnknownProfilePhotoIdSpecified`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “unknown profile photo id specified”: Telegram sends “Bad Request: unknown profile photo ID specified” (the error catalogue).
@@ -18878,8 +19240,6 @@ What to do: tdlib got an animation result whose MIME type is neither "image/gif"
 class WrongAnimationMimeTypeSpecified(BadRequest)
 ```
 
-# Errors (9)
-
 ## `WrongCountryCodeSpecified`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “wrong country code specified”: Telegram sends “Bad Request: wrong country code specified” (the error catalogue).
@@ -19072,7 +19432,7 @@ class WrongPollMessageSpecified(BadRequest)
 
 ## `WrongRemoteFileIdentifierSpecified`
 
-Error (tgforge.errors). `error_code` 400 with a description containing “wrong remote file identifier specified”: Telegram sends “Bad Request: wrong remote file identifier specified: …” (the error catalogue).
+Error (tgforge.errors). `error_code` 400 with a description containing “wrong remote file identifier specified: ”: Telegram sends “Bad Request: wrong remote file identifier specified: …” (the error catalogue).
 
 What to do: A str given as a file is neither an HTTP URL nor a file_id: it is not valid base64url (the text after the colon says what is wrong): pass the file_id exactly as received, or wrap a local file in InputFile(path).
 

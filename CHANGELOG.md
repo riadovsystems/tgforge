@@ -6,6 +6,11 @@ update job; fixes, conveniences and deprecations by hand.
 
 ## Unreleased
 
+- 36 more named errors, each with a hint saying what to do: an item of a list or an object the Bot API server could
+  not read as its type ("Can't parse <X>: …"), e.g. `CantParseInputMedia`, `CantParseInlineKeyboardButton`,
+  `CantParseInputSticker`, `CantParseMessageEntity`, `CantParseBotCommandScope`, a `BadRequest` each, and the classes
+  nested under them, such as `StickerNotFound` (a `CantParseSticker`). A bad caption or message text inside such an
+  item still raises `CantParseEntities` or `MessageTextIsEmpty`.
 - 41 more named errors, each with a hint saying what to do: a parameter the Bot API server could not read as JSON
   (a str passed where tgforge expects one of its types or a list), e.g. `CantParseReplyKeyboardMarkupJsonObject`,
   `CantParseReplyParametersJsonObject`, `CantParseEmojiListJsonArray`, `CantParseStickerJsonObject`,
