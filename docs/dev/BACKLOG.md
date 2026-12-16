@@ -2127,13 +2127,18 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     leave `BadRequest`, "Can't parse BotCommandScope: Invalid user_id specified" moves to `CantParseBotCommandScope`;
     the rest are synthetic texts inside the never-outermost wrappers (DEC-192) and inside "failed to parse poll option
     media", sent only inside "Can't parse InputPollOption: …".
-  - [ ] Hand examples, batch 1 — setup and bot profile: `getUpdates`, `setWebhook`, `deleteWebhook`,
+  - [x] Hand examples, batch 1 — setup and bot profile: `getUpdates`, `setWebhook`, `deleteWebhook`,
     `getWebhookInfo`, `getMe`, `logOut`, `close`, `setMySettings`, the `…MyCommands`, `…MyName`, `…MyDescription`,
     `…MyShortDescription`, `…MyProfilePhoto`, `…ChatMenuButton`, `…MyDefaultAdministratorRights` methods, the
     managed-bot methods (about 26). A hand-written example each in `spec/overrides.yaml` `examples:` (DEC-119: a
     realistic call with the values a bot would pass, other calls allowed), a line under `## Unreleased`. Verified by
     `tests/test_method_examples.py` and `tests/test_docstring_calls.py` running each, sync and async, against
     `MockBot` / `AsyncMockBot`, `tests/test_pyright.py`, `python -m codegen` without diff.
+    Done: the 26 methods (`set_my_commands` had one already). The managed-bot examples pass the managed bot's user id
+    as a literal with a comment naming where it comes from (`ManagedBotUpdated.bot.id`), the payloads of DEC-129 kept
+    as they are; `set_my_profile_photo` uploads (`InputFile("avatar.jpg")`): a profile photo can't be a file_id, which
+    the generated example passed. A result's attribute is read from a variable, never from the call
+    (`bot.get_my_name(...).name` awaits the attribute in the async variant).
   - [ ] Hand examples, batch 2 — sending: forward / copy (single and many), the `send…` media and content methods
     (`sendLivePhoto` … `sendDice`, `sendPaidMedia`, `sendWidget`, `sendSharedWidget`, `sendRichMessage`,
     `sendMessageDraft`, `sendRichMessageDraft`, `sendChatAction`), `setMessageReaction`, `getFile` (about 25), as

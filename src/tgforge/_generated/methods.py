@@ -378,7 +378,12 @@ class Methods:
 
         Example::
 
-            bot.get_updates()
+            updates = bot.get_updates(timeout=30, allowed_updates=["message"])  # run_polling() loops this for you
+            for update in updates:
+                if update.message:
+                    print(update.message.chat.id, update.message.text)  # e.g. to learn the chat_id of your chat
+            if updates:
+                bot.get_updates(offset=updates[-1].update_id + 1)  # confirms them: they are not returned again
 
         https://core.telegram.org/bots/api#getupdates
         """
@@ -434,7 +439,12 @@ class Methods:
 
         Example::
 
-            bot.set_webhook("https://example.com")
+            # for a view in your own web framework; bot.run_webhook(url) sets the webhook itself
+            bot.set_webhook(
+                "https://bot.example.com/telegram",
+                secret_token="s3cr3t-T0ken",  # sent back in every request: check it with check_secret_token()
+                allowed_updates=["message", "callback_query"],
+            )
 
         https://core.telegram.org/bots/api#setwebhook
         """
@@ -458,7 +468,8 @@ class Methods:
 
         Example::
 
-            bot.delete_webhook()
+            # before run_polling(): getUpdates fails while a webhook is set
+            bot.delete_webhook(drop_pending_updates=True)
 
         https://core.telegram.org/bots/api#deletewebhook
         """
@@ -471,7 +482,10 @@ class Methods:
 
         Example::
 
-            bot.get_webhook_info()
+            info = bot.get_webhook_info()  # info.url is empty while the bot uses getUpdates
+            if info.last_error_message:  # the last delivery of an update to the webhook failed
+                pending = info.pending_update_count
+                bot.send_message(123456789, f"Webhook error: {info.last_error_message} ({pending} pending)")
 
         https://core.telegram.org/bots/api#getwebhookinfo
         """
@@ -483,7 +497,8 @@ class Methods:
 
         Example::
 
-            bot.get_me()
+            me = bot.get_me()
+            bot.send_message(123456789, f"Hi, I am {me.first_name} (@{me.username})")
 
         https://core.telegram.org/bots/api#getme
         """
@@ -497,7 +512,8 @@ class Methods:
 
         Example::
 
-            bot.log_out()
+            # once, before running the bot on your own Bot API server: Bot(token, base_url="http://localhost:8081")
+            bot.log_out()  # the bot can't log back in to api.telegram.org for 10 minutes
 
         https://core.telegram.org/bots/api#logout
         """
@@ -511,7 +527,9 @@ class Methods:
 
         Example::
 
-            bot.close()
+            # before moving the bot from one local Bot API server to another
+            bot.delete_webhook()  # first, so that the bot isn't launched again after the server restarts
+            bot.close()  # fails with 429 in the first 10 minutes after the bot is launched
 
         https://core.telegram.org/bots/api#close
         """
@@ -4771,7 +4789,8 @@ class Methods:
 
         Example::
 
-            bot.get_managed_bot_token(987654321)
+            managed_bot_id = 987654321  # ManagedBotUpdated.bot.id, from an on_managed_bot handler
+            token = bot.get_managed_bot_token(managed_bot_id)  # run it with Bot(token); keep the token secret
 
         https://core.telegram.org/bots/api#getmanagedbottoken
         """
@@ -4787,7 +4806,7 @@ class Methods:
 
         Example::
 
-            bot.replace_managed_bot_token(987654321)
+            token = bot.replace_managed_bot_token(987654321)  # the managed bot's user id; revokes the old one
 
         https://core.telegram.org/bots/api#replacemanagedbottoken
         """
@@ -4802,7 +4821,9 @@ class Methods:
 
         Example::
 
-            bot.get_managed_bot_access_settings(987654321)
+            settings = bot.get_managed_bot_access_settings(987654321)  # the managed bot's user id
+            if settings.is_access_restricted:  # its owner and settings.added_users only
+                bot.reply_to(message, f"Users with access besides you: {len(settings.added_users or [])}")
 
         https://core.telegram.org/bots/api#getmanagedbotaccesssettings
         """
@@ -4823,7 +4844,8 @@ class Methods:
 
         Example::
 
-            bot.set_managed_bot_access_settings(987654321, True)
+            bot.set_managed_bot_access_settings(987654321, True, added_user_ids=[111111111, 222222222])  # <= 10
+            bot.set_managed_bot_access_settings(987654321, False)  # open to everyone again
 
         https://core.telegram.org/bots/api#setmanagedbotaccesssettings
         """
@@ -4888,7 +4910,11 @@ class Methods:
 
         Example::
 
-            bot.set_my_settings()
+            bot.set_my_settings(
+                supports_inline_queries=True,
+                inline_query_placeholder="Search teas...",
+                can_join_groups=False,
+            )
 
         https://core.telegram.org/bots/api#setmysettings
         """
@@ -4954,7 +4980,8 @@ class Methods:
 
         Example::
 
-            bot.delete_my_commands()
+            # the chat sees the commands of a broader scope again
+            bot.delete_my_commands(scope=BotCommandScopeChat(chat_id=123456789))
 
         https://core.telegram.org/bots/api#deletemycommands
         """
@@ -4973,7 +5000,9 @@ class Methods:
 
         Example::
 
-            bot.get_my_commands()
+            commands = bot.get_my_commands(scope=BotCommandScopeAllPrivateChats())
+            lines = [f"/{command.command} - {command.description}" for command in commands]
+            bot.reply_to(message, "\\n".join(lines) or "No commands yet")
 
         https://core.telegram.org/bots/api#getmycommands
         """
@@ -4991,7 +5020,8 @@ class Methods:
 
         Example::
 
-            bot.set_my_name()
+            bot.set_my_name("Tea Shop")
+            bot.set_my_name("Teeladen", language_code="de")  # for users whose Telegram is in German
 
         https://core.telegram.org/bots/api#setmyname
         """
@@ -5006,7 +5036,9 @@ class Methods:
 
         Example::
 
-            bot.get_my_name()
+            name = bot.get_my_name(language_code="de")
+            if name.name != "Teeladen":  # set it only when it changed
+                bot.set_my_name("Teeladen", language_code="de")
 
         https://core.telegram.org/bots/api#getmyname
         """
@@ -5025,7 +5057,8 @@ class Methods:
 
         Example::
 
-            bot.set_my_description()
+            bot.set_my_description("Order loose-leaf tea and track your delivery. Tap Start to see the offers.")
+            bot.set_my_description("Bestelle losen Tee und verfolge deine Lieferung.", language_code="de")
 
         https://core.telegram.org/bots/api#setmydescription
         """
@@ -5041,7 +5074,9 @@ class Methods:
 
         Example::
 
-            bot.get_my_description()
+            description = bot.get_my_description()  # shown in the empty chat with the bot
+            if not description.description:
+                bot.set_my_description("Order loose-leaf tea and track your delivery.")
 
         https://core.telegram.org/bots/api#getmydescription
         """
@@ -5062,7 +5097,8 @@ class Methods:
 
         Example::
 
-            bot.set_my_short_description()
+            bot.set_my_short_description("Loose-leaf tea, delivered")  # on the profile page and in shared links
+            bot.set_my_short_description("", language_code="de")  # removes the German one: the default is shown
 
         https://core.telegram.org/bots/api#setmyshortdescription
         """
@@ -5078,7 +5114,10 @@ class Methods:
 
         Example::
 
-            bot.get_my_short_description()
+            wanted = "Loose-leaf tea, delivered"
+            current = bot.get_my_short_description()
+            if current.short_description != wanted:  # set it only when it changed
+                bot.set_my_short_description(wanted)
 
         https://core.telegram.org/bots/api#getmyshortdescription
         """
@@ -5093,7 +5132,9 @@ class Methods:
 
         Example::
 
-            bot.set_my_profile_photo(InputProfilePhotoStatic(photo="AgACAgIAAxkBAAIBOWZ"))
+            bot.set_my_profile_photo(InputProfilePhotoStatic(photo=InputFile("avatar.jpg")))  # a .JPG upload
+            video = InputProfilePhotoAnimated(animation=InputFile("avatar.mp4"), main_frame_timestamp=1.5)
+            bot.set_my_profile_photo(video)  # an MPEG4; the frame at 1.5 s is the static photo
 
         https://core.telegram.org/bots/api#setmyprofilephoto
         """
@@ -5105,7 +5146,7 @@ class Methods:
 
         Example::
 
-            bot.remove_my_profile_photo()
+            bot.remove_my_profile_photo()  # the bot is shown without a profile photo
 
         https://core.telegram.org/bots/api#removemyprofilephoto
         """
@@ -5122,7 +5163,9 @@ class Methods:
 
         Example::
 
-            bot.set_chat_menu_button()
+            shop = MenuButtonWebApp(text="Shop", web_app=WebAppInfo(url="https://shop.example.com"))
+            bot.set_chat_menu_button(menu_button=shop)  # the default button, for every private chat
+            bot.set_chat_menu_button(123456789, MenuButtonCommands())  # this private chat only: the commands
 
         https://core.telegram.org/bots/api#setchatmenubutton
         """
@@ -5139,7 +5182,10 @@ class Methods:
 
         Example::
 
-            bot.get_chat_menu_button()
+            button = bot.get_chat_menu_button(123456789)
+            if not isinstance(button, MenuButtonWebApp):  # MenuButtonCommands or MenuButtonDefault
+                shop = MenuButtonWebApp(text="Shop", web_app=WebAppInfo(url="https://shop.example.com"))
+                bot.set_chat_menu_button(123456789, shop)
 
         https://core.telegram.org/bots/api#getchatmenubutton
         """
@@ -5161,7 +5207,22 @@ class Methods:
 
         Example::
 
-            bot.set_my_default_administrator_rights()
+            moderator = ChatAdministratorRights(
+                is_anonymous=False,
+                can_manage_chat=True,
+                can_delete_messages=True,
+                can_manage_video_chats=False,
+                can_restrict_members=True,
+                can_promote_members=False,
+                can_change_info=False,
+                can_invite_users=True,
+                can_post_stories=False,
+                can_edit_stories=False,
+                can_delete_stories=False,
+                can_pin_messages=True,
+                can_send_welcome_messages=False,
+            )
+            bot.set_my_default_administrator_rights(moderator)  # suggested when a user adds the bot to a group
 
         https://core.telegram.org/bots/api#setmydefaultadministratorrights
         """
@@ -5178,7 +5239,9 @@ class Methods:
 
         Example::
 
-            bot.get_my_default_administrator_rights()
+            rights = bot.get_my_default_administrator_rights(for_channels=True)  # else: groups and supergroups
+            if not rights.can_post_messages:
+                bot.reply_to(message, "When you add me to your channel, leave me the right to post messages")
 
         https://core.telegram.org/bots/api#getmydefaultadministratorrights
         """
@@ -8943,7 +9006,12 @@ class AsyncMethods:
 
         Example::
 
-            await bot.get_updates()
+            updates = await bot.get_updates(timeout=30, allowed_updates=["message"])  # run_polling() loops this for you
+            for update in updates:
+                if update.message:
+                    print(update.message.chat.id, update.message.text)  # e.g. to learn the chat_id of your chat
+            if updates:
+                await bot.get_updates(offset=updates[-1].update_id + 1)  # confirms them: they are not returned again
 
         https://core.telegram.org/bots/api#getupdates
         """
@@ -8999,7 +9067,12 @@ class AsyncMethods:
 
         Example::
 
-            await bot.set_webhook("https://example.com")
+            # for a view in your own web framework; bot.run_webhook(url) sets the webhook itself
+            await bot.set_webhook(
+                "https://bot.example.com/telegram",
+                secret_token="s3cr3t-T0ken",  # sent back in every request: check it with check_secret_token()
+                allowed_updates=["message", "callback_query"],
+            )
 
         https://core.telegram.org/bots/api#setwebhook
         """
@@ -9023,7 +9096,8 @@ class AsyncMethods:
 
         Example::
 
-            await bot.delete_webhook()
+            # before run_polling(): getUpdates fails while a webhook is set
+            await bot.delete_webhook(drop_pending_updates=True)
 
         https://core.telegram.org/bots/api#deletewebhook
         """
@@ -9036,7 +9110,10 @@ class AsyncMethods:
 
         Example::
 
-            await bot.get_webhook_info()
+            info = await bot.get_webhook_info()  # info.url is empty while the bot uses getUpdates
+            if info.last_error_message:  # the last delivery of an update to the webhook failed
+                pending = info.pending_update_count
+                await bot.send_message(123456789, f"Webhook error: {info.last_error_message} ({pending} pending)")
 
         https://core.telegram.org/bots/api#getwebhookinfo
         """
@@ -9048,7 +9125,8 @@ class AsyncMethods:
 
         Example::
 
-            await bot.get_me()
+            me = await bot.get_me()
+            await bot.send_message(123456789, f"Hi, I am {me.first_name} (@{me.username})")
 
         https://core.telegram.org/bots/api#getme
         """
@@ -9062,7 +9140,8 @@ class AsyncMethods:
 
         Example::
 
-            await bot.log_out()
+            # once, before running the bot on your own Bot API server: Bot(token, base_url="http://localhost:8081")
+            await bot.log_out()  # the bot can't log back in to api.telegram.org for 10 minutes
 
         https://core.telegram.org/bots/api#logout
         """
@@ -9076,7 +9155,9 @@ class AsyncMethods:
 
         Example::
 
-            await bot.close()
+            # before moving the bot from one local Bot API server to another
+            await bot.delete_webhook()  # first, so that the bot isn't launched again after the server restarts
+            await bot.close()  # fails with 429 in the first 10 minutes after the bot is launched
 
         https://core.telegram.org/bots/api#close
         """
@@ -13338,7 +13419,8 @@ class AsyncMethods:
 
         Example::
 
-            await bot.get_managed_bot_token(987654321)
+            managed_bot_id = 987654321  # ManagedBotUpdated.bot.id, from an on_managed_bot handler
+            token = await bot.get_managed_bot_token(managed_bot_id)  # run it with Bot(token); keep the token secret
 
         https://core.telegram.org/bots/api#getmanagedbottoken
         """
@@ -13354,7 +13436,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.replace_managed_bot_token(987654321)
+            token = await bot.replace_managed_bot_token(987654321)  # the managed bot's user id; revokes the old one
 
         https://core.telegram.org/bots/api#replacemanagedbottoken
         """
@@ -13369,7 +13451,9 @@ class AsyncMethods:
 
         Example::
 
-            await bot.get_managed_bot_access_settings(987654321)
+            settings = await bot.get_managed_bot_access_settings(987654321)  # the managed bot's user id
+            if settings.is_access_restricted:  # its owner and settings.added_users only
+                await bot.reply_to(message, f"Users with access besides you: {len(settings.added_users or [])}")
 
         https://core.telegram.org/bots/api#getmanagedbotaccesssettings
         """
@@ -13390,7 +13474,8 @@ class AsyncMethods:
 
         Example::
 
-            await bot.set_managed_bot_access_settings(987654321, True)
+            await bot.set_managed_bot_access_settings(987654321, True, added_user_ids=[111111111, 222222222])  # <= 10
+            await bot.set_managed_bot_access_settings(987654321, False)  # open to everyone again
 
         https://core.telegram.org/bots/api#setmanagedbotaccesssettings
         """
@@ -13455,7 +13540,11 @@ class AsyncMethods:
 
         Example::
 
-            await bot.set_my_settings()
+            await bot.set_my_settings(
+                supports_inline_queries=True,
+                inline_query_placeholder="Search teas...",
+                can_join_groups=False,
+            )
 
         https://core.telegram.org/bots/api#setmysettings
         """
@@ -13521,7 +13610,8 @@ class AsyncMethods:
 
         Example::
 
-            await bot.delete_my_commands()
+            # the chat sees the commands of a broader scope again
+            await bot.delete_my_commands(scope=BotCommandScopeChat(chat_id=123456789))
 
         https://core.telegram.org/bots/api#deletemycommands
         """
@@ -13540,7 +13630,9 @@ class AsyncMethods:
 
         Example::
 
-            await bot.get_my_commands()
+            commands = await bot.get_my_commands(scope=BotCommandScopeAllPrivateChats())
+            lines = [f"/{command.command} - {command.description}" for command in commands]
+            await bot.reply_to(message, "\\n".join(lines) or "No commands yet")
 
         https://core.telegram.org/bots/api#getmycommands
         """
@@ -13558,7 +13650,8 @@ class AsyncMethods:
 
         Example::
 
-            await bot.set_my_name()
+            await bot.set_my_name("Tea Shop")
+            await bot.set_my_name("Teeladen", language_code="de")  # for users whose Telegram is in German
 
         https://core.telegram.org/bots/api#setmyname
         """
@@ -13573,7 +13666,9 @@ class AsyncMethods:
 
         Example::
 
-            await bot.get_my_name()
+            name = await bot.get_my_name(language_code="de")
+            if name.name != "Teeladen":  # set it only when it changed
+                await bot.set_my_name("Teeladen", language_code="de")
 
         https://core.telegram.org/bots/api#getmyname
         """
@@ -13594,7 +13689,8 @@ class AsyncMethods:
 
         Example::
 
-            await bot.set_my_description()
+            await bot.set_my_description("Order loose-leaf tea and track your delivery. Tap Start to see the offers.")
+            await bot.set_my_description("Bestelle losen Tee und verfolge deine Lieferung.", language_code="de")
 
         https://core.telegram.org/bots/api#setmydescription
         """
@@ -13610,7 +13706,9 @@ class AsyncMethods:
 
         Example::
 
-            await bot.get_my_description()
+            description = await bot.get_my_description()  # shown in the empty chat with the bot
+            if not description.description:
+                await bot.set_my_description("Order loose-leaf tea and track your delivery.")
 
         https://core.telegram.org/bots/api#getmydescription
         """
@@ -13631,7 +13729,8 @@ class AsyncMethods:
 
         Example::
 
-            await bot.set_my_short_description()
+            await bot.set_my_short_description("Loose-leaf tea, delivered")  # on the profile page and in shared links
+            await bot.set_my_short_description("", language_code="de")  # removes the German one: the default is shown
 
         https://core.telegram.org/bots/api#setmyshortdescription
         """
@@ -13647,7 +13746,10 @@ class AsyncMethods:
 
         Example::
 
-            await bot.get_my_short_description()
+            wanted = "Loose-leaf tea, delivered"
+            current = await bot.get_my_short_description()
+            if current.short_description != wanted:  # set it only when it changed
+                await bot.set_my_short_description(wanted)
 
         https://core.telegram.org/bots/api#getmyshortdescription
         """
@@ -13662,7 +13764,9 @@ class AsyncMethods:
 
         Example::
 
-            await bot.set_my_profile_photo(InputProfilePhotoStatic(photo="AgACAgIAAxkBAAIBOWZ"))
+            await bot.set_my_profile_photo(InputProfilePhotoStatic(photo=InputFile("avatar.jpg")))  # a .JPG upload
+            video = InputProfilePhotoAnimated(animation=InputFile("avatar.mp4"), main_frame_timestamp=1.5)
+            await bot.set_my_profile_photo(video)  # an MPEG4; the frame at 1.5 s is the static photo
 
         https://core.telegram.org/bots/api#setmyprofilephoto
         """
@@ -13674,7 +13778,7 @@ class AsyncMethods:
 
         Example::
 
-            await bot.remove_my_profile_photo()
+            await bot.remove_my_profile_photo()  # the bot is shown without a profile photo
 
         https://core.telegram.org/bots/api#removemyprofilephoto
         """
@@ -13693,7 +13797,9 @@ class AsyncMethods:
 
         Example::
 
-            await bot.set_chat_menu_button()
+            shop = MenuButtonWebApp(text="Shop", web_app=WebAppInfo(url="https://shop.example.com"))
+            await bot.set_chat_menu_button(menu_button=shop)  # the default button, for every private chat
+            await bot.set_chat_menu_button(123456789, MenuButtonCommands())  # this private chat only: the commands
 
         https://core.telegram.org/bots/api#setchatmenubutton
         """
@@ -13710,7 +13816,10 @@ class AsyncMethods:
 
         Example::
 
-            await bot.get_chat_menu_button()
+            button = await bot.get_chat_menu_button(123456789)
+            if not isinstance(button, MenuButtonWebApp):  # MenuButtonCommands or MenuButtonDefault
+                shop = MenuButtonWebApp(text="Shop", web_app=WebAppInfo(url="https://shop.example.com"))
+                await bot.set_chat_menu_button(123456789, shop)
 
         https://core.telegram.org/bots/api#getchatmenubutton
         """
@@ -13732,7 +13841,22 @@ class AsyncMethods:
 
         Example::
 
-            await bot.set_my_default_administrator_rights()
+            moderator = ChatAdministratorRights(
+                is_anonymous=False,
+                can_manage_chat=True,
+                can_delete_messages=True,
+                can_manage_video_chats=False,
+                can_restrict_members=True,
+                can_promote_members=False,
+                can_change_info=False,
+                can_invite_users=True,
+                can_post_stories=False,
+                can_edit_stories=False,
+                can_delete_stories=False,
+                can_pin_messages=True,
+                can_send_welcome_messages=False,
+            )
+            await bot.set_my_default_administrator_rights(moderator)  # suggested when a user adds the bot to a group
 
         https://core.telegram.org/bots/api#setmydefaultadministratorrights
         """
@@ -13749,7 +13873,9 @@ class AsyncMethods:
 
         Example::
 
-            await bot.get_my_default_administrator_rights()
+            rights = await bot.get_my_default_administrator_rights(for_channels=True)  # else: groups and supergroups
+            if not rights.can_post_messages:
+                await bot.reply_to(message, "When you add me to your channel, leave me the right to post messages")
 
         https://core.telegram.org/bots/api#getmydefaultadministratorrights
         """
