@@ -6,12 +6,14 @@ update job; fixes, conveniences and deprecations by hand.
 
 ## Unreleased
 
-- **Breaking:** the argument order of every Bot API method and shortcut is now the target, then the content, the rest
-  keyword-only (`bot.send_message(chat_id, "Hi")`, `bot.edit_message_text("new", chat_id, message_id)`,
+## 10.5.1 — 2026-12-17
+
+- **Breaking:** the argument order of every Bot API method and shortcut is now the target, then the content (in the
+  edits that also take `inline_message_id`, the content first, then `chat_id`, `message_id`), the rest keyword-only
+  (`bot.send_message(chat_id, "Hi")`, `bot.edit_message_text("new", chat_id, message_id)`,
   `bot.answer_callback(callback_query, "Done")`), by parameter names instead of Telegram's required flags; positional
-  calls written for 10.5.0 (`bot.send_message("Hi", chat_id=42)`) now bind to other parameters or fail. Calls by
-  keyword and `bot.call(...)` are unaffected. The daily update check names a method whose positional order would
-  change.
+  calls written for 10.5.0 (`bot.send_message("Hi", chat_id=42)`) now bind to other parameters or fail. Calls by keyword
+  and `bot.call(...)` are unaffected. The daily update check names a method whose positional order would change.
 - **Changed default:** every built-in state storage (`MemoryStorage`, `SqliteStorage`, `RedisStorage`,
   `AsyncRedisStorage`) now expires a key 30 days after its last write (`tgforge.state.DEFAULT_STATE_TTL`); pass
   `ttl=None` to keep state forever, as before. Keys written by an earlier tgforge without an expiry (SQLite rows with
@@ -19,11 +21,10 @@ update job; fixes, conveniences and deprecations by hand.
   give them an expiry: SQLite `UPDATE tgforge_state SET expires = CAST(strftime('%s', 'now') AS REAL) + 2592000 WHERE
   expires IS NULL` (Unix seconds), Redis `EXPIRE <key> 2592000` for each key under your prefix (`tgforge:` by
   default) whose `TTL` is -1.
-- State records have a size limit: `max_record_size=` on every built-in storage (bytes, 1 MiB by default,
-  `tgforge.state.DEFAULT_MAX_RECORD_SIZE`; `None` for no limit). A larger record raises the new
-  `tgforge.state.StateTooLarge` (a `ValueError`) before anything is written, from `bot.state(...)` or, for
-  `ctx.state` / `ctx.data`, in `on_error`; a storage of your own gets the 1 MiB limit unless it has a
-  `max_record_size` attribute.
+- **Changed default:** state records have a size limit: `max_record_size=` on every built-in storage (bytes, 1 MiB by
+  default, `tgforge.state.DEFAULT_MAX_RECORD_SIZE`; `None` for no limit). A larger record raises the new
+  `tgforge.state.StateTooLarge` (a `ValueError`) before anything is written, from `bot.state(...)` or, for `ctx.state` /
+  `ctx.data`, in `on_error`; a storage of your own gets the 1 MiB limit unless it has a `max_record_size` attribute.
 - `Bot(..., state_ttl=, max_state_size=)` and the same on `AsyncBot`: the state's expiry (30 days by default) and
   record size limit (1 MiB) for the whole bot, `None` to turn each off. A value given to a built-in storage (`ttl=`,
   `max_record_size=`) wins over the bot's; bots sharing a storage must give the same values for the options it was

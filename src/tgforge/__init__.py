@@ -70,4 +70,4 @@ __all__ = ["BOT_API_VERSION", "AsyncBot", "Bot", "InputFile", "__version__"]
 
 # `X.Y.Z` (DEC-002): `X.Y` is BOT_API_VERSION, the Telegram Bot API version the generated code follows; `Z` counts
 # tgforge's releases for it. Written by `python -m codegen.changelog release X.Y.Z` with project.version (DEC-150).
-__version__ = "10.5.0"
+__version__ = "10.5.1"

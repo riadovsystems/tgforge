@@ -2274,7 +2274,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     tdlib f10611ee1f03f91ddae8185483a1ccfd3d664668 (read-only audits, every finding verified in the sources by the
     executor before it was applied, the rejected ones listed in the report): part A the hints 0-493 of `errors:`,
     part B the hints 494-986. Verified by `python -m codegen` without diff and the full tests on 3.12 and 3.11.
-  - [ ] Release 10.5.1 prepared (tgforge): the `## Unreleased` lines checked against the items above (one per
+  - [x] Release 10.5.1 prepared (tgforge): the `## Unreleased` lines checked against the items above (one per
     user-visible change, DEC-145), then `uv run --group dev python -m codegen.changelog release 10.5.1` and `uv lock`
     in one commit "Release 10.5.1 prepared" (if the daily job has meanwhile brought a new Bot API version, the
     version is `X.Y.0` of that spec instead, DEC-002). "First release" of `docs/dev/UPDATING.md` generalised to any
@@ -2282,6 +2282,15 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     (PyPI, the GitHub Release) and the site deploy are the maintainer's, each only after his explicit OK. Verified by
     `tests/test_release.py`, `tests/test_changelog.py`, `__version__` equal to `10.5.1`, and the report listing the
     maintainer's checklist; the next item starts only when `pip install tgforge==10.5.1` works.
+    Done 2026-12-17: the spec is still Bot API 10.5 (no update PR open, `## Unreleased` held no `### Bot API changes`),
+    so 10.5.1. The `## Unreleased` lines made one list (breaking and changed defaults first); the 24 batch lines of
+    named errors merged into one on the catalogue (944 new classes, 982 in all) and one on the "Can't parse <X>: …"
+    nesting, the stale claim that `InvalidUserIdSpecified` is raised for a `BotCommandScopeChatMember` dropped (that
+    text raises `CantParseBotCommandScope`); the hand-example lines merged into one on the examples and one on their
+    fixes against the docs. "First release" of `docs/dev/UPDATING.md` is now "Releasing", for any `X.Y.Z`. Prepared
+    (not pushed): `release 10.5.1` and `uv lock`. **The gate is the maintainer's**: the push of `main`, the
+    tag `v10.5.1` and its push (PyPI, the GitHub Release by `release.yml`) and the site deploy, each only after his
+    explicit OK ("Releasing" in `docs/dev/UPDATING.md`).
   - [ ] Pilot map and choices, planning only, no code (a new DEC entry): a table of every call site of the bot
     (module, function, pyTelegramBotAPI call or type → tgforge name: `register_message_handler(commands=…,
     chat_types=…, content_types=…, func=…)` → `bot.on_message(…)(handler)` in the same order,
