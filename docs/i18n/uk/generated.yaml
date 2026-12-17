@@ -44,7 +44,7 @@ bot-options:
   auto_answer_callbacks:
     # en: Answer a callback query that a matched handler left unanswered.
     sha256: 7e1325960264
-    text: "Відповідати на callback query, якщо обробник, якому він підійшов, лишив його без відповіді."
+    text: "Відповідати на callback query, на який спрацював обробник, але не відповів."
   collect_albums:
     # en: Dispatch an album once, its parts in ``context.album``.
     sha256: e0413e17936b
@@ -113,7 +113,7 @@ filters:
   func:
     # en: A callable taking the handler's payload (never ``context``); the handler runs only if it returns a true value.
     sha256: abfb4389a913
-    text: "Викликуваний об'єкт, що приймає той самий вміст оновлення, що й обробник (ніколи не ``context``); обробник виконується, лише якщо він повертає істинне значення."
+    text: "Об'єкт, який можна викликати: приймає той самий вміст оновлення, що й обробник (ніколи не ``context``); обробник виконується, лише якщо він повертає істинне значення."
   throttle:
     # en: Seconds (a positive number): the handler runs at most once per that many seconds for each user in each chat.
     sha256: 064f2b30afe1
@@ -150,7 +150,7 @@ errors:
   MessageCantBeEdited:
     # en: Bots can edit only their own messages (and inline messages sent via them), within the limits of editMessage*: send a new message instead.
     sha256: 01a2b3465a4a
-    text: "Боти можуть редагувати лише власні повідомлення (та inline-повідомлення, надіслані через них) і лише в межах обмежень editMessage*: натомість надішліть нове повідомлення."
+    text: "Боти можуть редагувати лише власні повідомлення (та inline-повідомлення, надіслані через них), з урахуванням обмежень editMessage*: натомість надішліть нове повідомлення."
   MessageToDeleteNotFound:
     # en: The message is already deleted or the chat_id / message_id pair is wrong; usually safe to ignore when cleaning up.
     sha256: 6f4afddd4d22
@@ -190,11 +190,11 @@ errors:
   NotEnoughRights:
     # en: The bot lacks a right this call needs: make it an administrator with that right, or relax the chat's member permissions.
     sha256: 8bffc9b2aed1
-    text: "Бот не має права, потрібного для цього виклику: зробіть його адміністратором із цим правом або послабте дозволи учасників чату."
+    text: "Бот не має права, потрібного для цього виклику: зробіть його адміністратором із цим правом або розширте дозволи учасників чату."
   PeerIdInvalid:
     # en: The chat_id is not a chat the bot can reach: take it from an update the bot received; a user must start the bot first, and the bot must be a member of a group or channel.
     sha256: a3df5392d082
-    text: "chat_id — не той чат, до якого бот має доступ: беріть його з оновлення, яке отримав бот; користувач має спершу запустити бота, а бот має бути учасником групи чи каналу."
+    text: "chat_id не вказує на чат, доступний ботові: беріть його з оновлення, яке отримав бот; користувач має спершу запустити бота, а бот має бути учасником групи чи каналу."
   MessageThreadNotFound:
     # en: message_thread_id names no topic of this chat (deleted, or from another chat): take it from a message in the topic, or leave it out to send to the General topic.
     sha256: 07626f437def
@@ -210,11 +210,11 @@ errors:
   ChatAdminRequired:
     # en: This call needs the bot to be an administrator of the chat: promote it with the right the method's docs name.
     sha256: 65d2fa7b81f3
-    text: "Для цього виклику бот має бути адміністратором чату: призначте його з правом, яке вказано в документації методу."
+    text: "Для цього виклику бот має бути адміністратором чату: призначте його адміністратором із правом, яке вказано в документації методу."
   UserIsAdministrator:
     # en: Administrators cannot be restricted or banned: demote the user first (a bot can demote only administrators it promoted).
     sha256: f9187c4b1801
-    text: "Адміністраторів не можна обмежити чи заблокувати: спершу позбавте користувача прав адміністратора (бот може понизити лише тих адміністраторів, яких призначив сам)."
+    text: "Адміністраторів не можна обмежити чи заблокувати: спершу позбавте користувача прав адміністратора (бот може позбавити прав лише тих адміністраторів, яких призначив сам)."
   MethodForSupergroupsOnly:
     # en: This method works in supergroups only, not in basic groups: upgrade the group to a supergroup and use its new chat id.
     sha256: b88976ab5c1d
@@ -222,7 +222,7 @@ errors:
   ButtonUrlInvalid:
     # en: An inline button's url is not a valid link: use an absolute http://, https:// or tg:// URL without spaces.
     sha256: 0f8fdd4ef3e5
-    text: "url inline-кнопки — не дійсне посилання: використовуйте абсолютну URL-адресу http://, https:// або tg:// без пробілів."
+    text: "url inline-кнопки — недійсне посилання: використовуйте абсолютну URL-адресу http://, https:// або tg:// без пробілів."
   MessageIdInvalid:
     # en: The message_id is not a message of this chat: take message ids from updates of that same chat.
     sha256: 9e9cb79384d9
@@ -327,7 +327,7 @@ shortcuts:
   answer_widget:
     # en: Answer a query from a widget or a shared widget (optionally with data for the widget).
     sha256: fe77170e92f0
-    text: "Відповісти на запит від віджета чи поширеного віджета (за потреби — з даними для віджета)."
+    text: "Відповісти на запит від віджета чи спільного віджета (за потреби — з даними для віджета)."
   forward:
     # en: Forward a message to another chat.
     sha256: 01b1d63fb447

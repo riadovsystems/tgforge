@@ -49,7 +49,7 @@ store_bot.send_message(CHAT_ID, "Write <b> for bold", parse_mode="")  # this one
 | `max_retry_after` | `60.0` | Якщо `retry_after` перевищує стільки секунд, виняток кидається одразу, без очікування. |
 | `rate_limit` | `False` | Розподіляти надсилання повідомлень у часі в межах лімітів Telegram: 1/с на чат, 20/хв на групу, 30/с загалом. |
 | `safe_edits` | `True` | Методи-скорочення `edit_*` вважають `MessageNotModified` (нічого не змінилося) успіхом. |
-| `auto_answer_callbacks` | `True` | Відповідати на callback query, якщо обробник, якому він підійшов, лишив його без відповіді. |
+| `auto_answer_callbacks` | `True` | Відповідати на callback query, на який спрацював обробник, але не відповів. |
 | `collect_albums` | `True` | Обробляти альбом один раз, з його частинами в `context.album`. |
 | `storage` | `None` | Де `bot.state(...)` зберігає стан діалогів (типово — новий `MemoryStorage`). |
 | `state_ttl` | `2592000` | Через скільки секунд після останнього запису стан втрачає чинність, якщо сховище не задає `ttl=` (`None`: ніколи). |
@@ -67,7 +67,7 @@ store_bot.send_message(CHAT_ID, "Write <b> for bold", parse_mode="")  # this one
 | Перемикач | Типово | Щоб вимкнути | Що робить |
 |---|---|---|---|
 | `safe_edits` | `True` | `False` | Методи-скорочення `edit_*` вважають `MessageNotModified` (нічого не змінилося) успіхом. |
-| `auto_answer_callbacks` | `True` | `False` | Відповідати на callback query, якщо обробник, якому він підійшов, лишив його без відповіді. |
+| `auto_answer_callbacks` | `True` | `False` | Відповідати на callback query, на який спрацював обробник, але не відповів. |
 | `collect_albums` | `True` | `False` | Обробляти альбом один раз, з його частинами в `context.album`. |
 | `flood_retries` | `3` | `0` | Скільки разів знову надсилається виклик, відхилений з `TooManyRequests` (`0`: вимкнено). |
 

@@ -52,8 +52,8 @@ def ban(message: Message) -> None:
 - `admin_only=` — `True`: лише творець чату й адміністратори, через виклик `getChatMember` на кожну перевірку (без
   кешу); повідомлення, надіслане від імені самого чату, вважається їхнім, особистий чат ніколи не проходить, а помилка
   `getChatMember` поширюється далі; `False` — те саме, що не задавати його.
-- `func=` — Викликуваний об'єкт, що приймає той самий вміст оновлення, що й обробник (ніколи не `context`); обробник
-  виконується, лише якщо він повертає істинне значення.
+- `func=` — Об'єкт, який можна викликати: приймає той самий вміст оновлення, що й обробник (ніколи не `context`);
+  обробник виконується, лише якщо він повертає істинне значення.
 - `throttle=` — Секунди (додатне число): обробник виконується щонайбільше раз за стільки секунд для кожного користувача
   в кожному чаті.
 - `data=` — Дані кнопки (callback data), точний збіг; запит без даних (гра) ніколи не проходить.
@@ -91,7 +91,7 @@ def ban(message: Message) -> None:
 | `answer_inline` | `answer_inline_query` | `InlineQuery` | Відповісти на inline query списком результатів. |
 | `answer_shipping` | `answer_shipping_query` | `ShippingQuery` | Відповісти на shipping query (рахунок із гнучкою ціною запитав варіанти доставки). |
 | `answer_pre_checkout` | `answer_pre_checkout_query` | `PreCheckoutQuery` | Відповісти на pre-checkout query (підтвердити чи відхилити замовлення перед оплатою). |
-| `answer_widget` | `answer_widget_query` | `WidgetQuery` або `SharedWidgetQuery` | Відповісти на запит від віджета чи поширеного віджета (за потреби — з даними для віджета). |
+| `answer_widget` | `answer_widget_query` | `WidgetQuery` або `SharedWidgetQuery` | Відповісти на запит від віджета чи спільного віджета (за потреби — з даними для віджета). |
 | `forward` | `forward_message` | `Message` або `InaccessibleMessage` | Переслати повідомлення в інший чат. |
 | `copy` | `copy_message` | `Message` або `InaccessibleMessage` | Скопіювати повідомлення в інший чат, без посилання на оригінал. |
 | `pin` | `pin_chat_message` | `Message` або `InaccessibleMessage` | Закріпити повідомлення в його чаті. |
@@ -175,7 +175,7 @@ def on_error(error: Exception, update: Update | None) -> None:
 | `ChatMigrated` | `BadRequest` (400) | “group chat was upgraded to a supergroup chat” | Група стала супергрупою: використовуйте error.migrate_to_chat_id як новий chat_id і зберігайте його замість старого. |
 | `MessageNotModified` | `BadRequest` (400) | “message is not modified” | Новий текст, entities і reply markup такі самі, як поточні: пропускайте редагування, коли нічого не змінилося, або ігноруйте цю помилку. |
 | `MessageToEditNotFound` | `BadRequest` (400) | “message to edit not found” | Повідомлення видалено, або пара chat_id / message_id неправильна: надішліть нове повідомлення замість редагування. |
-| `MessageCantBeEdited` | `BadRequest` (400) | “message can't be edited” | Боти можуть редагувати лише власні повідомлення (та inline-повідомлення, надіслані через них) і лише в межах обмежень editMessage\*: натомість надішліть нове повідомлення. |
+| `MessageCantBeEdited` | `BadRequest` (400) | “message can't be edited” | Боти можуть редагувати лише власні повідомлення (та inline-повідомлення, надіслані через них), з урахуванням обмежень editMessage\*: натомість надішліть нове повідомлення. |
 | `MessageToDeleteNotFound` | `BadRequest` (400) | “message to delete not found” | Повідомлення вже видалено, або пара chat_id / message_id неправильна; під час прибирання це зазвичай можна спокійно ігнорувати. |
 | `MessageCantBeDeleted` | `BadRequest` (400) | “message can't be deleted” | Повідомлення надто старе, щоб його видалити (48 годин для більшості повідомлень), або бот не має права адміністратора can_delete_messages у цьому чаті; див. deleteMessage. |
 | `ReplyMessageNotFound` | `BadRequest` (400) | “message to be replied not found” | Повідомлення, на яке треба відповісти, видалено або воно в іншому чаті: перевірте reply_parameters або задайте allow_sending_without_reply=True, щоб усе одно надіслати. |
@@ -185,15 +185,15 @@ def on_error(error: Exception, update: Update | None) -> None:
 | `QueryIsTooOld` | `BadRequest` (400) | “query is too old” | На callback чи inline query відповіли надто пізно або більше одного разу: відповідайте одразу, до будь-якої повільної роботи, і лише раз. |
 | `WrongFileIdentifier` | `BadRequest` (400) | “wrong file identifier/http url specified” | file_id має неправильний формат або належить іншому ботові, або Telegram не зміг завантажити URL: надішліть сам файл через InputFile. |
 | `ButtonDataInvalid` | `BadRequest` (400) | “button_data_invalid” | callback_data має займати 1-64 байти в UTF-8: скоротіть його або зберігайте дані деінде, а в кнопку кладіть лише ключ. |
-| `NotEnoughRights` | `BadRequest` (400) | “not enough rights” | Бот не має права, потрібного для цього виклику: зробіть його адміністратором із цим правом або послабте дозволи учасників чату. |
-| `PeerIdInvalid` | `BadRequest` (400) | “peer_id_invalid” | chat_id — не той чат, до якого бот має доступ: беріть його з оновлення, яке отримав бот; користувач має спершу запустити бота, а бот має бути учасником групи чи каналу. |
+| `NotEnoughRights` | `BadRequest` (400) | “not enough rights” | Бот не має права, потрібного для цього виклику: зробіть його адміністратором із цим правом або розширте дозволи учасників чату. |
+| `PeerIdInvalid` | `BadRequest` (400) | “peer_id_invalid” | chat_id не вказує на чат, доступний ботові: беріть його з оновлення, яке отримав бот; користувач має спершу запустити бота, а бот має бути учасником групи чи каналу. |
 | `MessageThreadNotFound` | `BadRequest` (400) | “message thread not found” | message_thread_id не вказує на жодну тему цього чату (видалену або з іншого чату): візьміть його з повідомлення в темі або не задавайте, щоб надіслати в тему General. |
 | `NotEnoughRightsToSend` | `BadRequest` (400) | “not enough rights to send” | Дозволи чату забороняють ботові такі повідомлення (текст, фото, ...): попросіть адміністратора їх дозволити або зробіть бота адміністратором. |
 | `NoWriteAccess` | `BadRequest` (400) | “have no write access to the chat” | Бот не може писати в цьому чаті (його обмежено, або дописувати можуть лише адміністратори): зробіть його адміністратором або зніміть обмеження. |
-| `ChatAdminRequired` | `BadRequest` (400) | “chat_admin_required” | Для цього виклику бот має бути адміністратором чату: призначте його з правом, яке вказано в документації методу. |
-| `UserIsAdministrator` | `BadRequest` (400) | “user is an administrator of the chat” | Адміністраторів не можна обмежити чи заблокувати: спершу позбавте користувача прав адміністратора (бот може понизити лише тих адміністраторів, яких призначив сам). |
+| `ChatAdminRequired` | `BadRequest` (400) | “chat_admin_required” | Для цього виклику бот має бути адміністратором чату: призначте його адміністратором із правом, яке вказано в документації методу. |
+| `UserIsAdministrator` | `BadRequest` (400) | “user is an administrator of the chat” | Адміністраторів не можна обмежити чи заблокувати: спершу позбавте користувача прав адміністратора (бот може позбавити прав лише тих адміністраторів, яких призначив сам). |
 | `MethodForSupergroupsOnly` | `BadRequest` (400) | “method is available only in supergroups” | Цей метод працює лише в супергрупах, а не у звичайних групах: перетворіть групу на супергрупу й використовуйте її новий id чату. |
-| `ButtonUrlInvalid` | `BadRequest` (400) | “inline keyboard button url” або “button_url_invalid” | url inline-кнопки — не дійсне посилання: використовуйте абсолютну URL-адресу http://, https:// або tg:// без пробілів. |
+| `ButtonUrlInvalid` | `BadRequest` (400) | “inline keyboard button url” або “button_url_invalid” | url inline-кнопки — недійсне посилання: використовуйте абсолютну URL-адресу http://, https:// або tg:// без пробілів. |
 | `MessageIdInvalid` | `BadRequest` (400) | “message_id_invalid” | message_id — не повідомлення цього чату: беріть id повідомлень з оновлень того самого чату. |
 | `MessageCantBeForwarded` | `BadRequest` (400) | “can't be forwarded” | forward_message не може переслати повідомлення: воно має захищений вміст (has_protected_content чату або повідомлення; коли це стосується всього чату, про це сказано в тексті), це службове повідомлення чи медіа, що самознищується, або вміст, який бот не може надсилати в chat_id (фото, опитування, ... без відповідного права там). forward_messages і copy_messages відповідають "Messages can't be forwarded", коли жодне з повідомлень не можна надіслати. Бот усе ж може скопіювати захищений вміст через copy_message (MessageCantBeCopied перелічує, що скопіювати не можна); інакше надішліть вміст наново відповідним методом send_\*, якщо такий є, або дайте ботові це право в chat_id. |
 | `NoTextToEdit` | `BadRequest` (400) | “there is no text in the message to edit” | Повідомлення не має тексту (фото, документ, ...): редагуйте його підпис через edit_message_caption або медіа через edit_message_media. |
