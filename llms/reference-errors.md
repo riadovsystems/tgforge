@@ -506,7 +506,7 @@ class CantAccessChat(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't access the chat to copy message from”: Telegram sends “Bad Request: can't access the chat to copy message from” (the error catalogue).
 
-What to do: The from_chat_id of a copy_message sent as an ephemeral message (ephemeral_message_parameters with receiver_user_id, only through bot.call()) names a chat the bot can't access (it left or was removed): copy only from chats the bot is still in. An ordinary copy_message gives CantAccessChatToForwardMessagesFrom instead.
+What to do: tdlib could not access the from_chat_id of a copy_message sent as an ephemeral message (ephemeral_message_parameters with receiver_user_id, only through bot.call()), which the Bot API server checks first (answering with its own chat-not-found or Forbidden error), so this is not expected; it comes only when the chat changed between the two checks, e.g. the bot was removed meanwhile: copy only from chats the bot is still in.
 
 ```python
 class CantAccessChatToCopyMessageFrom(BadRequest)
@@ -516,7 +516,7 @@ class CantAccessChatToCopyMessageFrom(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't access the chat to forward messages from”: Telegram sends “Bad Request: can't access the chat to forward messages from” (the error catalogue).
 
-What to do: The from_chat_id of forward_message, forward_messages, copy_message or copy_messages names a chat the bot can't access (it left or was removed, or the chat is private): forward or copy only from chats the bot is still in.
+What to do: tdlib could not access the from_chat_id of forward_message, forward_messages, copy_message or copy_messages, which the Bot API server checks first (answering with its own chat-not-found or Forbidden error), so this is not expected; it comes only when the chat changed between the two checks, e.g. the bot was removed meanwhile: forward or copy only from chats the bot is still in.
 
 ```python
 class CantAccessChatToForwardMessagesFrom(BadRequest)
@@ -586,7 +586,7 @@ class CantAddAnotherOwnerToChat(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't add chats as chat members”: Telegram sends “Bad Request: can't add chats as chat members” (the error catalogue).
 
-What to do: tdlib was asked to make a chat (a channel) a member of the chat; the Bot API's methods only ban and unban sender chats (ban_chat_sender_chat, unban_chat_sender_chat): seen from a bot, the Bot API server in use is a modified one; ask its operator.
+What to do: tdlib was asked to make a chat (a channel) a member of the chat; the Bot API server only bans and unbans sender chats (ban_chat_sender_chat, unban_chat_sender_chat), never adds one, so a bot sees this only from a modified Bot API server; ask its operator.
 
 ```python
 class CantAddChatsAsChatMembers(BadRequest)
@@ -756,7 +756,7 @@ class CantChangePrivateChatTitle(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't copy message”: Telegram sends “Bad Request: can't copy message” (the error catalogue).
 
-What to do: tdlib can't copy this message into an ephemeral message: copy_message or forward_message through bot.call() with ephemeral_message_parameters naming receiver_user_id. Service messages, paid media, giveaways, giveaway winners, invoices, widget messages, self-destructing media and a quiz whose correct answers the bot doesn't know never are; an ordinary copy_message answers "The message can't be copied" instead.
+What to do: tdlib can't copy this message into an ephemeral message: copy_message through bot.call() with ephemeral_message_parameters naming receiver_user_id. Service messages, paid media, giveaways, giveaway winners, invoices, widget messages, self-destructing media and a quiz whose correct answers the bot doesn't know never are; an ordinary copy_message answers "The message can't be copied" instead.
 
 ```python
 class CantCopyMessage(BadRequest)
@@ -766,7 +766,7 @@ class CantCopyMessage(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't copy message content”: Telegram sends “Bad Request: can't copy message content” (the error catalogue).
 
-What to do: tdlib found the message but could not rebuild its content for an ephemeral copy (copy_message or forward_message through bot.call() with ephemeral_message_parameters naming receiver_user_id), as a story whose poster's chat the bot can't reach: send such content anew with the matching send_* method.
+What to do: tdlib found the message but could not rebuild its content for an ephemeral copy (copy_message through bot.call() with ephemeral_message_parameters naming receiver_user_id), as a story whose poster's chat the bot can't reach: send such content anew with the matching send_* method.
 
 ```python
 class CantCopyMessageContent(BadRequest)

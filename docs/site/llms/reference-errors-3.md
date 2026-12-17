@@ -296,7 +296,7 @@ class CantRestrictUsersInBasicGroupChats(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't return to kicked from chat”: Telegram sends “Bad Request: can't return to kicked from chat” (the error catalogue).
 
-What to do: tdlib was asked to join a chat the account was banned from; a bot never joins a chat by itself (an administrator unbans it and adds it back), so the Bot API's methods never cause this: seen from a bot, the Bot API server in use is a modified one; ask its operator.
+What to do: tdlib was asked to join a chat the account was banned from; only user accounts join chats (tdlib refuses a bot's join first, and a bot is added by an administrator), so no Bot API method is known to cause it.
 
 ```python
 class CantReturnToKickedFromChat(BadRequest)
@@ -586,7 +586,7 @@ class CantUseInputFileId(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't use inputfileremote”: Telegram sends “Bad Request: can't use inputFileRemote” (the error catalogue).
 
-What to do: tdlib got a file_id or URL where it needs a new upload (a chat or profile photo); the Bot API server refuses a file_id or URL there itself ("Photo must be uploaded as an InputFile"), so a bot sees this only from a modified Bot API server; ask its operator.
+What to do: tdlib got a file_id or URL where it needs a new upload (a chat or profile photo); the Bot API server refuses a file_id or URL there itself ("Photo must be uploaded as an InputFile" from set_chat_photo, "Photo must be uploaded as a file" from set_my_profile_photo and set_business_account_profile_photo), so a bot sees this only from a modified Bot API server; ask its operator.
 
 ```python
 class CantUseInputFileRemote(BadRequest)
@@ -686,7 +686,7 @@ class CantUseWebPhotoAsPreview(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't use web photo as profile photo”: Telegram sends “Bad Request: can't use web photo as profile photo” (the error catalogue).
 
-What to do: tdlib got a web file as a new chat or profile photo; the Bot API server takes only a new upload there (a URL or file_id gets "Photo must be uploaded as an InputFile" first), so a bot sees this only from a modified Bot API server; ask its operator.
+What to do: tdlib got a web file as a new chat or profile photo; the Bot API server takes only a new upload there (a URL or file_id gets "Photo must be uploaded as an InputFile" from set_chat_photo and "Photo must be uploaded as a file" from set_my_profile_photo and set_business_account_profile_photo first), so a bot sees this only from a modified Bot API server; ask its operator.
 
 ```python
 class CantUseWebPhotoAsProfilePhoto(BadRequest)
@@ -816,7 +816,7 @@ class ChatAdministratorRightsMustBeObject(CantParseChatAdministratorRights)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “the chat can't be joined explicitly; send a message instead”: Telegram sends “Bad Request: the chat can't be joined explicitly; send a message instead” (the error catalogue).
 
-What to do: tdlib was asked to join a chat that is entered only by sending a message to it; a bot never joins a chat by itself (it is added), so the Bot API's methods never cause this: seen from a bot, the Bot API server in use is a modified one; ask its operator.
+What to do: tdlib was asked to join a chat that is entered only by sending a message to it; only user accounts join chats (tdlib refuses a bot's join first, and a bot is added by an administrator), so no Bot API method is known to cause it.
 
 ```python
 class ChatCantBeJoinedExplicitlySendMessageInstead(BadRequest)
@@ -860,14 +860,4 @@ What to do: tdlib got a message thread for a chat that has no threads; the Bot A
 
 ```python
 class ChatDoesntHaveThreads(BadRequest)
-```
-
-## `ChatDoesntHaveTopics`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “chat doesn't have topics”: Telegram sends “Bad Request: chat doesn't have topics” (the error catalogue).
-
-What to do: unpin_all_forum_topic_messages or unpin_all_general_forum_topic_messages got a basic group, a channel or a supergroup without topics (Chat.is_forum not set): use unpin_all_chat_messages for such a chat.
-
-```python
-class ChatDoesntHaveTopics(BadRequest)
 ```

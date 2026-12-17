@@ -1,5 +1,25 @@
 # Errors (6)
 
+## `InlineKeyboardButtonMustBeObject`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't parse inlinekeyboardbutton: …inlinekeyboardbutton must be an object”, the text of `CantParseInlineKeyboardButton` around “Bad Request: inlineKeyboardButton must be an Object” (directly or inside another text it wraps), or that text alone (the error catalogue).
+
+What to do: An item of a row of the inline_keyboard of an InlineKeyboardMarkup (reply_markup) is no JSON object: a str (the Bot API server takes a str as a button of a reply keyboard only), a number, or a list (rows nested once too often). Pass rows of InlineKeyboardButton objects: InlineKeyboardMarkup(inline_keyboard=[[button]]). In a result of answer_inline_query the text raises CantParseInlineQueryResult.
+
+```python
+class InlineKeyboardButtonMustBeObject(CantParseInlineKeyboardButton)
+```
+
+## `InlineKeyboardButtonSwitchInlineQueryMustBeEncoded`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “inline keyboard button switch inline query must be encoded in utf-8”: Telegram sends “Bad Request: inline keyboard button switch inline query must be encoded in UTF-8” (the error catalogue).
+
+What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in the query of a switch_inline_query, switch_inline_query_current_chat or switch_inline_query_chosen_chat button: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
+
+```python
+class InlineKeyboardButtonSwitchInlineQueryMustBeEncoded(BadRequest)
+```
+
 ## `InlineKeyboardButtonTextMustBeEncodedInUtf8`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “inline keyboard button text must be encoded in utf-8”: Telegram sends “Bad Request: inline keyboard button text must be encoded in UTF-8” (the error catalogue).
@@ -524,7 +544,7 @@ class InvalidLiveLocationSpecified(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “invalid local prefix size”: Telegram sends “Bad Request: invalid local prefix size” (the error catalogue).
 
-What to do: Only tdlib's file generation requests (a generated part's size out of range) give this, and the Bot API's methods never call them: seen from a bot, the Bot API server in use is a modified one; ask its operator.
+What to do: Only tdlib's setFileGenerationProgress gives this (a generated part's size below 0), which the Bot API server never calls, so a bot sees this only from a modified Bot API server; ask its operator.
 
 ```python
 class InvalidLocalPrefixSize(BadRequest)
@@ -744,7 +764,7 @@ class InvalidPriceForPaidMessagesSpecified(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “invalid profile photo identifier specified”: Telegram sends “Bad Request: invalid profile photo identifier specified” (the error catalogue).
 
-What to do: tdlib got a previous profile photo as a chat's new photo and could not use that photo's file; set_chat_photo sends only a new upload, so the Bot API's methods never cause it: seen from a bot, the Bot API server in use is a modified one; ask its operator.
+What to do: tdlib got a previous profile photo as a chat's new photo and could not use that photo's file; set_chat_photo takes only a new upload (a file_id or URL gets "Photo must be uploaded as an InputFile" first), so a bot sees this only from a modified Bot API server; ask its operator.
 
 ```python
 class InvalidProfilePhotoIdentifierSpecified(BadRequest)
@@ -788,34 +808,4 @@ What to do: Only an incoming secret chat message with a zero random_id gives thi
 
 ```python
 class InvalidRandomId(BadRequest)
-```
-
-## `InvalidReactionTypeSpecified`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “can't parse reactiontype: …invalid reaction type specified”, the text of `CantParseReactionType` around “Bad Request: invalid reaction type specified” (directly or inside another text it wraps), or that text alone (the error catalogue).
-
-What to do: A ReactionType in reaction of set_message_reaction is not one a bot can set: the Bot API server takes only ReactionTypeEmoji and ReactionTypeCustomEmoji (so a ReactionTypePaid is refused), and tdlib refuses an empty emoji. Use ReactionTypeEmoji with one of the emoji the Bot API lists, or ReactionTypeCustomEmoji with the custom_emoji_id of an existing custom emoji. In a suggested reaction area of post_story or edit_story the same refusal comes inside "Can't parse InputStoryArea: …" and raises CantParseInputStoryArea, the outermost wrapper.
-
-```python
-class InvalidReactionTypeSpecified(CantParseReactionType)
-```
-
-## `InvalidReactionsSpecified`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “invalid reactions specified”: Telegram sends “Bad Request: invalid reactions specified” (the error catalogue).
-
-What to do: Only tdlib's setChatAvailableReactions gives this (the reactions a chat allows), and no Bot API method sets them: seen from a bot, the Bot API server in use is a modified one; ask its operator.
-
-```python
-class InvalidReactionsSpecified(BadRequest)
-```
-
-## `InvalidReceiverUserIdSpecified`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “invalid receiver_user_id specified”: Telegram sends “Bad Request: invalid receiver_user_id specified” (the error catalogue).
-
-What to do: receiver_user_id of edit_ephemeral_message_text, edit_ephemeral_message_media, edit_ephemeral_message_caption, edit_ephemeral_message_reply_markup or delete_ephemeral_message is missing, 0, negative or no integer: pass the id of the user who received the ephemeral message.
-
-```python
-class InvalidReceiverUserIdSpecified(BadRequest)
 ```

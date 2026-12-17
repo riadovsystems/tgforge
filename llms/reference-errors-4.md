@@ -1,5 +1,15 @@
 # Errors (4)
 
+## `ChatDoesntHaveTopics`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “chat doesn't have topics”: Telegram sends “Bad Request: chat doesn't have topics” (the error catalogue).
+
+What to do: unpin_all_forum_topic_messages or unpin_all_general_forum_topic_messages got a basic group, a channel or a supergroup without topics (Chat.is_forum not set): use unpin_all_chat_messages for such a chat.
+
+```python
+class ChatDoesntHaveTopics(BadRequest)
+```
+
 ## `ChatForwardsRestricted`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “chat_forwards_restricted”: Telegram sends “Bad Request: CHAT_FORWARDS_RESTRICTED” (the error catalogue).
@@ -224,7 +234,7 @@ class ChatStickerSetCanBeSetOnlyForSupergroups(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “chat to copy message from not found”: Telegram sends “Bad Request: chat to copy message from not found” (the error catalogue).
 
-What to do: The from_chat_id of a copy_message sent as an ephemeral message (ephemeral_message_parameters with receiver_user_id, only through bot.call()) names a chat tdlib does not know: pass the chat_id of the update that brought the message. An ordinary copy_message gives ChatToForwardMessagesFromNotFound instead.
+What to do: tdlib did not know the from_chat_id of a copy_message sent as an ephemeral message (ephemeral_message_parameters with receiver_user_id, only through bot.call()), which the Bot API server checks first (answering with its own chat-not-found or Forbidden error), so this is not expected; it comes only when the chat changed between the two checks, e.g. the bot was removed meanwhile: copy only from chats the bot is still in.
 
 ```python
 class ChatToCopyMessageFromNotFound(BadRequest)
@@ -234,7 +244,7 @@ class ChatToCopyMessageFromNotFound(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “chat to forward messages from not found”: Telegram sends “Bad Request: chat to forward messages from not found” (the error catalogue).
 
-What to do: The from_chat_id of forward_message, forward_messages, copy_message or copy_messages names a chat tdlib does not know: pass the chat_id of the update that brought the messages.
+What to do: tdlib did not know the from_chat_id of forward_message, forward_messages, copy_message or copy_messages, which the Bot API server checks first (answering with its own chat-not-found or Forbidden error), so this is not expected; it comes only when the chat changed between the two checks, e.g. the bot was removed meanwhile: forward or copy only from chats the bot is still in.
 
 ```python
 class ChatToForwardMessagesFromNotFound(BadRequest)
@@ -514,7 +524,7 @@ class CountryCodeMustBeEncodedInUtf8(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “custom emoji alternative text must be encoded in utf-8”: Telegram sends “Bad Request: custom emoji alternative text must be encoded in UTF-8” (the error catalogue).
 
-What to do: tgforge encodes every str it gets as valid UTF-8 (one it can't encode raises UnicodeEncodeError before any request), so the alternative_text of a RichTextCustomEmoji arrived as JSON text written outside tgforge: the rich_message of send_rich_message, send_rich_message_draft, edit_message_text or edit_ephemeral_message_text, or results of answer_inline_query (or the result of save_prepared_inline_message, answer_web_app_query or answer_guest_query) with an InputRichMessageContent, passed as a str, e.g. made with json.dumps, whose alternative_text holds a \uD800-\uDFFF escape that is not part of a pair, which the Bot API server decodes to invalid UTF-8. Pass InputRichMessage and InlineQueryResult objects, or a alternative_text of plain text.
+What to do: tgforge encodes every str it gets as valid UTF-8 (one it can't encode raises UnicodeEncodeError before any request), so the alternative_text of a RichTextCustomEmoji arrived as JSON text written outside tgforge: the rich_message of send_rich_message, send_rich_message_draft, edit_message_text or edit_ephemeral_message_text, or results of answer_inline_query (or the result of save_prepared_inline_message, answer_web_app_query or answer_guest_query) with an InputRichMessageContent, passed as a str, e.g. made with json.dumps, whose alternative_text holds a \uD800-\uDFFF escape that is not part of a pair, which the Bot API server decodes to invalid UTF-8. Pass InputRichMessage and InlineQueryResult objects, or an alternative_text of plain text.
 
 ```python
 class CustomEmojiAlternativeTextMustBeEncodedInUtf8(BadRequest)
@@ -838,14 +848,4 @@ What to do: items of an InputRichBlockList is JSON but no list: a single InputRi
 
 ```python
 class ExpectedArrayOfInputRichBlockListItem(CantParseInputRichBlock)
-```
-
-## `ExpectedArrayOfInputRichMessageMedia`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “expected an array of inputrichmessagemedia”: Telegram sends “Bad Request: expected an Array of InputRichMessageMedia” (the error catalogue).
-
-What to do: media of an InputRichMessage given as markdown or html (rich_message of send_rich_message, send_rich_message_draft, edit_message_text or edit_ephemeral_message_text, or of an InputRichMessageContent) is JSON but no list: a single InputRichMessageMedia instead of a list, or other JSON. tgforge sends a list as a JSON array, so only a value of another type than its annotation or bot.call() gets this: pass a list of InputRichMessageMedia objects, even for one. In a result of answer_inline_query the text raises CantParseInlineQueryResult.
-
-```python
-class ExpectedArrayOfInputRichMessageMedia(BadRequest)
 ```

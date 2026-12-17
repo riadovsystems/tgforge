@@ -1,5 +1,45 @@
 # Errors (12)
 
+## `UserPermissionDenied`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “user_permission_denied”: Telegram sends “Bad Request: USER_PERMISSION_DENIED” (the error catalogue).
+
+What to do: Telegram's servers say the user did not give the bot a permission the request needs (USER_PERMISSION_DENIED). set_user_emoji_status reports this as NotEnoughRightsToChangeUserEmojiStatus, and no other Bot API method is known to return the raw code; if one does, the user it names has not granted the bot that request's permission.
+
+```python
+class UserPermissionDenied(BadRequest)
+```
+
+## `UserPrivacyRestricted`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “user_privacy_restricted”: Telegram sends “Bad Request: USER_PRIVACY_RESTRICTED” (the error catalogue).
+
+What to do: The request would add the user to the chat, which the user's privacy settings don't allow (USER_PRIVACY_RESTRICTED): have the user join by themselves first, by an invite link from create_chat_invite_link, then call the method again.
+
+```python
+class UserPrivacyRestricted(BadRequest)
+```
+
+## `UserRestrictedReceivingOfVideoNoteMessages`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “user restricted receiving of video note messages”: Telegram sends “Bad Request: user restricted receiving of video note messages” (the error catalogue).
+
+What to do: The user's privacy settings do not let the bot send video notes to them: send the clip with send_video instead, or as a document.
+
+```python
+class UserRestrictedReceivingOfVideoNoteMessages(BadRequest)
+```
+
+## `UserRestrictedReceivingOfVoiceNoteMessages`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “user restricted receiving of voice note messages”: Telegram sends “Bad Request: user restricted receiving of voice note messages” (the error catalogue).
+
+What to do: The user's privacy settings do not let the bot send voice messages to them: send the recording with send_audio or send_document instead, or write the message as text.
+
+```python
+class UserRestrictedReceivingOfVoiceNoteMessages(BadRequest)
+```
+
 ## `UsernameIsInvalid`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “username is invalid”: Telegram sends “Bad Request: username is invalid” (the error catalogue).
@@ -34,7 +74,7 @@ class VCardMustBeEncodedInUtf8(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “venue address must be encoded in utf-8”: Telegram sends “Bad Request: venue address must be encoded in UTF-8” (the error catalogue).
 
-What to do: tgforge encodes every str it gets as valid UTF-8 (one it can't encode raises UnicodeEncodeError before any request), so the address of a venue arrived as JSON text written outside tgforge: results of answer_inline_query (or the result of save_prepared_inline_message, answer_web_app_query or answer_guest_query) with an InlineQueryResultVenue or InputVenueMessageContent, or the media, explanation_media or an InputPollOption's media of send_poll holding an InputMediaVenue, passed as a str, e.g. made with json.dumps, whose address holds a \uD800-\uDFFF escape that is not part of a pair, which the Bot API server decodes to invalid UTF-8. Pass InlineQueryResult, InputVenueMessageContent and InputMediaVenue objects, or a address of plain text. For send_venue's own address, the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
+What to do: tgforge encodes every str it gets as valid UTF-8 (one it can't encode raises UnicodeEncodeError before any request), so the address of a venue arrived as JSON text written outside tgforge: results of answer_inline_query (or the result of save_prepared_inline_message, answer_web_app_query or answer_guest_query) with an InlineQueryResultVenue or InputVenueMessageContent, or the media, explanation_media or an InputPollOption's media of send_poll holding an InputMediaVenue, passed as a str, e.g. made with json.dumps, whose address holds a \uD800-\uDFFF escape that is not part of a pair, which the Bot API server decodes to invalid UTF-8. Pass InlineQueryResult, InputVenueMessageContent and InputMediaVenue objects, or an address of plain text. For send_venue's own address, the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
 
 ```python
 class VenueAddressMustBeEncodedInUtf8(BadRequest)

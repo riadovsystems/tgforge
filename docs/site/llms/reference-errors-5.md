@@ -1,5 +1,15 @@
 # Errors (5)
 
+## `ExpectedArrayOfInputRichMessageMedia`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “expected an array of inputrichmessagemedia”: Telegram sends “Bad Request: expected an Array of InputRichMessageMedia” (the error catalogue).
+
+What to do: media of an InputRichMessage given as markdown or html (rich_message of send_rich_message, send_rich_message_draft, edit_message_text or edit_ephemeral_message_text, or of an InputRichMessageContent) is JSON but no list: a single InputRichMessageMedia instead of a list, or other JSON. tgforge sends a list as a JSON array, so only a value of another type than its annotation or bot.call() gets this: pass a list of InputRichMessageMedia objects, even for one. In a result of answer_inline_query the text raises CantParseInlineQueryResult.
+
+```python
+class ExpectedArrayOfInputRichMessageMedia(BadRequest)
+```
+
 ## `ExpectedArrayOfInputSticker`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “expected an array of inputsticker”: Telegram sends “Bad Request: expected an Array of InputSticker” (the error catalogue).
@@ -614,7 +624,7 @@ class GamesCantBeSentToChannelDirectMessagesChats(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “generation has already been finished”: Telegram sends “Bad Request: generation has already been finished” (the error catalogue).
 
-What to do: Only tdlib's file generation requests (a generated file already finished) give this, and the Bot API's methods never call them: seen from a bot, the Bot API server in use is a modified one; ask its operator.
+What to do: Only tdlib's file generation requests give this (a generation already finished); the Bot API server calls finishFileGeneration only to refuse a generation tdlib starts, answering no request, so the Bot API never returns it.
 
 ```python
 class GenerationHasAlreadyBeenFinished(BadRequest)
@@ -808,24 +818,4 @@ What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises Unicod
 
 ```python
 class InlineKeyboardButtonLoginUrlMustBeEncodedInUtf8(BadRequest)
-```
-
-## `InlineKeyboardButtonMustBeObject`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “can't parse inlinekeyboardbutton: …inlinekeyboardbutton must be an object”, the text of `CantParseInlineKeyboardButton` around “Bad Request: inlineKeyboardButton must be an Object” (directly or inside another text it wraps), or that text alone (the error catalogue).
-
-What to do: An item of a row of the inline_keyboard of an InlineKeyboardMarkup (reply_markup) is no JSON object: a str (the Bot API server takes a str as a button of a reply keyboard only), a number, or a list (rows nested once too often). Pass rows of InlineKeyboardButton objects: InlineKeyboardMarkup(inline_keyboard=[[button]]). In a result of answer_inline_query the text raises CantParseInlineQueryResult.
-
-```python
-class InlineKeyboardButtonMustBeObject(CantParseInlineKeyboardButton)
-```
-
-## `InlineKeyboardButtonSwitchInlineQueryMustBeEncoded`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “inline keyboard button switch inline query must be encoded in utf-8”: Telegram sends “Bad Request: inline keyboard button switch inline query must be encoded in UTF-8” (the error catalogue).
-
-What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in the query of a switch_inline_query, switch_inline_query_current_chat or switch_inline_query_chosen_chat button: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
-
-```python
-class InlineKeyboardButtonSwitchInlineQueryMustBeEncoded(BadRequest)
 ```

@@ -1,5 +1,25 @@
 # Errors (8)
 
+## `MaskPositionMustBeObject`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't parse mask position: …maskposition must be an object”, the text of `CantParseMaskPosition` around “Bad Request: maskPosition must be an Object” (directly or inside another text it wraps), or that text alone (the error catalogue).
+
+What to do: mask_position of set_sticker_mask_position (or of the legacy png_sticker form of the sticker methods, reachable only with bot.call()) is JSON but no object (a list, a number, a JSON string or a boolean): pass a MaskPosition, or leave mask_position out to remove it. The mask_position of an InputSticker gets the same text inside "Can't parse sticker: …" or "Can't parse InputSticker: …", which raise CantParseSticker and CantParseInputSticker.
+
+```python
+class MaskPositionMustBeObject(CantParseMaskPosition)
+```
+
+## `MathematicalExpressionMustBeEncodedInUtf8`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “mathematical expression must be encoded in utf-8”: Telegram sends “Bad Request: mathematical expression must be encoded in UTF-8” (the error catalogue).
+
+What to do: tgforge encodes every str it gets as valid UTF-8 (one it can't encode raises UnicodeEncodeError before any request), so the expression of a RichTextMathematicalExpression or an InputRichBlockMathematicalExpression arrived as JSON text written outside tgforge: the rich_message of send_rich_message, send_rich_message_draft, edit_message_text or edit_ephemeral_message_text, or results of answer_inline_query (or the result of save_prepared_inline_message, answer_web_app_query or answer_guest_query) with an InputRichMessageContent, passed as a str, e.g. made with json.dumps, whose expression holds a \uD800-\uDFFF escape that is not part of a pair, which the Bot API server decodes to invalid UTF-8. Pass InputRichMessage and InlineQueryResult objects, or an expression of plain text.
+
+```python
+class MathematicalExpressionMustBeEncodedInUtf8(BadRequest)
+```
+
 ## `MediaCaptionTooLong`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “media_caption_too_long”: Telegram sends “Bad Request: MEDIA_CAPTION_TOO_LONG” (the error catalogue).
@@ -184,7 +204,7 @@ class MessageCantBePinned(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “message can't be used in the method”: Telegram sends “Bad Request: message can't be used in the method” (the error catalogue).
 
-What to do: approve_suggested_post or decline_suggested_post got a message that is no pending suggested post the bot may act on: one already approved or declined, no suggested post at all, one sent by the bot, or one suggested by the channel's side; chat_id must be the channel's direct messages chat. To approve, the bot also needs can_post_messages, and send_date may be at most a day in the past.
+What to do: approve_suggested_post or decline_suggested_post got a message that is no pending suggested post the bot may act on: one already approved or declined, no suggested post at all, one sent by the bot, or one suggested by the channel's side; chat_id must be the channel's direct messages chat. To approve, the bot also needs can_post_messages, and a post whose suggested date is more than a day past can't be approved any more.
 
 ```python
 class MessageCantBeUsedInMethod(BadRequest)
@@ -918,24 +938,4 @@ What to do: ephemeral_message_parameters of a send method is JSON but no object 
 
 ```python
 class ObjectExpectedAsEphemeralMessageParameters(BadRequest)
-```
-
-## `ObjectExpectedAsInputRichBlockListItem`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “can't parse inputrichblock: …object expected as inputrichblocklistitem”, the text of `CantParseInputRichBlock` around “Bad Request: object expected as InputRichBlockListItem” (directly or inside another text it wraps), or that text alone (the error catalogue).
-
-What to do: An item of items of an InputRichBlockList is no JSON object (a str, for example); the text comes after "Can't parse InputRichBlock: Can't parse InputRichBlockListItem: ", this class too. Pass InputRichBlockListItem objects with their blocks. In a result of answer_inline_query the text raises CantParseInlineQueryResult.
-
-```python
-class ObjectExpectedAsInputRichBlockListItem(CantParseInputRichBlock)
-```
-
-## `ObjectExpectedAsInputRichMessageBlock`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “can't parse inputrichblock: …object expected as inputrichmessageblock”, the text of `CantParseInputRichBlock` around “Bad Request: object expected as InputRichMessageBlock” (directly or inside another text it wraps), or that text alone (the error catalogue).
-
-What to do: A block in blocks of an InputRichMessage, or of a block or list item that holds blocks, is no JSON object (a str, for example): pass InputRichBlock objects, such as InputRichBlockParagraph(text="Hello"). In a result of answer_inline_query the text raises CantParseInlineQueryResult.
-
-```python
-class ObjectExpectedAsInputRichMessageBlock(CantParseInputRichBlock)
 ```

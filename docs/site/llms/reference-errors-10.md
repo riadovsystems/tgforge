@@ -1,5 +1,25 @@
 # Errors (10)
 
+## `RichBlockCaptionMustBeObject`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't parse inputrichblock: …richblockcaption must be an object”, the text of `CantParseInputRichBlock` around “Bad Request: richBlockCaption must be an object” (directly or inside another text it wraps), or that text alone (the error catalogue).
+
+What to do: The caption of a collage, slideshow, map or media block of an InputRichMessage is no JSON object (a str, for example): pass a RichBlockCaption, such as RichBlockCaption(text="A view of the bay"); only a table takes a RichText as its caption. In a result of answer_inline_query the text raises CantParseInlineQueryResult.
+
+```python
+class RichBlockCaptionMustBeObject(CantParseInputRichBlock)
+```
+
+## `RichBlockTableCellMustBeObject`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't parse inputrichblock: …richblocktablecell must be an object”, the text of `CantParseInputRichBlock` around “Bad Request: richBlockTableCell must be an object” (directly or inside another text it wraps), or that text alone (the error catalogue).
+
+What to do: A cell in cells of an InputRichBlockTable is no JSON object (a str, for example); the text comes after "Can't parse InputRichBlock: Can't parse PageBlockTableCell: ", this class too. Pass rows of RichBlockTableCell objects, such as [[RichBlockTableCell(text="A1", align="left", valign="top")]]. In a result of answer_inline_query the text raises CantParseInlineQueryResult.
+
+```python
+class RichBlockTableCellMustBeObject(CantParseInputRichBlock)
+```
+
 ## `RichMessageMustBeNonEmpty`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “rich message must be non-empty”: Telegram sends “Bad Request: rich message must be non-empty” (the error catalogue).
@@ -14,7 +34,7 @@ class RichMessageMustBeNonEmpty(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “rich text email address must be encoded in utf-8”: Telegram sends “Bad Request: rich text email address must be encoded in UTF-8” (the error catalogue).
 
-What to do: tgforge encodes every str it gets as valid UTF-8 (one it can't encode raises UnicodeEncodeError before any request), so the email_address of a RichTextEmailAddress arrived as JSON text written outside tgforge: the rich_message of send_rich_message, send_rich_message_draft, edit_message_text or edit_ephemeral_message_text, or results of answer_inline_query (or the result of save_prepared_inline_message, answer_web_app_query or answer_guest_query) with an InputRichMessageContent, passed as a str, e.g. made with json.dumps, whose email_address holds a \uD800-\uDFFF escape that is not part of a pair, which the Bot API server decodes to invalid UTF-8. Pass InputRichMessage and InlineQueryResult objects, or a email_address of plain text.
+What to do: tgforge encodes every str it gets as valid UTF-8 (one it can't encode raises UnicodeEncodeError before any request), so the email_address of a RichTextEmailAddress arrived as JSON text written outside tgforge: the rich_message of send_rich_message, send_rich_message_draft, edit_message_text or edit_ephemeral_message_text, or results of answer_inline_query (or the result of save_prepared_inline_message, answer_web_app_query or answer_guest_query) with an InputRichMessageContent, passed as a str, e.g. made with json.dumps, whose email_address holds a \uD800-\uDFFF escape that is not part of a pair, which the Bot API server decodes to invalid UTF-8. Pass InputRichMessage and InlineQueryResult objects, or an email_address of plain text.
 
 ```python
 class RichTextEmailAddressMustBeEncodedInUtf8(BadRequest)
@@ -264,7 +284,7 @@ class ShippingOptionTitleMustBeNonEmpty(CantParseShippingOption)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “size of the photo is too big”: Telegram sends “Bad Request: size of the photo is too big” (the error catalogue).
 
-What to do: tdlib found the file given as a photo (or as the cover of a video) to be 1 GB or more, which no photo can be (an upload over 10 MB fails as FileOfSize first): compress or downscale the image, or send the file with send_document.
+What to do: tdlib refused a file of 1 GB or more as a photo (or the cover of a video); an upload is size-checked before this (10 MB for a photo, FileOfSize), a URL has no size yet and a photo's file_id is never that big, so this is not expected: send the image as a new upload of at most 10 MB, or the file with send_document.
 
 ```python
 class SizeOfPhotoIsTooBig(BadRequest)
@@ -274,7 +294,7 @@ class SizeOfPhotoIsTooBig(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “state hash must be encoded in utf-8”: Telegram sends “Bad Request: state hash must be encoded in UTF-8” (the error catalogue).
 
-What to do: tdlib checks a state hash only in message content the Bot API's methods never build (no request of a bot has such a parameter): seen from a bot, the Bot API server in use is a modified one; ask its operator.
+What to do: tdlib checks a state hash only in a stake dice message (inputMessageStakeDice), which the Bot API server never builds, so a bot sees this only from a modified Bot API server; ask its operator.
 
 ```python
 class StateHashMustBeEncodedInUtf8(BadRequest)
@@ -284,7 +304,7 @@ class StateHashMustBeEncodedInUtf8(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “state hash must be non-empty”: Telegram sends “Bad Request: state hash must be non-empty” (the error catalogue).
 
-What to do: tdlib requires a state hash only in message content that no Bot API method sends: seen from a bot, the Bot API server in use is a modified one, so report the request to its operator.
+What to do: tdlib requires a state hash only in a stake dice message (inputMessageStakeDice), which the Bot API server never sends, so a bot sees this only from a modified Bot API server; ask its operator.
 
 ```python
 class StateHashMustBeNonEmpty(BadRequest)
@@ -794,7 +814,7 @@ class TextIsTooLong(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “text must be encoded in utf-8”: Telegram sends “Bad Request: text must be encoded in UTF-8” (the error catalogue).
 
-What to do: tgforge encodes every str it gets as valid UTF-8 (one it can't encode raises UnicodeEncodeError before any request), so a text to parse with a parse mode arrived invalid: a field of an object parameter (the caption of an InputMedia, the text of an InputPollOption, the title or tasks of an InputChecklist, the message_text of an InputTextMessageContent, the quote of reply_parameters, ...) passed as a str, e.g. made with json.dumps, holding a \uD800-\uDFFF escape that is not part of a pair, which the Bot API server decodes to invalid UTF-8. Pass the objects, or text of plain characters. For the method's own text or caption, the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
+What to do: tgforge encodes every str it gets as valid UTF-8 (one it can't encode raises UnicodeEncodeError before any request), so a text to parse with a parse mode arrived invalid: JSON text written outside tgforge, e.g. made with json.dumps and passed as a str, holding a \uD800-\uDFFF escape that is not part of a pair, which the Bot API server decodes to invalid UTF-8. Under this name it comes from reply_parameters with quote_parse_mode (its quote), or from the result of save_prepared_inline_message, answer_web_app_query or answer_guest_query (a caption or message_text with its parse mode); the same text inside an InputMedia, an InputPollOption, an InputChecklist or the results of answer_inline_query raises CantParseInputMedia, CantParseInputPollOption, CantParseInputChecklist or CantParseInlineQueryResult instead. Pass the objects, or text of plain characters. For the method's own text or caption, the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
 
 ```python
 class TextMustBeEncodedInUtf8(BadRequest)
@@ -818,44 +838,4 @@ What to do: The forum topic method got a chat without topics: a basic group, a c
 
 ```python
 class TheChatIsNotAForum(BadRequest)
-```
-
-## `ThereAreNoAdministratorsInPrivateChat`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “there are no administrators in the private chat”: Telegram sends “Bad Request: there are no administrators in the private chat” (the error catalogue).
-
-What to do: get_chat_administrators got the chat_id of a private chat (a user's id): call it for a group, a supergroup or a channel.
-
-```python
-class ThereAreNoAdministratorsInPrivateChat(BadRequest)
-```
-
-## `ThereAreNoMessagesToForward`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “there are no messages to forward”: Telegram sends “Bad Request: there are no messages to forward” (the error catalogue).
-
-What to do: forward_messages or copy_messages found none of message_ids in from_chat_id (it skips ids it doesn't find): take the ids and from_chat_id from the same messages; deleted messages can't be forwarded.
-
-```python
-class ThereAreNoMessagesToForward(BadRequest)
-```
-
-## `ThereAreNoMessagesToSend`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “there are no messages to send”: Telegram sends “Bad Request: there are no messages to send” (the error catalogue).
-
-What to do: send_media_group got an empty media list: an album holds 2-10 items, so pass at least two.
-
-```python
-class ThereAreNoMessagesToSend(BadRequest)
-```
-
-## `ThereCanBeAtMost4SuggestedTipAmounts`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “there can be at most 4 suggested tip amounts”: Telegram sends “Bad Request: there can be at most 4 suggested tip amounts” (the error catalogue).
-
-What to do: The suggested_tip_amounts of send_invoice, create_invoice_link or an InputInvoiceMessageContent hold more than 4 amounts: pass at most 4.
-
-```python
-class ThereCanBeAtMost4SuggestedTipAmounts(BadRequest)
 ```

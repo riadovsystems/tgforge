@@ -1,5 +1,45 @@
 # Errors (11)
 
+## `ThereAreNoAdministratorsInPrivateChat`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “there are no administrators in the private chat”: Telegram sends “Bad Request: there are no administrators in the private chat” (the error catalogue).
+
+What to do: get_chat_administrators got the chat_id of a private chat (a user's id): call it for a group, a supergroup or a channel.
+
+```python
+class ThereAreNoAdministratorsInPrivateChat(BadRequest)
+```
+
+## `ThereAreNoMessagesToForward`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “there are no messages to forward”: Telegram sends “Bad Request: there are no messages to forward” (the error catalogue).
+
+What to do: forward_messages or copy_messages found none of message_ids in from_chat_id (it skips ids it doesn't find): take the ids and from_chat_id from the same messages; deleted messages can't be forwarded.
+
+```python
+class ThereAreNoMessagesToForward(BadRequest)
+```
+
+## `ThereAreNoMessagesToSend`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “there are no messages to send”: Telegram sends “Bad Request: there are no messages to send” (the error catalogue).
+
+What to do: send_media_group got an empty media list: an album holds 2-10 items, so pass at least two.
+
+```python
+class ThereAreNoMessagesToSend(BadRequest)
+```
+
+## `ThereCanBeAtMost4SuggestedTipAmounts`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “there can be at most 4 suggested tip amounts”: Telegram sends “Bad Request: there can be at most 4 suggested tip amounts” (the error catalogue).
+
+What to do: The suggested_tip_amounts of send_invoice, create_invoice_link or an InputInvoiceMessageContent hold more than 4 amounts: pass at most 4.
+
+```python
+class ThereCanBeAtMost4SuggestedTipAmounts(BadRequest)
+```
+
 ## `ThereIsNoAnimationInRequest`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “there is no animation in the request”: Telegram sends “Bad Request: there is no animation in the request” (the error catalogue).
@@ -494,7 +534,7 @@ class UnallowedMediaSpecified(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “unallowed message content specified”: Telegram sends “Bad Request: unallowed message content specified” (the error catalogue).
 
-What to do: Content went where that kind isn't allowed: an ephemeral message (ephemeral_message_parameters) holds only text, rich, photo, video, animation, audio, document, sticker, voice, video note, location, venue and contact content; forward_message or copy_message through bot.call() with business_connection_id or as an ephemeral callback answer is refused too. Otherwise check the new media of an edit, or the items of paid media.
+What to do: Content went where that kind isn't allowed: an ephemeral message (ephemeral_message_parameters) holds only text, rich, photo, video, animation, audio, document, sticker, voice, video note, location, venue and contact content; forward_message or copy_message through bot.call() with business_connection_id or as an ephemeral callback answer is refused too. Otherwise check the new media of an edit.
 
 ```python
 class UnallowedMessageContentSpecified(BadRequest)
@@ -604,7 +644,7 @@ class UnknownChatIdentifierSpecified(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “unknown generation_id”: Telegram sends “Bad Request: unknown generation_id” (the error catalogue).
 
-What to do: Only tdlib's file generation requests (a generation_id tdlib does not know) give this, and the Bot API's methods never call them: seen from a bot, the Bot API server in use is a modified one; ask its operator.
+What to do: Only tdlib's file generation requests give this (a generation_id tdlib does not know); the Bot API server calls finishFileGeneration only to refuse a generation tdlib starts, answering no request, so the Bot API never returns it.
 
 ```python
 class UnknownGenerationId(BadRequest)
@@ -888,44 +928,4 @@ What to do: Telegram's servers say the user, or the bot itself, is not a member 
 
 ```python
 class UserNotParticipant(BadRequest)
-```
-
-## `UserPermissionDenied`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “user_permission_denied”: Telegram sends “Bad Request: USER_PERMISSION_DENIED” (the error catalogue).
-
-What to do: Telegram's servers say the user did not give the bot a permission the request needs (USER_PERMISSION_DENIED); set_user_emoji_status reports this as NotEnoughRightsToChangeUserEmojiStatus, so it came from another request: check which permission of the user that request needs.
-
-```python
-class UserPermissionDenied(BadRequest)
-```
-
-## `UserPrivacyRestricted`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “user_privacy_restricted”: Telegram sends “Bad Request: USER_PRIVACY_RESTRICTED” (the error catalogue).
-
-What to do: The request would add the user to the chat, which the user's privacy settings don't allow (USER_PRIVACY_RESTRICTED): have the user join by themselves first, by an invite link from create_chat_invite_link, then call the method again.
-
-```python
-class UserPrivacyRestricted(BadRequest)
-```
-
-## `UserRestrictedReceivingOfVideoNoteMessages`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “user restricted receiving of video note messages”: Telegram sends “Bad Request: user restricted receiving of video note messages” (the error catalogue).
-
-What to do: The user's privacy settings do not let the bot send video notes to them: send the clip with send_video instead, or as a document.
-
-```python
-class UserRestrictedReceivingOfVideoNoteMessages(BadRequest)
-```
-
-## `UserRestrictedReceivingOfVoiceNoteMessages`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “user restricted receiving of voice note messages”: Telegram sends “Bad Request: user restricted receiving of voice note messages” (the error catalogue).
-
-What to do: The user's privacy settings do not let the bot send voice messages to them: send the recording with send_audio or send_document instead, or write the message as text.
-
-```python
-class UserRestrictedReceivingOfVoiceNoteMessages(BadRequest)
 ```

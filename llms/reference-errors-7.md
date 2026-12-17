@@ -1,5 +1,35 @@
 # Errors (7)
 
+## `InvalidReactionTypeSpecified`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't parse reactiontype: …invalid reaction type specified”, the text of `CantParseReactionType` around “Bad Request: invalid reaction type specified” (directly or inside another text it wraps), or that text alone (the error catalogue).
+
+What to do: A ReactionType in reaction of set_message_reaction is not one a bot can set: the Bot API server takes only ReactionTypeEmoji and ReactionTypeCustomEmoji (so a ReactionTypePaid is refused), and tdlib refuses an empty emoji. Use ReactionTypeEmoji with one of the emoji the Bot API lists, or ReactionTypeCustomEmoji with the custom_emoji_id of an existing custom emoji. In a suggested reaction area of post_story or edit_story the same refusal comes inside "Can't parse InputStoryArea: …" and raises CantParseInputStoryArea, the outermost wrapper.
+
+```python
+class InvalidReactionTypeSpecified(CantParseReactionType)
+```
+
+## `InvalidReactionsSpecified`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “invalid reactions specified”: Telegram sends “Bad Request: invalid reactions specified” (the error catalogue).
+
+What to do: Only tdlib's setChatAvailableReactions gives this (a reaction a chat can't allow); the Bot API server never sets a chat's available reactions, so a bot sees this only from a modified Bot API server; ask its operator.
+
+```python
+class InvalidReactionsSpecified(BadRequest)
+```
+
+## `InvalidReceiverUserIdSpecified`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “invalid receiver_user_id specified”: Telegram sends “Bad Request: invalid receiver_user_id specified” (the error catalogue).
+
+What to do: receiver_user_id of edit_ephemeral_message_text, edit_ephemeral_message_media, edit_ephemeral_message_caption, edit_ephemeral_message_reply_markup or delete_ephemeral_message is missing, 0, negative or no integer: pass the id of the user who received the ephemeral message.
+
+```python
+class InvalidReceiverUserIdSpecified(BadRequest)
+```
+
 ## `InvalidRemoteFileIdentifier`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “invalid remote file identifier”: Telegram sends “Bad Request: invalid remote file identifier” (the error catalogue).
@@ -324,7 +354,7 @@ class InviteLinkMustBeNonEmpty(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “invite_request_declined”: Telegram sends “Bad Request: INVITE_REQUEST_DECLINED” (the error catalogue).
 
-What to do: Telegram's servers answered a join of the chat with INVITE_REQUEST_DECLINED: an administrator declined the request to join. Only users join chats (a bot is added), so the Bot API's methods never cause this: seen from a bot, the Bot API server in use is a modified one; ask its operator.
+What to do: Telegram's servers answered a join of the chat with INVITE_REQUEST_DECLINED: an administrator declined the request to join. Only user accounts join chats (tdlib refuses a bot's join first), so no Bot API method is known to cause it.
 
 ```python
 class InviteRequestDeclined(BadRequest)
@@ -334,7 +364,7 @@ class InviteRequestDeclined(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “invite_request_sent”: Telegram sends “Bad Request: INVITE_REQUEST_SENT” (the error catalogue).
 
-What to do: Telegram's servers answered a join of the chat with INVITE_REQUEST_SENT: the join waits for an administrator's approval. Only users join chats, by an invite link or a username (a bot is added), so the Bot API's methods never cause this: seen from a bot, the Bot API server in use is a modified one; ask its operator.
+What to do: Telegram's servers answered a join of the chat with INVITE_REQUEST_SENT: the join waits for an administrator's approval. Only user accounts join chats (tdlib refuses a bot's join first), so no Bot API method is known to cause it.
 
 ```python
 class InviteRequestSent(BadRequest)
@@ -454,7 +484,7 @@ class IsUnsupportedForInlineQueryResult(CantParseInlineQueryResult)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “join_guard_timeout”: Telegram sends “Bad Request: JOIN_GUARD_TIMEOUT” (the error catalogue).
 
-What to do: Telegram's servers answered a join of the chat with JOIN_GUARD_TIMEOUT. Only users join chats (a bot is added), so the Bot API's methods never cause this: seen from a bot, the Bot API server in use is a modified one; ask its operator.
+What to do: Telegram's servers answered a join of the chat with JOIN_GUARD_TIMEOUT. Only user accounts join chats (tdlib refuses a bot's join first), so no Bot API method is known to cause it.
 
 ```python
 class JoinGuardTimeout(BadRequest)
@@ -728,24 +758,4 @@ What to do: A reply keyboard button with request_managed_bot was sent to a group
 
 ```python
 class ManagedBotsCanBeRequestedInPrivateChatsOnly(BadRequest)
-```
-
-## `MaskPositionMustBeObject`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “can't parse mask position: …maskposition must be an object”, the text of `CantParseMaskPosition` around “Bad Request: maskPosition must be an Object” (directly or inside another text it wraps), or that text alone (the error catalogue).
-
-What to do: mask_position of set_sticker_mask_position (or of the legacy png_sticker form of the sticker methods, reachable only with bot.call()) is JSON but no object (a list, a number, a JSON string or a boolean): pass a MaskPosition, or leave mask_position out to remove it. The mask_position of an InputSticker gets the same text inside "Can't parse sticker: …" or "Can't parse InputSticker: …", which raise CantParseSticker and CantParseInputSticker.
-
-```python
-class MaskPositionMustBeObject(CantParseMaskPosition)
-```
-
-## `MathematicalExpressionMustBeEncodedInUtf8`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “mathematical expression must be encoded in utf-8”: Telegram sends “Bad Request: mathematical expression must be encoded in UTF-8” (the error catalogue).
-
-What to do: tgforge encodes every str it gets as valid UTF-8 (one it can't encode raises UnicodeEncodeError before any request), so the expression of a RichTextMathematicalExpression or an InputRichBlockMathematicalExpression arrived as JSON text written outside tgforge: the rich_message of send_rich_message, send_rich_message_draft, edit_message_text or edit_ephemeral_message_text, or results of answer_inline_query (or the result of save_prepared_inline_message, answer_web_app_query or answer_guest_query) with an InputRichMessageContent, passed as a str, e.g. made with json.dumps, whose expression holds a \uD800-\uDFFF escape that is not part of a pair, which the Bot API server decodes to invalid UTF-8. Pass InputRichMessage and InlineQueryResult objects, or a expression of plain text.
-
-```python
-class MathematicalExpressionMustBeEncodedInUtf8(BadRequest)
 ```
