@@ -40,6 +40,24 @@ not matter.
    `docker exec nginx nginx -t && docker exec nginx nginx -s reload`.
 3. Cloudflare: nothing to do, the tunnel already sends `*.riadov.app` to nginx.
 
+## Markdown for agents
+
+A request for a page with `Accept: text/markdown` gets the page's Markdown instead of its HTML, with `Content-Type:
+text/markdown` and `Vary: Accept` (DEC-201); a browser, which never asks for it, gets the HTML. Two halves, kept
+together:
+
+- the build: `scripts/build_site.py` writes, next to every built `<page>/index.html` of every language, the page's
+  source from `docs/site/` as `<page>/index.md` (`tests/test_site.py` fails on a page without one);
+- the vhost (the stack repository, as for the stack's other sites): `riadov-agents.conf` serves `.md` as
+  `text/markdown` and maps the `Accept` header to `$rs_want_md`; `tgforge.riadov.app.conf` rewrites a directory URL
+  to its `index.md` in `location /` when `$rs_want_md` is set (`if ($rs_want_md) { rewrite ^(.*/)$ $1index.md last;
+  }`) and sends `add_header Vary $rs_md_vary always;`.
+
+A change of the site's layout (a page that is not `<dir>/index.html`, another engine) keeps both, or changes both in
+the same step. Check after a deploy: `curl -sI -H 'Accept: text/markdown' https://tgforge.riadov.app/` answers
+`content-type: text/markdown; charset=utf-8` and `vary: Accept`, and the same request without the header still
+`text/html`.
+
 ## Running the script
 
 Every run is the same container command; only the arguments after `deploy_site.py` change:

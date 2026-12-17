@@ -8573,3 +8573,25 @@ is the one of the footer and the about page, DEC-155); the release date read fro
 as YAML in the tests); the date as front matter of the generated home pages (the pages' text, its anchors and link
 checks change for a value of the template); Zensical's social cards (an image per page, needing Cairo on every build
 machine); `ai-train=no` (the maintainer allowed training).
+
+## DEC-201. Markdown for agents: an `index.md` beside every page, served for `Accept: text/markdown` — `active`
+
+Amends DEC-139 and DEC-142 (what a build holds) and DEC-138 (the vhost).
+
+**The case.** The same scan as DEC-200: a request for `https://tgforge.riadov.app/` with `Accept: text/markdown` got
+HTML. The maintainer's other sites already answer it with Markdown, by one convention of the stack: the build puts an
+`index.md` beside every `index.html`, and the vhost (`riadov-agents.conf` of the stack: `.md` is `text/markdown`, the
+`Accept` header maps to `$rs_want_md`, a directory URL's `Vary` to `Accept`) rewrites a directory URL to its
+`index.md` when Markdown is asked for.
+
+**Decision.** tgforge follows it. `scripts/build_site.py`, after every language is built, copies each page's source
+from `docs/site/` (`<lang>/` for a translation) to `<page>/index.md` beside its `index.html` (`index.md` → the
+language's root, `<name>.md` and `<dir>/<name>.md` → their directory, `<dir>/index.md` → `<dir>/`), the Markdown the
+engine rendered, links to other pages as relative `.md` paths; a source page whose `index.html` is missing fails the
+build. The vhost of the stack rewrites in `location /` and sends `Vary` from `$rs_md_vary`; `docs/dev/DEPLOY.md`
+("Markdown for agents") names both halves, so a change of one keeps the other. The site's own `llms/` per-topic files
+(DEC-163) stay as they are: they are the Markdown of topics, not of pages.
+
+**Rejected.** Cloudflare's "Markdown for Agents" (converts the HTML at the edge, a setting outside the repository and
+not on every plan); the `llms/` files as the Markdown of a page (they are cut by topic, not by page, and only in
+English); the page's HTML converted to Markdown by the build (a converter dependency for text the build already has).

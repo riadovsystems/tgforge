@@ -1357,6 +1357,38 @@ def test_the_favicon_is_the_book_in_the_colours_of_the_flag() -> None:
     assert svg.count("<svg") == 1 and svg.rstrip().endswith("</svg>")
 
 
+@pytest.mark.parametrize(
+    ("name", "target"),
+    [
+        ("index.md", "index.md"),
+        ("testing.md", "testing/index.md"),
+        ("examples/index.md", "examples/index.md"),
+        ("examples/routers.md", "examples/routers/index.md"),
+        ("reference/types.md", "reference/types/index.md"),
+    ],
+)
+def test_markdown_target(name: str, target: str) -> None:
+    """Where the build writes a page's Markdown (DEC-201): beside its ``index.html``, the engine's directory URL."""
+    assert _script("build_site").markdown_target(name) == target
+
+
+def test_a_page_markdown_without_its_page_fails(tmp_path: Path) -> None:
+    """A source page whose ``index.html`` the build did not write is a problem, not a stray ``index.md``."""
+    build_site = _script("build_site")
+    (tmp_path / SITE_DIR / "uk").mkdir(parents=True)
+    (tmp_path / SITE_DIR / "index.md").write_bytes(b"# Home\n")
+    (tmp_path / SITE_DIR / "gone.md").write_bytes(b"# Gone\n")
+    (tmp_path / SITE_DIR / "uk" / "index.md").write_bytes(b"# Uk\n")
+    for language in LANGUAGES:
+        (tmp_path / "build" / "site" / language).mkdir(parents=True)
+    (tmp_path / "build" / "site" / "index.html").write_bytes(b"<html>")
+    (tmp_path / "build" / "site" / "uk" / "index.html").write_bytes(b"<html>")
+    assert build_site.write_markdown(tmp_path) == ["build/site/gone/index.md: no index.html beside it"]
+    assert (tmp_path / "build" / "site" / "index.md").read_bytes() == b"# Home\n"
+    assert (tmp_path / "build" / "site" / "uk" / "index.md").read_bytes() == b"# Uk\n"
+    assert not (tmp_path / "build" / "site" / "gone").exists()
+
+
 def test_the_build_script_builds_every_language_english_first() -> None:
     build_site = _script("build_site")
     assert build_site.LANGUAGES == LANGUAGES
@@ -1805,6 +1837,25 @@ def test_the_one_build_command_builds_every_language(project: Path) -> None:
         assert (built / "assets" / "images" / "favicon.svg").read_bytes() == FAVICON.read_bytes()
     assert (output / "assets" / "images" / "og.png").is_file() and (output / "assets" / "images" / "logo.png").is_file()
     assert (output / ROBOTS).read_text(encoding="utf-8") == robots_txt()
+    # Markdown for agents (DEC-201): beside every page of every language its source, as index.md.
+    build_site = _script("build_site")
+    for language_root in ("", *(f"{language}/" for language in LANGUAGES)):
+        sources = project / SITE_DIR / language_root
+        names = [
+            path.relative_to(sources).as_posix()
+            for path in sources.rglob("*.md")
+            if language_root or path.relative_to(sources).parts[0] not in {LLMS_DIR, *LANGUAGES}
+        ]
+        built = sorted(build_site.markdown_target(name) for name in names)
+        pages_here = [page for page in pages if page.relative_to(output).as_posix().startswith(language_root)]
+        if not language_root:
+            pages_here = [page for page in pages_here if page.relative_to(output).parts[0] not in LANGUAGES]
+        assert built == sorted(
+            page.with_name("index.md").relative_to(output / language_root).as_posix() for page in pages_here
+        )
+        for name in names:
+            target = output / language_root / build_site.markdown_target(name)
+            assert target.read_bytes() == (sources / name).read_bytes(), name
     not_found = (output / "404.html").read_text(encoding="utf-8")
     assert "canonical" not in not_found and page_metadata(not_found)[1] == []
     for language in LANGUAGES:

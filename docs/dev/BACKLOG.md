@@ -2373,7 +2373,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     footer's `<time>` is `partials/copyright.html`; the images `og.png` and `logo.png` (the favicon's book) in
     `docs/overrides/assets/images/`; checked on every built page of the one build command (JSON-LD, hreflang,
     OpenGraph, title, `<time>`), `robots.txt`, the 404 page without hreflang.
-  - [ ] Markdown for agents (tgforge + stack nginx; maintainer 2026-12-17): `scripts/build_site.py` writes next to
+  - [x] Markdown for agents (tgforge + stack nginx; maintainer 2026-12-17): `scripts/build_site.py` writes next to
     every built `<dir>/index.html` of every language its page's Markdown as `<dir>/index.md` (the page's source from
     `docs/site/`, the root `index.md` for `/`), the contract the stack's sites already follow (`riadov-agents.conf`
     of the stack: `Accept: text/markdown` on a directory URL is rewritten to `<dir>/index.md`, `Vary: Accept`). The
@@ -2385,7 +2385,9 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     relies on it, so a change of the site layout keeps both (link to the vhost's path). Verified by a test that the
     build writes an `index.md` for every `index.html` (every language), the strict site build, the full tests; after
     the deploy, `curl -H 'Accept: text/markdown' https://tgforge.riadov.app/` returns `text/markdown` with `Vary:
-    Accept` and a plain request still HTML. After it: the site deploy (`--ref main`, the maintainer's or with his OK,
+    Accept` and a plain request still HTML. Done (DEC-201): `write_markdown` of `scripts/build_site.py` (62 pages, a
+    source page without its `index.html` fails the build); the vhost and its test committed in the stack repo; the
+    `curl` check is the maintainer's, after the vhost reload and the site deploy. After it: the site deploy (`--ref main`, the maintainer's or with his OK,
     `docs/dev/DEPLOY.md`); **the loop stops here**, before the pilot below.
   - [ ] Pilot map and choices, planning only, no code (a new DEC entry): a table of every call site of the bot
     (module, function, pyTelegramBotAPI call or type → tgforge name: `register_message_handler(commands=…,
