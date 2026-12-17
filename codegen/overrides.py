@@ -13,9 +13,10 @@ added by the items that need them, each as a field with a default, so an older f
 - ``properties`` — read-only properties of a generated type computed from its own fields (DEC-090, DEC-110): each
   returns the function of the same name in ``tgforge._properties`` called with the object. Checks that need the spec
   (the type exists, the name is not a field) are in ``codegen.generator.property_plans``.
-- ``examples`` — hand-written usage examples replacing the generated ``Example::`` of a method or shortcut (DEC-119,
-  DEC-129): name → sync code calling ``bot.<name>(...)``; the generator awaits the bot calls for the async mixin. The
-  check that the name is a method or a shortcut needs the spec: ``codegen.generator.example_overrides``.
+- ``examples`` — the hand-written usage example, the ``Example::`` of a method or shortcut (DEC-119, DEC-129, DEC-198):
+  name → sync code calling ``bot.<name>(...)``; the generator awaits the bot calls for the async mixin. The check that
+  the name is a method or a shortcut needs the spec (``codegen.generator.example_overrides``), as does the one that
+  every method and shortcut has one (``codegen.generator.missing_examples``).
 - ``positional`` — the exceptions to the argument-order rule (DEC-161): method (docs name) → the full ordered list of
   its positional parameters (docs names), where the rule's result reads badly. Here: the names are well formed and
   none is given twice; the checks that need the spec (the method and every name exist, the list differs from the

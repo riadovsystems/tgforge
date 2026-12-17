@@ -4,8 +4,8 @@
 
 Each method takes the parameters of the docs, builds the request with wire names, leaves out ``None`` values and returns
 ``_call(method, params, return_type)`` (awaited in the async mixin), which the transport implements. Both mixins have
-the same methods, signatures and docstrings; each docstring holds an ``Example::``, generated or hand-written in
-``overrides.yaml``, its bot calls awaited in the async mixin (DEC-119, DEC-129).
+the same methods, signatures and docstrings; each docstring holds an ``Example::``, hand-written in ``overrides.yaml``,
+its bot calls awaited in the async mixin (DEC-119, DEC-129, DEC-198).
 
 ``DEFAULTABLE``, ``DEFAULTABLE_FIELDS`` and ``PARSE_MODE_ENTITIES`` say where the bot's defaults (``Bot(parse_mode=…)``
 and the like) fill a parameter that a call leaves out (DEC-084); ``RATE_LIMITED_METHODS`` are the calls

@@ -2238,7 +2238,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     `process_edit_story_query`, `EditBusinessStoryQuery` with `MEDIA_AREAS_MASK | CAPTION_MASK`);
     `set_business_account_name` passes `last_name` (left out, it is sent empty); `edit_reply_markup` without a markup
     removes the keyboard (Client.cpp sends none). Story and profile photos are uploaded (`InputFile`), never a file_id.
-  - [ ] Hand example for every method (tgforge): the generator fails when a method or shortcut has no hand example,
+  - [x] Hand example for every method (tgforge): the generator fails when a method or shortcut has no hand example,
     naming it; the generated default of DEC-119 kept only as a draft printer for a new method
     (`python -m codegen.examples --draft NAME`, or removed, the DEC amendment decides); DEC-119 amended; the README /
     guide wording ("generated, hand-written for common ones") and ROADMAP "For AI agents" line updated, with

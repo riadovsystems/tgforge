@@ -27,7 +27,7 @@ menu in the site's header).
   [official docs](https://core.telegram.org/bots/api). Conveniences live on top and never rename the base API.
 - **Simple.** One `bot` object, sync or async with the same names, filters as decorator arguments, no magic.
 - **Built for humans and AI agents.** Full type hints checked by pyright strict, `py.typed`, docstrings from the
-  official docs with an example for every method, a
+  official docs with a hand-written, tested example for every method, a
   [guide for agents writing bots](for-ai-agents.md) shipped in the package,
   [`llms.txt`](llms.txt), an offline `python -m tgforge doc <name>` reference,
   [`MockBot`](testing.md) for tests without the network and

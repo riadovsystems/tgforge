@@ -15,8 +15,9 @@ written. Three outcomes:
   ``spec/bot_api.json``; a new commit writes the pin and ``spec/bot_api_errors.json``; ``python -m codegen`` runs, the
   spec diff (DEC-144) and the catalogue's diff (:func:`errors_diff`) go into ``CHANGELOG.md`` under ``## Unreleased``
   as one ``### Bot API changes`` block, and the body file holds a title line, the same block and a placeholder for
-  the checks (filled by ``scripts/update_pr.py``). A new error text without a hint, and a hinted one that is gone,
-  fail ``python -m codegen`` (DEC-185, DEC-196): the PR is a draft with that failing check.
+  the checks (filled by ``scripts/update_pr.py``). A new error text without a hint, a hinted one that is gone and a
+  new method without a hand-written example fail ``python -m codegen`` (DEC-185, DEC-196, DEC-198): the PR is a draft
+  with that failing check.
 
 On ``changed`` the positional part of every method (DEC-161) is compared between the committed and the new spec, with
 the ``positional`` overrides of ``spec/overrides.yaml``: a method of both whose list of positional parameters differs

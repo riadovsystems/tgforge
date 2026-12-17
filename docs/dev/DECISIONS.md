@@ -4329,6 +4329,9 @@ API versions, and the override spends human effort only where it pays.
 **Rejected.** (a) examples for ~15 methods only (the maintainer wants all); hand-writing all ~170 (template work that
 drifts with every Bot API release); (c) none.
 
+→ Amended by DEC-198: every method and shortcut has a hand-written example; `python -m codegen` fails on one without,
+printing the generated default as a draft to start from, which no committed docstring holds any more.
+
 ## DEC-120. One command regenerates every derived artifact; CI fails on any diff; lists in docs are generated — `active`
 
 Maintainer decision (2026-12-08).
@@ -8386,3 +8389,33 @@ five new texts leave `BadRequest`; the other moves are of synthetic texts inside
 **Rejected.** Guessing the field name from the parameter's name (`field_name` says nothing); following a parameter any
 number of levels (no text needs it, and each level widens what an overload's call can wrongly give); scanning headers
 for error texts (a scope change of DEC-157, not needed by any miss found).
+
+## DEC-198. A hand-written example for every method and shortcut; the generated one only a draft in the failure — `active`
+
+Stage 11 item "Hand example for every method". Amends DEC-119 (the generated default for every method not hand-written);
+keeps DEC-128's value and parameter rules, DEC-129 (the `examples` section, the async variant, the checks) and the
+tests that run every example on `MockBot` / `AsyncMockBot`.
+
+**The case.** The hand-example batches of stage 11 gave every method and shortcut of the spec and `overrides.yaml` an
+entry under `examples:` (batch 9 the last), so no committed docstring holds a generated example any more. The
+generated ones were placeholders (DEC-128: a one-item album, a sticker set named `example`, a reused file_id where the
+docs want an upload), so a new method should not ship with one.
+
+**Decision.** As for the error hints (DEC-196): `render(..., complete=True)`, the CLI's (so `python -m codegen`'s),
+fails when a method or shortcut has no hand-written example, naming each one (`codegen.generator.missing_examples`).
+A new method of the daily job therefore fails the update PR's `codegen` check until its example is written
+(`docs/dev/UPDATING.md` step 3); a new shortcut fails in the commit that adds it. Without `complete` (the unit tests'
+small specs) such a method still gets the generated example, so those tests need no example for each method.
+
+**The draft.** The generated default is kept, only as a draft: the failure prints each missing one's generated call
+(the sync variant, DEC-128's rules) in the YAML of `examples:` (`  name: |` and the code under it), so the
+maintainer or the agent fixing the update PR starts from a call with the right parameters and positional order
+(DEC-161), then makes it realistic as DEC-129 asks. The draft is in the failing check's log, where the work starts;
+nothing else needs running.
+
+**Rejected.** Removing the generated default (the value rules, the conditionally required parameters, the wrapping,
+~250 lines with their tests): the unit tests of the generator render small specs with no examples and would each
+need one, and a new method's author would start from nothing, looking the required parameters and their order up by
+hand. A separate `python -m codegen.examples --draft NAME` (the same draft one command later, a second entry point to
+keep; the failure already names every missing one). Leaving the generated example in place for a new method (it
+would ship a placeholder the docs reject, which the batches removed).

@@ -39,8 +39,9 @@ re-extracts the catalogue. Then `scripts/update_pr.py`, the GitHub side (DEC-147
 
 A new error text gets no class until it has a hand-written hint, and `python -m codegen` fails until it has one,
 naming the entry and the class name to give it (DEC-196): every entry of the catalogue has its hint. A hinted entry
-that is gone, or a kept class name that would change (a new Bot API type of that name), fails it too (DEC-185). So such a PR opens as a draft with the failing `codegen`
-check, fixed on its branch.
+that is gone, or a kept class name that would change (a new Bot API type of that name), fails it too (DEC-185). A new
+method fails it as well until it has a hand-written example, the failure printing a draft of it (DEC-198). So such a
+PR opens as a draft with the failing `codegen` check, fixed on its branch.
 
 You get a GitHub notification for each new PR, issue and comment. No Telegram notification: follow @BotNews for
 announcements.
@@ -126,14 +127,14 @@ DEC-142, DEC-143 ... DEC-149, DEC-185, DEC-186, DEC-196) first. Commands go thro
    never edited by hand: fix the generator, spec/overrides.yaml, the parser or a docstring, then run
    `uv run --group dev python -m codegen`.
 3. Every new error text (the body's "Added errors") needs a hand-written hint, and every new method a hand-written
-   example; the codegen check fails until the hint exists (and, once "Hand example for every method" is done, the
-   example). A hint goes under `errors:` in spec/overrides.yaml as
-   `{entry, error_code, name, hint}` with the name the failing `python -m codegen` prints (never renaming a kept
+   example; the codegen check fails until the hint and the example exist. A hint goes under `errors:` in
+   spec/overrides.yaml as `{entry, error_code, name, hint}` with the name the failing `python -m codegen` prints (never renaming a kept
    class: a newcomer colliding with one takes the longer name, DEC-185); it says what the error means and how to fix
    it, from the source context (the entry's `sources` in spec/bot_api_errors.json at the pinned commit). A hinted
    entry under "Removed errors" fails codegen too: remove its hint (and so its class) with a CHANGELOG.md line, or
    point the hint at the entry that replaces it, keeping the name. An example goes under `examples:` in
-   spec/overrides.yaml. For each new method or type also decide and, where useful, add: shortcuts and conveniences
+   spec/overrides.yaml: the failing `python -m codegen` prints a draft of each missing one from the method's required
+   parameters (DEC-198), to make realistic as the others are (DEC-129) and to run with the tests. For each new method or type also decide and, where useful, add: shortcuts and conveniences
    (`shortcuts:` in spec/overrides.yaml, or the convenience layer), and guide / README text. List what you chose not
    to add, and why.
    If the body lists methods under "Positional order changed", pin each one's old list with an override under

@@ -30,7 +30,7 @@ from codegen.generator import (
 )
 from codegen.overrides import ErrorDef, Overrides
 from codegen.overrides import load as load_overrides
-from codegen.spec import Field, Spec, decode
+from codegen.spec import Field, Spec, decode, encode
 
 import tgforge._generated as generated
 from tgforge._generated import errors as e
@@ -377,7 +377,8 @@ def test_cli_reports_bad_overrides(tmp_path: Path, capsys) -> None:
 
 def test_cli_overrides_default_to_the_spec_directory(tmp_path: Path, capsys) -> None:
     spec = tmp_path / "bot_api.json"
-    spec.write_bytes(SPEC_PATH.read_bytes())
+    # without methods, so the small overrides need no example for each (DEC-198)
+    spec.write_bytes(encode(msgspec.structs.replace(decode(SPEC_PATH.read_bytes()), methods=())))
     out = tmp_path / "out"
     assert main(["--spec", str(spec), "--out", str(out)]) == 1  # no overrides.yaml next to it
     assert "overrides.yaml" in capsys.readouterr().err

@@ -1,4 +1,4 @@
-<!-- source: guide.md sha256:a169da1dd23364bce09df8ed390d958b6706831baeaf81d026698ec8e0c811ba -->
+<!-- source: guide.md sha256:482c6e8a31a1434bdee8bbd4927e144be33e3259d910d328e202f9d2d990d15b -->
 
 # Как писать Telegram-ботов с tgforge { #writing-telegram-bots-with-tgforge }
 
@@ -455,7 +455,7 @@ def test_downloaded_file() -> None:
 
 ## Где искать справку { #where-to-look-things-up }
 
-- `python -m tgforge doc <name>`: сигнатура, все параметры, пример и ссылка на документацию для метода
+- `python -m tgforge doc <name>`: сигнатура, все параметры, написанный вручную пример и ссылка на документацию для метода
   (`send_message`, а также `sendMessage`), метода-сокращения (`reply_to`), атрибута бота (`run_polling`), декоратора
   (`on_message`), типа (`Message`), перечисления (`ChatType`), ошибки (`ChatNotFound`) или вспомогательной функции (`html.bold`) —
   офлайн, для установленной версии.

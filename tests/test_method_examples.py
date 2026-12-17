@@ -252,12 +252,11 @@ MEMBERS = [name for name in vars(Methods) if not name.startswith("_")]
 
 def test_every_method_and_shortcut_has_an_example() -> None:
     assert sorted(MEMBERS) == sorted([*METHODS, *SHORTCUT_METHODS])
+    assert set(MEMBERS) == WRITTEN  # every one hand-written (DEC-198)
     for name in MEMBERS:
         for mixin in (Methods, AsyncMethods):
             _, code = split_example(getattr(mixin, name).__doc__)
             assert code, f"{mixin.__name__}.{name}"
-            if name not in WRITTEN:
-                assert code.startswith("await bot." if mixin is AsyncMethods else "bot."), name
 
 
 def smallest(ref: TypeRef, stack: tuple[str, ...] = ()) -> Any:
@@ -377,6 +376,29 @@ def test_unknown_example_name_fails_generation() -> None:
     files = render(_spec_with(method), Overrides(examples={"send_node": "bot.send_node()  # written"}))
     assert b"bot.send_node()  # written" in files["methods.py"]
     assert b"await bot.send_node()  # written" in files["methods.py"]
+
+
+def test_a_method_without_a_written_example_fails_complete_generation() -> None:
+    """``complete`` (the CLI's, so ``python -m codegen``'s) fails naming each method and shortcut without a
+    hand-written example, the generated call its draft in the YAML of ``examples:`` (DEC-198); without ``complete``
+    the generated example stands in."""
+    node = Method(name="sendNode", description="Returns True on success.", parameters=(), returns=BOOLEAN)
+    chat = _field("chat_id", INTEGER)
+    ping = Method(name="pingChat", description="Returns True on success.", parameters=(chat,), returns=BOOLEAN)
+    spec = Spec(version="1.0", release_date=SPEC.release_date, types=(), methods=(node, ping))
+    overrides = Overrides(examples={"send_node": "bot.send_node()"})
+    with pytest.raises(GenerationError) as caught:
+        render(spec, overrides, complete=True)
+    assert str(caught.value) == (
+        "examples: 1 method or shortcut without a hand-written example: every one needs one under examples: of "
+        "spec/overrides.yaml (DEC-119, DEC-198); a draft of each from its required parameters, to make realistic "
+        "(DEC-129):\n  ping_chat: |\n    bot.ping_chat(123456789)"
+    )
+    assert b"bot.ping_chat(123456789)" in render(spec, overrides)["methods.py"]
+    written = Overrides(examples={"send_node": "bot.send_node()", "ping_chat": "bot.ping_chat(-1001234567890)"})
+    assert b"bot.ping_chat(-1001234567890)" in render(spec, written, complete=True)["methods.py"]
+    with pytest.raises(GenerationError, match=r"^examples: 2 methods or shortcuts without .*\n  send_node: \|\n"):
+        render(spec, Overrides(), complete=True)
 
 
 def test_examples_are_ruff_format_clean(tmp_path: Path) -> None:

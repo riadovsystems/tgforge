@@ -1,4 +1,4 @@
-<!-- source: guide.md sha256:a169da1dd23364bce09df8ed390d958b6706831baeaf81d026698ec8e0c811ba -->
+<!-- source: guide.md sha256:482c6e8a31a1434bdee8bbd4927e144be33e3259d910d328e202f9d2d990d15b -->
 
 # Pisanie botów Telegrama z tgforge { #writing-telegram-bots-with-tgforge }
 
@@ -453,7 +453,7 @@ def test_downloaded_file() -> None:
 
 ## Gdzie czegoś szukać { #where-to-look-things-up }
 
-- `python -m tgforge doc <name>`: sygnatura, każdy parametr, przykład i link do dokumentacji dla metody
+- `python -m tgforge doc <name>`: sygnatura, każdy parametr, napisany ręcznie przykład i link do dokumentacji dla metody
   (`send_message`, także `sendMessage`), skrótu (`reply_to`), atrybutu bota (`run_polling`), dekoratora (`on_message`),
   typu (`Message`), wyliczenia (`ChatType`), błędu (`ChatNotFound`) albo funkcji pomocniczej (`html.bold`), offline, dla
   zainstalowanej wersji.

@@ -6947,12 +6947,13 @@ wire_aliases:
   repostStory:
     from_story_id: [story_id]
 
-# Hand-written usage examples (DEC-119, DEC-129): method or shortcut name (snake_case) -> code that replaces the
-# generated Example:: of its docstring. Write the sync code; the async mixin gets `await` before every bot.<name>(...)
+# Hand-written usage examples (DEC-119, DEC-129): method or shortcut name (snake_case) -> the code of the Example:: of
+# its docstring. Every method and shortcut needs one: python -m codegen fails naming each one without, with a generated
+# draft to start from (DEC-198). Write the sync code; the async mixin gets `await` before every bot.<name>(...)
 # call. The code must call bot.<name>(...); it may make other calls too (send first, then edit). It runs in the tests
 # against MockBot with the Bot API types, InputFile and the handler payloads `message`, `callback_query` and
-# `inline_query` in scope, like the generated examples; tgforge.utils modules are imported in the example itself.
-# Arguments by keyword as in the generated examples (DEC-128); full names (DEC-081); ruff-format-clean at width 108.
+# `inline_query` in scope; tgforge.utils modules are imported in the example itself.
+# The address and content positional, the rest by keyword (DEC-161); full names (DEC-081); ruff-format-clean at width 108.
 examples:
   send_message: |
     from tgforge.utils import keyboards

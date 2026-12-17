@@ -5,7 +5,7 @@ Agent piszący bota (albo człowiek, który dopiero poznaje tgforge) ma wszystko
 - `python -m tgforge agents -o AGENTS.md` zapisuje do projektu bota przewodnik dla agentów piszących boty
   ([przewodnik](guide.md), `src/tgforge/AGENTS.md` w pakiecie): model działania, kompletny
   bot, przyjęte wzorce i to, czego nie robić. `python -m tgforge agents` go wypisuje.
-- `python -m tgforge doc <name>` wypisuje sygnaturę, każdy parametr, przykład i link do dokumentacji Bot API dla
+- `python -m tgforge doc <name>` wypisuje sygnaturę, każdy parametr, napisany ręcznie przykład i link do dokumentacji Bot API dla
   metody (`send_message`, także `sendMessage`), skrótu, atrybutu bota, dekoratora, typu, wyliczenia, błędu lub
   funkcji pomocniczej; przy literówce podaje najbliższe nazwy.
 - [`llms.txt`](/llms.txt) (llmstxt.org) to spis treści małych plików Markdown, po jednym na temat, każdy najwyżej 48 KB:

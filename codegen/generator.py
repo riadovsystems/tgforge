@@ -112,6 +112,7 @@ __all__ = [
     "example_overrides",
     "example_parameters",
     "example_value",
+    "missing_examples",
     "written_example",
     "main",
     "member_tags",
@@ -1054,13 +1055,15 @@ def _render_method(
     positional: tuple[str, ...] = (),
     split: SplitPlan | None = None,
     wire_aliases: dict[str, tuple[str, ...]] | None = None,
+    drafts: dict[str, list[str]] | None = None,
 ) -> str:
     """One method of the mixin; ``sync`` only drops ``async`` / ``await``, so both mixins share this code.
 
     ``positional`` (docs names) are the method's positional part (DEC-161); the rest are keyword-only. With
     ``split``, the method gains ``split: bool = False`` and two ``@overload`` stubs before it (DEC-088).
     ``wire_aliases`` maps a parameter (docs name) to the further wire names it is also sent under, each right after
-    it in ``params`` (DEC-190)."""
+    it in ``params`` (DEC-190). Without a hand-written example (``written``) the generated one is used and, with
+    ``drafts``, recorded there under the method's name (DEC-198)."""
     wire_aliases = {} if wire_aliases is None else wire_aliases
     name = python_name(method.name)
     pairs = python_names(method.parameters, method.name)
@@ -1102,6 +1105,8 @@ def _render_method(
     if written is None:
         arguments = _example_arguments(method.name, ordered, context, positional=len(positional))
         example = example_call(name, arguments, sync=sync)
+        if drafts is not None:
+            drafts[name] = example
     else:
         example = written_example(name, written, sync=sync)
     doc = _with_example(doc, example)
@@ -1494,6 +1499,20 @@ def example_overrides(spec: Spec, overrides: Overrides) -> dict[str, str]:
     return {name: code.rstrip("\n") for name, code in overrides.examples.items()}
 
 
+def missing_examples(drafts: dict[str, list[str]]) -> str:
+    """The failure naming each method and shortcut of ``drafts`` (name → its generated example) as one without a
+    hand-written example (DEC-198), each with that example as a draft, in the YAML of ``examples:``."""
+    count = len(drafts)
+    lines = "\n".join(
+        f"  {name}: |\n" + "\n".join(f"    {line}" if line else "" for line in draft) for name, draft in drafts.items()
+    )
+    return (
+        f"examples: {count} method{'' if count == 1 else 's'} or shortcut{'' if count == 1 else 's'} without a "
+        "hand-written example: every one needs one under examples: of spec/overrides.yaml (DEC-119, DEC-198); a "
+        f"draft of each from its required parameters, to make realistic (DEC-129):\n{lines}"
+    )
+
+
 def written_example(name: str, code: str, *, sync: bool) -> list[str]:
     """The lines of the hand-written example ``code`` of ``name``: as written for the sync mixin; for the async one
     with ``await`` before every ``bot.<method>(...)`` call, the other calls (``keyboards.button(...)``) untouched. A
@@ -1543,8 +1562,10 @@ def _methods_class(
     wire_aliases: dict[str, dict[str, tuple[str, ...]]],
     *,
     sync: bool,
+    drafts: dict[str, list[str]] | None = None,
 ) -> str:
-    """The mixin class with ``_call``, one method per spec method in docs order, then the shortcuts (DEC-036)."""
+    """The mixin class with ``_call``, one method per spec method in docs order, then the shortcuts (DEC-036).
+    ``drafts`` gets the generated example of each method and shortcut without a hand-written one (DEC-198)."""
     aliases = {(a.owner, a.field): a.name for a in enum_aliases(spec)}
     call_doc = (
         "Send ``method`` (the docs name) with ``params`` (wire names, ``None`` values already dropped) and decode "
@@ -1611,13 +1632,21 @@ def _methods_class(
             positional=positional,
             split=split.get(method.name),
             wire_aliases=wire_aliases.get(method.name, {}),
+            drafts=drafts,
         )
         parts += ["\n", rendered]
     for plan in plans:
         written = examples.get(plan.name)
         positional = shortcut_positional(plan, parts_by_method.get(plan.method.name, ()))
         rendered = _render_shortcut(
-            plan, aliases, context, written, sync=sync, positional=positional, split=split.get(plan.method.name)
+            plan,
+            aliases,
+            context,
+            written,
+            sync=sync,
+            positional=positional,
+            split=split.get(plan.method.name),
+            drafts=drafts,
         )
         parts += ["\n", rendered]
     return "".join(parts)
@@ -1924,9 +1953,11 @@ def _render_methods(
     examples: dict[str, str] | None = None,
     parts_by_method: dict[str, tuple[str, ...]] | None = None,
     wire_aliases: dict[str, dict[str, tuple[str, ...]]] | None = None,
+    drafts: dict[str, list[str]] | None = None,
 ) -> str:
     """``methods.py``; ``parts_by_method`` is :func:`positional_parts` (``None``: by the rule, no overrides),
-    ``wire_aliases`` is :func:`wire_alias_parts` (``None``: none)."""
+    ``wire_aliases`` is :func:`wire_alias_parts` (``None``: none). ``drafts`` gets the generated (sync) example of
+    each method and shortcut without a hand-written one, by name (DEC-198)."""
     examples = {} if examples is None else examples
     wire_aliases = {} if wire_aliases is None else wire_aliases
     if parts_by_method is None:
@@ -1955,7 +1986,7 @@ def _render_methods(
     if clash := used_errors & (type_names | _METHODS_RESERVED):
         raise GenerationError(f"error classes clash with names used by methods.py: {sorted(clash)}")
     body = (
-        _methods_class(spec, plans, examples, parts_by_method, wire_aliases, sync=True)
+        _methods_class(spec, plans, examples, parts_by_method, wire_aliases, sync=True, drafts=drafts)
         + "\n\n"
         + _methods_class(spec, plans, examples, parts_by_method, wire_aliases, sync=False)
     )
@@ -1971,8 +2002,8 @@ def _render_methods(
             "Each method takes the parameters of the docs, builds the request with wire names, leaves out ``None`` "
             "values and returns ``_call(method, params, return_type)`` (awaited in the async mixin), which the "
             "transport implements. Both mixins have the same methods, signatures and docstrings; each docstring "
-            "holds an ``Example::``, generated or hand-written in ``overrides.yaml``, its bot calls awaited in the "
-            "async mixin (DEC-119, DEC-129).\n\n"
+            "holds an ``Example::``, hand-written in ``overrides.yaml``, its bot calls awaited in the async mixin "
+            "(DEC-119, DEC-129, DEC-198).\n\n"
             "``DEFAULTABLE``, ``DEFAULTABLE_FIELDS`` and ``PARSE_MODE_ENTITIES`` say where the bot's defaults "
             "(``Bot(parse_mode=…)`` and the like) fill a parameter that a call leaves out (DEC-084); "
             "``RATE_LIMITED_METHODS`` are the calls ``rate_limit=True`` paces (DEC-085); ``SPLITTABLE`` and "
@@ -2620,12 +2651,14 @@ def _render_shortcut(
     sync: bool,
     positional: tuple[str, ...] = (),
     split: SplitPlan | None = None,
+    drafts: dict[str, list[str]] | None = None,
 ) -> str:
     """One shortcut of a mixin (DEC-036): the object positional-only, then the method's parameters that are not
     filled: ``positional`` (docs names, :func:`shortcut_positional`) positional, the rest keyword-only (DEC-161, the
     method's annotations and defaults); the body calls the generated method by keyword.
 
-    A shortcut of a splittable method takes ``split`` too and passes it on (DEC-088)."""
+    A shortcut of a splittable method takes ``split`` too and passes it on (DEC-088). ``drafts`` as in
+    :func:`_render_method`."""
     method = plan.method
     if split is not None and (plan.ignore or plan.fallback is not None):
         raise GenerationError(f"shortcut {plan.name}: split=True does not combine with ignore or fallback")
@@ -2697,6 +2730,8 @@ def _render_shortcut(
     if written is None:
         arguments = _example_arguments(plan.name, unfilled, context, (obj,), positional=len(positional))
         example = example_call(plan.name, arguments, sync=sync)
+        if drafts is not None:
+            drafts[plan.name] = example
     else:
         example = written_example(plan.name, written, sync=sync)
     doc = _with_example(doc, example)
@@ -4297,16 +4332,21 @@ def render(
     ``overrides`` is ``spec/overrides.yaml`` (DEC-020); ``None`` means an empty one. ``catalogue`` is the error
     catalogue, ``spec/bot_api_errors.json`` (DEC-185); its entries with a hint become named errors. ``report``, if
     given, gets the count of the named errors, one line. ``complete`` makes an entry without a hint fail generation
-    (:func:`error_plan`, DEC-196).
+    (:func:`error_plan`, DEC-196), and a method or shortcut without a hand-written example
+    (:func:`missing_examples`, DEC-198); without it such a one gets the generated example.
     """
     overrides = Overrides() if overrides is None else overrides
     parts = positional_parts(spec, overrides)  # also checks the positional overrides (DEC-161)
     wire_aliases = wire_alias_parts(spec, overrides)  # also checks the wire aliases (DEC-190)
     plans = shortcut_plans(spec, overrides)
     examples = example_overrides(spec, overrides)
+    drafts: dict[str, list[str]] = {}
+    methods = _render_methods(spec, plans, examples, parts, wire_aliases, drafts)
+    if complete and drafts:
+        raise GenerationError(missing_examples(drafts))
     modules = {
         "enums.py": _render_enums(spec),
-        "methods.py": _render_methods(spec, plans, examples, parts, wire_aliases),
+        "methods.py": methods,
         "types.py": _render_types(spec, property_plans(spec, overrides)),
     }
     if any(t.name == UPDATE_TYPE for t in spec.types):  # small test specs may have no Update; the real one has
@@ -4350,7 +4390,7 @@ def write_package(files: dict[str, bytes], out: Path) -> None:
 def main(argv: list[str] | None = None) -> int:
     """CLI: ``python -m codegen.generator --spec spec/bot_api.json --out src/tgforge/_generated [--overrides F]
     [--errors F]``; prints the count of the named errors to stderr (:func:`error_report`). Every catalogue entry needs
-    its hint (DEC-196)."""
+    its hint (DEC-196), every method and shortcut its hand-written example (DEC-198)."""
     cli = argparse.ArgumentParser(prog="codegen.generator", description="Generate tgforge code from bot_api.json.")
     cli.add_argument("--spec", type=Path, required=True, help="spec file produced by codegen.parser")
     cli.add_argument("--out", type=Path, required=True, help="package directory to write")

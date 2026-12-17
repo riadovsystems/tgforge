@@ -1,4 +1,4 @@
-<!-- source: for-ai-agents.md sha256:07494ceebadd9a28fa651a65ac6adc2e51684944ca486fd0695007ca63e50cc7 -->
+<!-- source: for-ai-agents.md sha256:55023fec4a145f5eb2b94c2d283de86680e5bd8722a5998f04caee8b7c9c583d -->
 
 # Dla agentów AI { #for-ai-agents }
 
@@ -7,7 +7,7 @@ Agent piszący bota (albo człowiek, który dopiero poznaje tgforge) ma wszystko
 - `python -m tgforge agents -o AGENTS.md` zapisuje do projektu bota przewodnik dla agentów piszących boty
   ([przewodnik](https://tgforge.riadov.app/guide/), `src/tgforge/AGENTS.md` w pakiecie): model działania, kompletny
   bot, przyjęte wzorce i to, czego nie robić. `python -m tgforge agents` go wypisuje.
-- `python -m tgforge doc <name>` wypisuje sygnaturę, każdy parametr, przykład i link do dokumentacji Bot API dla
+- `python -m tgforge doc <name>` wypisuje sygnaturę, każdy parametr, napisany ręcznie przykład i link do dokumentacji Bot API dla
   metody (`send_message`, także `sendMessage`), skrótu, atrybutu bota, dekoratora, typu, wyliczenia, błędu lub
   funkcji pomocniczej; przy literówce podaje najbliższe nazwy.
 - [`llms.txt`](https://tgforge.riadov.app/llms.txt) (llmstxt.org) to spis treści małych plików Markdown, po jednym na temat, każdy najwyżej 48 KB:

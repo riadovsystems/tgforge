@@ -561,7 +561,7 @@ def test_downloaded_file() -> None:
 
 ## Де шукати довідку { #where-to-look-things-up }
 
-- `python -m tgforge doc <name>`: сигнатура, кожен параметр, приклад і посилання на документацію для методу
+- `python -m tgforge doc <name>`: сигнатура, кожен параметр, написаний вручну приклад і посилання на документацію для методу
   (`send_message`, а також `sendMessage`), методу-скорочення (`reply_to`), атрибута бота (`run_polling`), декоратора
   (`on_message`), типу (`Message`), переліку (`ChatType`), помилки (`ChatNotFound`) чи допоміжної функції (`html.bold`), офлайн,
   для встановленої версії.

@@ -145,7 +145,7 @@ DEC-081).
 - A guide for agents writing bots, shipped in the package: how to write a bot with tgforge, accepted patterns, what
   not to do (`python -m tgforge agents`, DEC-117).
 - `python -m tgforge doc send_message` — offline reference matching the installed version.
-- A usage example in the docstring of every method and shortcut, generated, hand-written for common ones (DEC-119).
+- A hand-written usage example in the docstring of every method and shortcut, run in the tests (DEC-119, DEC-198).
 - Exceptions that say what to do (`ChatNotFound`: "the bot is not in the chat or the id is wrong; …").
 - `tgforge.testing.MockBot` — records calls, feeds updates; tests without network (DEC-115).
 - `examples/` run in CI against `MockBot`.

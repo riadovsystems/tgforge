@@ -302,6 +302,19 @@ def test_a_new_error_text_moves_the_pin_and_fails_codegen(
     assert "{entry: 'invoice payload is too long', error_code: 400, name: InvoicePayloadIsTooLong" in captured.err
 
 
+def test_an_added_method_without_an_example_fails_codegen(
+    root: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A new method needs a hand-written example: the generator names it with a draft to start from (DEC-198)."""
+    html = PAGE.read_bytes().decode().replace(ANCHOR, NEW_METHOD + ANCHOR).encode()
+    code, _ = _run(root, tmp_path, html, _generator(root, tmp_path))
+    assert code == 0
+    captured = capsys.readouterr()
+    assert captured.out == f"outcome=changed\nversion={VERSION}\ncodegen=failure\npositional=success\n"
+    assert "examples: 1 method or shortcut without a hand-written example" in captured.err
+    assert captured.err.endswith(":\n  ping_bot: |\n    bot.ping_bot()\n")
+
+
 def test_a_new_entry_colliding_with_a_hinted_class_leaves_its_name(
     root: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:

@@ -61,6 +61,9 @@ update job; fixes, conveniences and deprecations by hand.
   docs: `gift_premium_subscription` passes 3 months for 1000 Stars (the generated one passed 1 and 1),
   `post_story` and `repost_story` an `active_period` of 86400 seconds (it passed 1), and the profile photo and
   story examples upload a new file (they passed a file_id, which the docs say can't be reused).
+- Every Bot API method and shortcut now has a hand-written usage example in its docstring, run in the tests (the README
+  and the guide say so); a method added by a later Bot API version gets one before it ships, not a generated
+  placeholder.
 - 5 more named errors, each with a hint saying what to do: texts whose field name the Bot API server takes from a
   default argument or passes on to a helper, `CantParseMessageIdsJsonObject`, `ParameterMediaIsRequired`,
   `ParameterChecklistIsRequired`, `ParameterPaidMediaIsRequired`, `ParameterExtendedMediaIsRequired`, a

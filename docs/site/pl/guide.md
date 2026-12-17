@@ -558,7 +558,7 @@ def test_downloaded_file() -> None:
 
 ## Gdzie czegoś szukać { #where-to-look-things-up }
 
-- `python -m tgforge doc <name>`: sygnatura, każdy parametr, przykład i link do dokumentacji dla metody
+- `python -m tgforge doc <name>`: sygnatura, każdy parametr, napisany ręcznie przykład i link do dokumentacji dla metody
   (`send_message`, także `sendMessage`), skrótu (`reply_to`), atrybutu bota (`run_polling`), dekoratora (`on_message`),
   typu (`Message`), wyliczenia (`ChatType`), błędu (`ChatNotFound`) albo funkcji pomocniczej (`html.bold`), offline, dla
   zainstalowanej wersji.

@@ -127,6 +127,11 @@ def _no_github_output(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def test_a_docs_change_goes_through_the_update_to_the_pr(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     root = _copy_repository(tmp_path / "repo")
+    overrides = root / "spec" / "overrides.yaml"  # the new method's hand-written example (DEC-198)
+    text = overrides.read_text(encoding="utf-8").replace(
+        "\nexamples:\n", "\nexamples:\n  ping_bot: |\n    bot.ping_bot()\n", 1
+    )
+    overrides.write_text(text, encoding="utf-8", newline="\n")
     before = _snapshot(root)
     html = _changed_page()
     page, body = tmp_path / "page.html", tmp_path / "body.md"

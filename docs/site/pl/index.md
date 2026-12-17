@@ -32,7 +32,7 @@ rosyjsku i polsku (menu języków w nagłówku strony).
 - **Prosto.** Jeden obiekt `bot`, synchroniczny lub asynchroniczny z tymi samymi nazwami, filtry jako argumenty
   dekoratorów, bez magii.
 - **Dla ludzi i agentów AI.** Pełne adnotacje typów sprawdzane przez pyright w trybie strict, `py.typed`, docstringi
-  z oficjalnej dokumentacji z przykładem dla każdej metody,
+  z oficjalnej dokumentacji z napisanym ręcznie i przetestowanym przykładem dla każdej metody,
   [przewodnik dla agentów piszących boty](for-ai-agents.md) dołączony do pakietu,
   [`llms.txt`](/llms.txt), offline'owa dokumentacja referencyjna `python -m tgforge doc <name>`,
   [`MockBot`](testing.md) do testów bez sieci oraz

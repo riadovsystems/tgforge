@@ -1,4 +1,4 @@
-<!-- source: index.md sha256:91dde8ea0b4e7e8406bc3d7600cbbc2c6ede339bc474f28f57c0af6d2ed1cf75 -->
+<!-- source: index.md sha256:6c46be7cb02198c24400bd9b2a37164900ad7d72cf95abcf4df68758c1aba6e9 -->
 
 # tgforge { #tgforge }
 
@@ -34,7 +34,7 @@
 - **Просто.** Один объект `bot`, синхронный или асинхронный с одними и теми же именами, фильтры как аргументы
   декоратора, никакой магии.
 - **Для людей и ИИ-агентов.** Полные аннотации типов, проверенные pyright в режиме strict, `py.typed`, docstrings из
-  официальной документации с примером для каждого метода,
+  официальной документации с написанным вручную и проверенным тестами примером для каждого метода,
   [руководство для агентов, которые пишут ботов](https://tgforge.riadov.app/for-ai-agents/), поставляемое в пакете,
   [`llms.txt`](https://tgforge.riadov.app/llms.txt), офлайн-справочник `python -m tgforge doc <name>`,
   [`MockBot`](https://tgforge.riadov.app/testing/) для тестов без сети и
