@@ -4075,12 +4075,13 @@ class Methods:
 
             import time
 
-            # ChatInviteLink.invite_link of a non-primary link the bot created (create_chat_invite_link)
+            # ChatInviteLink.invite_link of the "Tasting" link the bot created with member_limit=100
             link = "https://t.me/+AbCdEfGhIjKlMnOp"
             # the tasting moves to Sunday: the link now expires in two days; the bot needs the
             # can_invite_users right
             sunday = int(time.time()) + 2 * 86400
-            bot.edit_chat_invite_link(-1001234567890, link, name="Sunday tasting", expire_date=sunday)
+            # every setting is sent with the edit (a left-out one is sent empty / 0): pass again the ones to keep
+            bot.edit_chat_invite_link(-1001234567890, link, name="Tasting", expire_date=sunday, member_limit=100)
 
         https://core.telegram.org/bots/api#editchatinvitelink
         """
@@ -4229,8 +4230,9 @@ class Methods:
             # within 10 seconds (or call send_chat_join_request_web_app)
             query_id = "4382bfdwdsb323b2d9"
             bio = "Best casino bonuses, DM me"  # ChatJoinRequest.bio, None if the user has none
+            spam = bio is not None and "casino" in bio.lower()
             # "approve", "decline", or "queue" to leave the decision to other administrators
-            bot.answer_chat_join_request_query(query_id, "decline" if "casino" in bio.lower() else "queue")
+            bot.answer_chat_join_request_query(query_id, "decline" if spam else "queue")
 
         https://core.telegram.org/bots/api#answerchatjoinrequestquery
         """
@@ -12929,12 +12931,13 @@ class AsyncMethods:
 
             import time
 
-            # ChatInviteLink.invite_link of a non-primary link the bot created (create_chat_invite_link)
+            # ChatInviteLink.invite_link of the "Tasting" link the bot created with member_limit=100
             link = "https://t.me/+AbCdEfGhIjKlMnOp"
             # the tasting moves to Sunday: the link now expires in two days; the bot needs the
             # can_invite_users right
             sunday = int(time.time()) + 2 * 86400
-            await bot.edit_chat_invite_link(-1001234567890, link, name="Sunday tasting", expire_date=sunday)
+            # every setting is sent with the edit (a left-out one is sent empty / 0): pass again the ones to keep
+            await bot.edit_chat_invite_link(-1001234567890, link, name="Tasting", expire_date=sunday, member_limit=100)
 
         https://core.telegram.org/bots/api#editchatinvitelink
         """
@@ -13083,8 +13086,9 @@ class AsyncMethods:
             # within 10 seconds (or call send_chat_join_request_web_app)
             query_id = "4382bfdwdsb323b2d9"
             bio = "Best casino bonuses, DM me"  # ChatJoinRequest.bio, None if the user has none
+            spam = bio is not None and "casino" in bio.lower()
             # "approve", "decline", or "queue" to leave the decision to other administrators
-            await bot.answer_chat_join_request_query(query_id, "decline" if "casino" in bio.lower() else "queue")
+            await bot.answer_chat_join_request_query(query_id, "decline" if spam else "queue")
 
         https://core.telegram.org/bots/api#answerchatjoinrequestquery
         """

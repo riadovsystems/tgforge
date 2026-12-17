@@ -2167,8 +2167,9 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     join requests). An invite link the bot created and a join request's ids are literals with a comment naming where
     they come from (`ChatInviteLink.invite_link`, `ChatJoinRequest.chat.id` / `.from_user.id` / `.user_chat_id` /
     `.query_id`): the mock has no answer for a ChatInviteLink but the example's own call's, and `chat_join_request` is
-    no payload in scope (DEC-129). `edit_chat_invite_link` passes the name with the new expiry: the Bot API server sends
-    every setting of the link with the edit.
+    no payload in scope (DEC-129). `edit_chat_invite_link` passes the name and the member limit again with the new
+    expiry: the Bot API server sends every setting with the edit (a left-out one is sent empty / 0, Client.cpp
+    `process_edit_chat_invite_link_query`), and the example's comment says so.
   - [ ] Hand examples, batch 5 — chat settings and info: chat photo / title / description / sticker set, pins,
     `leaveChat`, `getChat`, administrators, member count, theme backdrops, personal chat messages, user profile photos
     and audios, emoji status, chat boosts (about 20), as batch 1. Verified the same way.
