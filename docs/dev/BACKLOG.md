@@ -2195,7 +2195,18 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     `Message.guest_query_id` is optional, so the mock's message has none. `answer_widget_query` says to answer within
     15 seconds; the widget and guest query ids are digit strings, as the Bot API server writes them
     (`td::to_string` of an int64, Client.cpp); the prepared message's and button's ids are kept for the Mini App.
-  - [ ] Hand examples, batch 7 — stickers (`sendSticker` … `deleteStickerSet`, 16), as batch 1. Verified the same way.
+  - [x] Hand examples, batch 7 — stickers (`sendSticker` … `deleteStickerSet`, 16), as batch 1. Verified the same way.
+    Done: the 16 methods, none had a hand example. The sets are a bot's own, named `tea_by_teaclub_bot` (English
+    letters, digits and underscores, ending in `_by_<bot_username>`); the owner's `User.id`, a sticker's
+    `Sticker.file_id` and `Sticker.custom_emoji_id` are literals with a comment naming where they come from: the mock
+    answers only the example's own call, so `upload_sticker_file`'s `File` and `get_sticker_set`'s `StickerSet` are
+    not there for the others. The ids are written as the server writes them: a sticker's file_id `CAAC…`, the file_id
+    of a .PNG that `upload_sticker_file` returned `BQAC…` (td uploads a static or video sticker file as a document,
+    `StickersManager::prepare_input_file`), custom emoji ids as digit strings (Client.cpp parses each string as an
+    int64). New stickers are uploaded with the call (`InputSticker(sticker=InputFile(...))`, sent as `attach://`) or
+    reused by the file_id of `upload_sticker_file` (whose example adds the file to a set); every set is "static", so
+    the thumbnail's format matches the set's. `set_sticker_set_thumbnail` and `set_sticker_mask_position` pass the
+    value (left out, the docs say, it is dropped / removed); `send_sticker` passes `emoji` only with an upload.
   - [ ] Hand examples, batch 8 — payments, Stars, games, passport (12), as batch 1. Verified the same way.
   - [ ] Hand examples, batch 9 — business, gifts, stories, verification (about 31), and the 9 shortcuts without one,
     as batch 1. Verified the same way.

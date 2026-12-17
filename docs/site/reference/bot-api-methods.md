@@ -5614,7 +5614,11 @@ Parameters:
 Example:
 
 ```python
-bot.send_sticker(123456789, "AgACAgIAAxkBAAIBOWZ")
+# a new .WEBP upload (.TGS and .WEBM upload too); emoji is taken for a just uploaded sticker only
+bot.send_sticker(message.chat.id, InputFile("teapot.webp"), emoji="🍵")
+# Message.sticker.file_id of a sticker sent before: reused without an upload (a custom emoji
+# sticker can't be sent as a message)
+bot.send_sticker(message.chat.id, "CAACAgIAAxkBAAIBe2ZpR1sAAX0rQb8vJx1n5mZbI2cAAk0FAAJkF0lL")
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#sendsticker)
@@ -5636,7 +5640,12 @@ Parameters:
 Example:
 
 ```python
-bot.get_sticker_set("example")
+# StickerSet.name, as in Sticker.set_name of a received sticker
+sticker_set = bot.get_sticker_set("tea_by_teaclub_bot")
+if sticker_set.stickers:
+    bot.send_sticker(message.chat.id, sticker_set.stickers[0].file_id)
+link = f"https://t.me/addstickers/{sticker_set.name}"
+bot.reply_to(message, f"{sticker_set.title}: {len(sticker_set.stickers)} stickers, {link}")
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#getstickerset)
@@ -5658,7 +5667,12 @@ Parameters:
 Example:
 
 ```python
-bot.get_custom_emoji_stickers(["example"])
+# MessageEntity.custom_emoji_id of the "custom_emoji" entities of a message: digit strings, at
+# most 200 ids
+ids = ["5368324170671202286", "5370856741086960948"]
+stickers = bot.get_custom_emoji_stickers(ids)
+sets = sorted({sticker.set_name for sticker in stickers if sticker.set_name})
+bot.reply_to(message, "These emoji come from: " + (", ".join(sets) or "no sticker set"))
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#getcustomemojistickers)
@@ -5682,7 +5696,14 @@ Parameters:
 Example:
 
 ```python
-bot.upload_sticker_file(987654321, InputFile(b"example"), "static")
+# User.id of the sticker file's owner, e.g. message.from_user.id
+owner = 987654321
+# "static" for a .WEBP or .PNG file, "animated" for .TGS, "video" for .WEBM; the uploaded file
+# can be used several times
+file = bot.upload_sticker_file(owner, InputFile("sencha.png"), "static")
+sencha = InputSticker(sticker=file.file_id, format="static", emoji_list=["🍵"])
+# StickerSet.name of a set the bot created for the owner
+bot.add_sticker_to_set(owner, "tea_by_teaclub_bot", sencha)
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#uploadstickerfile)
@@ -5717,12 +5738,25 @@ Parameters:
 Example:
 
 ```python
-bot.create_new_sticker_set(
-    987654321,
-    "example",
-    "example",
-    [InputSticker(sticker="AgACAgIAAxkBAAIBOWZ", format="static", emoji_list=["example"])],
-)
+# English letters, digits and underscores, 1-64 characters, ending in "_by_" and the bot's
+# username (get_me's User.username)
+name = "tea_by_teaclub_bot"
+# File.file_id that upload_sticker_file returned for a .PNG
+uploaded = "BQACAgIAAxkBAAIBX2ZpR0QAAcT1pX4Z7rJmQ3bW8yUAAjxJAAJkF0lL"
+stickers = [
+    # uploaded with the call; 1-20 emoji, 0-20 keywords of up to 64 characters in all
+    InputSticker(
+        sticker=InputFile("sencha.png"),
+        format="static",
+        emoji_list=["🍵", "🌿"],
+        keywords=["sencha", "green tea"],
+    ),
+    InputSticker(sticker=uploaded, format="static", emoji_list=["☕"]),
+]
+# owned by the user (User.id, e.g. message.from_user.id), editable by the bot; 1-50 stickers,
+# a title of 1-64 characters
+bot.create_new_sticker_set(987654321, name, "Tea Club", stickers)
+bot.send_message(987654321, f"Your sticker set: https://t.me/addstickers/{name}")
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#createnewstickerset)
@@ -5746,11 +5780,11 @@ Parameters:
 Example:
 
 ```python
-bot.add_sticker_to_set(
-    987654321,
-    "example",
-    InputSticker(sticker="AgACAgIAAxkBAAIBOWZ", format="static", emoji_list=["example"]),
-)
+# a custom emoji set holds up to 200 stickers, any other set up to 120; adding exactly the same
+# sticker again leaves the set unchanged
+oolong = InputSticker(sticker=InputFile("oolong.png"), format="static", emoji_list=["🍵"])
+# User.id of the set's owner and StickerSet.name of a set the bot created
+bot.add_sticker_to_set(987654321, "tea_by_teaclub_bot", oolong)
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#addstickertoset)
@@ -5773,7 +5807,9 @@ Parameters:
 Example:
 
 ```python
-bot.set_sticker_position_in_set("example", 1)
+# Sticker.file_id of a sticker of a set the bot created (StickerSet.stickers of get_sticker_set)
+sticker = "CAACAgIAAxUAAWZpR6xH0n3Wq8bE1VtZ2fP9rLcAAj9JAAJkF0lLmB4AAQ"
+bot.set_sticker_position_in_set(sticker, 0)  # zero-based: the first sticker of the set
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#setstickerpositioninset)
@@ -5795,7 +5831,8 @@ Parameters:
 Example:
 
 ```python
-bot.delete_sticker_from_set("example")
+# Sticker.file_id of a sticker of a set the bot created (StickerSet.stickers of get_sticker_set)
+bot.delete_sticker_from_set("CAACAgIAAxUAAWZpR6xH0n3Wq8bE1VtZ2fP9rLcAAj9JAAJkF0lLmB4AAQ")
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#deletestickerfromset)
@@ -5820,12 +5857,12 @@ Parameters:
 Example:
 
 ```python
-bot.replace_sticker_in_set(
-    987654321,
-    "example",
-    "example",
-    InputSticker(sticker="AgACAgIAAxkBAAIBOWZ", format="static", emoji_list=["example"]),
-)
+# Sticker.file_id of the sticker to replace (StickerSet.stickers of get_sticker_set)
+old = "CAACAgIAAxUAAWZpR6xH0n3Wq8bE1VtZ2fP9rLcAAj9JAAJkF0lLmB4AAQ"
+new = InputSticker(sticker=InputFile("sencha_v2.png"), format="static", emoji_list=["🍵"])
+# like delete_sticker_from_set, add_sticker_to_set and set_sticker_position_in_set: the new
+# sticker takes the old one's place; User.id of the set's owner
+bot.replace_sticker_in_set(987654321, "tea_by_teaclub_bot", old, new)
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#replacestickerinset)
@@ -5848,7 +5885,9 @@ Parameters:
 Example:
 
 ```python
-bot.set_sticker_emoji_list("example", ["example"])
+# Sticker.file_id of a regular or custom emoji sticker of a set the bot created; 1-20 emoji
+sticker = "CAACAgIAAxUAAWZpR6xH0n3Wq8bE1VtZ2fP9rLcAAj9JAAJkF0lLmB4AAQ"
+bot.set_sticker_emoji_list(sticker, ["🍵", "🌿", "😌"])
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#setstickeremojilist)
@@ -5871,7 +5910,10 @@ Parameters:
 Example:
 
 ```python
-bot.set_sticker_keywords("example")
+# Sticker.file_id of a regular or custom emoji sticker of a set the bot created; 0-20 keywords
+# of up to 64 characters in all
+sticker = "CAACAgIAAxUAAWZpR6xH0n3Wq8bE1VtZ2fP9rLcAAj9JAAJkF0lLmB4AAQ"
+bot.set_sticker_keywords(sticker, ["sencha", "green tea", "calm"])
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#setstickerkeywords)
@@ -5894,7 +5936,12 @@ Parameters:
 Example:
 
 ```python
-bot.set_sticker_mask_position("example")
+# Sticker.file_id of a mask sticker of a set the bot created
+glasses = "CAACAgIAAxUAAWZpR9Ft3H2mQwE4ZcV7nX0aJ5sAAkFJAAJkF0lL0x8AAQ"
+# on the eyes, a tenth of the mask's height higher and 1.2 times bigger; without mask_position,
+# the position is removed
+position = MaskPosition(point="eyes", x_shift=0.0, y_shift=-0.1, scale=1.2)
+bot.set_sticker_mask_position(glasses, position)
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#setstickermaskposition)
@@ -5917,7 +5964,8 @@ Parameters:
 Example:
 
 ```python
-bot.set_sticker_set_title("example", "example")
+# StickerSet.name of a set the bot created; a title of 1-64 characters
+bot.set_sticker_set_title("tea_by_teaclub_bot", "Tea Club: spring teas")
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#setstickersettitle)
@@ -5947,7 +5995,11 @@ Parameters:
 Example:
 
 ```python
-bot.set_sticker_set_thumbnail("example", 987654321, "static")
+# a regular or mask set the bot created, User.id of its owner; the format of the stickers in the
+# set: "static", a .WEBP or .PNG of exactly 100x100 px, up to 128 KB (left out, the thumbnail is
+# dropped and the first sticker is used)
+thumbnail = InputFile("tea_thumbnail.png")
+bot.set_sticker_set_thumbnail("tea_by_teaclub_bot", 987654321, "static", thumbnail)
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#setstickersetthumbnail)
@@ -5970,7 +6022,10 @@ Parameters:
 Example:
 
 ```python
-bot.set_custom_emoji_sticker_set_thumbnail("example")
+# StickerSet.name of a custom emoji set the bot created; Sticker.custom_emoji_id of a sticker of
+# the set ("" drops the thumbnail: the first sticker is used instead)
+name = "tea_emoji_by_teaclub_bot"
+bot.set_custom_emoji_sticker_set_thumbnail(name, "5368324170671202286")
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#setcustomemojistickersetthumbnail)
@@ -5992,7 +6047,9 @@ Parameters:
 Example:
 
 ```python
-bot.delete_sticker_set("example")
+# StickerSet.name of a set the bot created
+bot.delete_sticker_set("tea_by_teaclub_bot")
+bot.send_message(987654321, "Your Tea Club sticker set is deleted")  # User.id of its owner
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#deletestickerset)

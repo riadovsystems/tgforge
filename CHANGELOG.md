@@ -44,6 +44,11 @@ update job; fixes, conveniences and deprecations by hand.
   `edit_forum_topic` now passes a new name (the generated one changed nothing) and `save_prepared_keyboard_button` a
   `request_users` button (the generated one saved a text button, where the docs allow only `request_users`,
   `request_chat` or `request_managed_bot`).
+- Hand-written usage examples of the 16 sticker methods, from `send_sticker` to `delete_sticker_set`: the examples
+  upload sticker files, build `InputSticker` objects and change sets whose names end in `_by_<bot_username>`, as the
+  docs require (the generated ones created a set named `example`); `set_sticker_set_thumbnail` now passes a
+  thumbnail and `set_sticker_mask_position` a mask position (the generated ones left them out, which, the docs say,
+  drops the thumbnail and removes the mask position).
 - 5 more named errors, each with a hint saying what to do: texts whose field name the Bot API server takes from a
   default argument or passes on to a helper, `CantParseMessageIdsJsonObject`, `ParameterMediaIsRequired`,
   `ParameterChecklistIsRequired`, `ParameterPaidMediaIsRequired`, `ParameterExtendedMediaIsRequired`, a
