@@ -3224,9 +3224,9 @@ Parameters:
 Example:
 
 ```python
-# WidgetQuery.id or SharedWidgetQuery.id (in an on_widget_query handler: bot.answer_widget()):
-# answer within 15 seconds
-query_id = "4382bfdwdsb323b2d9"
+# WidgetQuery.id or SharedWidgetQuery.id (in an on_widget_query or on_shared_widget_query
+# handler: bot.answer_widget(widget_query, data)); answer within 15 seconds
+query_id = "5826740191387392001"
 # 0-1024 bytes, received only by the widget that sent the query; the widget's own data is changed
 # with edit_message_widget_data or edit_shared_widget_data
 bot.answer_widget_query(query_id, '{"in_stock": 12}')
@@ -3253,7 +3253,7 @@ Example:
 
 ```python
 # Message.guest_query_id of a guest message (an on_guest_message handler)
-guest_query_id = "4382bfdwdsb323b2d9"
+guest_query_id = "5826740191387392001"
 card = InputTextMessageContent(message_text="<b>Sencha</b>: 75 °C, 2 minutes", parse_mode="HTML")
 article = InlineQueryResultArticle(id="sencha", title="Sencha", input_message_content=card)
 bot.answer_guest_query(guest_query_id, article)
@@ -4725,8 +4725,9 @@ Parameters:
 Example:
 
 ```python
-# query_id of the Mini App's init data, which the Mini App sends to the bot's server (no update
-# brings it); the message is sent on behalf of the user to the chat the query came from
+# query_id of the init data of a Mini App opened from an InlineKeyboardButton.web_app button (see
+# Initializing Mini Apps); the Mini App sends it to the bot's server, no update brings it; the
+# message is sent on behalf of the user to the chat the query came from
 query_id = "AAHdF6IQAAAAAN0XohDhrOrc"
 card = InputTextMessageContent(message_text="I ordered Sencha, 100 g")
 article = InlineQueryResultArticle(id="order-1042", title="Order #1042", input_message_content=card)
@@ -4771,8 +4772,8 @@ article = InlineQueryResultArticle(id="share-sencha", title="Share Sencha", inpu
 prepared = bot.save_prepared_inline_message(
     987654321, article, allow_user_chats=True, allow_group_chats=True
 )
-# for the Mini App, as the answer of the bot's server; usable until prepared.expiration_date
-answer = {"prepared_message_id": prepared.id}
+# for the Mini App: its user can send the message until prepared.expiration_date
+prepared_message_id = prepared.id
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#savepreparedinlinemessage)
@@ -4800,7 +4801,7 @@ friends = KeyboardButtonRequestUsers(request_id=1, user_is_bot=False, max_quanti
 # a request_users, request_chat or request_managed_bot button only
 button = KeyboardButton(text="Invite friends", request_users=friends)
 prepared = bot.save_prepared_keyboard_button(987654321, button)  # User.id of the Mini App's user
-answer = {"prepared_button_id": prepared.id}  # for the Mini App, as the answer of the bot's server
+prepared_button_id = prepared.id  # for the Mini App: the button its user can use
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#savepreparedkeyboardbutton)

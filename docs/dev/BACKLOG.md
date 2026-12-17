@@ -2193,7 +2193,8 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     (`ForumTopic.message_thread_id`, `WidgetQuery.id` / `SharedWidgetQuery.id`, `Message.guest_query_id`, the
     `query_id` of the Mini App's init data, `User.id` of the Mini App's user): no payload in scope carries them, and
     `Message.guest_query_id` is optional, so the mock's message has none. `answer_widget_query` says to answer within
-    15 seconds; the prepared message and button go back to the Mini App as the bot's server's answer.
+    15 seconds; the widget and guest query ids are digit strings, as the Bot API server writes them
+    (`td::to_string` of an int64, Client.cpp); the prepared message's and button's ids are kept for the Mini App.
   - [ ] Hand examples, batch 7 — stickers (`sendSticker` … `deleteStickerSet`, 16), as batch 1. Verified the same way.
   - [ ] Hand examples, batch 8 — payments, Stars, games, passport (12), as batch 1. Verified the same way.
   - [ ] Hand examples, batch 9 — business, gifts, stories, verification (about 31), and the 9 shortcuts without one,
