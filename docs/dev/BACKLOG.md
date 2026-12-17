@@ -2180,8 +2180,8 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     boosts ("get boost list"). Values an example can't get from the mock (a pinned message's id, a share theme's
     backdrop id, a custom emoji id, a user id) are literals with a comment naming where they come from
     (`Message.message_id`, `ChatShareThemeEmoji.background_backdrop_id`, `Sticker.custom_emoji_id`, `User.id`): the
-    mock answers only the example's own call. Optional fields are checked before use (`description`, `photos`,
-    `audios`' titles, `boosts`); the largest photo size is picked by width, not by its place in the list.
+    mock answers only the example's own call. Optional fields (`description`, the audios' titles) are checked
+    before use, and the lists `photos` / `boosts` for emptiness; the largest photo size is picked by width, not by its place in the list.
   - [ ] Hand examples, batch 6 — forum topics and queries: the 13 forum-topic methods, `answerWidgetQuery`,
     `answerGuestQuery`, `answerInlineQuery`, `answerWebAppQuery`, `savePreparedInlineMessage`,
     `savePreparedKeyboardButton` (about 19), as batch 1. Verified the same way.

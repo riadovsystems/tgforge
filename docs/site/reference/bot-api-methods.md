@@ -1723,7 +1723,7 @@ Example:
 profile = bot.get_user_profile_photos(987654321, limit=1)  # User.id, e.g. message.from_user.id
 if profile.photos:  # each photo in up to 4 sizes
     largest = max(profile.photos[0], key=lambda size: size.width)
-    bot.send_photo(123456789, largest.file_id, caption=f"1 of {profile.total_count} photos")
+    bot.send_photo(message.chat.id, largest.file_id, caption=f"1 of {profile.total_count} photos")
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#getuserprofilephotos)
