@@ -76,7 +76,7 @@ class AcceptedGiftTypesArentSpecified(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “address must be non-empty”: Telegram sends “Bad Request: address must be non-empty” (the error catalogue).
 
-What to do: tdlib checks addresses only in what a user sends (order info for a payment, a Telegram Passport address); no Bot API method sends an address, so a bot sees this only from a modified Bot API server; ask its operator.
+What to do: tdlib checks addresses only in what a user account sends (order info for a payment, a Telegram Passport address); tdlib refuses such requests to bots before the check, so no Bot API method is known to cause it.
 
 ```python
 class AddressMustBeNonEmpty(BadRequest)

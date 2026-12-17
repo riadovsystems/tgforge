@@ -1,5 +1,75 @@
 # Errors (10)
 
+## `RepeatedScheduledMessagesArentSupported`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “repeated scheduled messages aren't supported”: Telegram sends “Bad Request: repeated scheduled messages aren't supported” (the error catalogue).
+
+What to do: tdlib got a repeating schedule for a message; the Bot API server sends every message without a schedule, so a bot sees this only from a modified Bot API server; ask its operator.
+
+```python
+class RepeatedScheduledMessagesArentSupported(BadRequest)
+```
+
+## `ReplyMarkupInvalid`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “reply_markup_invalid”: Telegram sends “Bad Request: REPLY_MARKUP_INVALID” (the error catalogue).
+
+What to do: Telegram's servers rejected reply_markup (REPLY_MARKUP_INVALID). tdlib drops empty rows and keyboards and refuses request buttons outside private chats itself, so a button's own content is wrong: check each button's fields (text, url, callback_data, ...) against the Bot API docs, and send the keyboard kind the method takes.
+
+```python
+class ReplyMarkupInvalid(BadRequest)
+```
+
+## `ReplyMarkupIsTooLong`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “reply markup is too long”: Telegram sends “Bad Request: reply markup is too long” (the error catalogue).
+
+What to do: The keyboard exceeds the size Telegram accepts for reply_markup: use fewer buttons and shorter texts and callback_data, or show it in pages with pagination().
+
+```python
+class ReplyMarkupIsTooLong(BadRequest)
+```
+
+## `ReplyMessageNotFound`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “message to be replied not found”.
+
+What to do: The message to reply to was deleted or is in another chat: check reply_parameters, or set allow_sending_without_reply=True to send anyway.
+
+```python
+class ReplyMessageNotFound(BadRequest)
+```
+
+## `ReplyToMonoforumPeerInvalid`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “reply_to_monoforum_peer_invalid”: Telegram sends “Bad Request: REPLY_TO_MONOFORUM_PEER_INVALID” (the error catalogue).
+
+What to do: The replied message belongs to another topic of the channel's direct messages chat: reply only to messages of the same direct_messages_topic_id, or leave reply_parameters out.
+
+```python
+class ReplyToMonoforumPeerInvalid(BadRequest)
+```
+
+## `ResultIsFalse`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “result is false”: Telegram sends “Bad Request: result is false” (the error catalogue).
+
+What to do: Telegram's servers answered false to reordering the pinned chats or the installed sticker sets, actions of a user account; tdlib refuses them to bots and never passes this answer on to a request, so the Bot API never returns it.
+
+```python
+class ResultIsFalse(BadRequest)
+```
+
+## `ResultIsntSpecified`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “result isn't specified”: Telegram sends “Bad Request: result isn't specified” (the error catalogue).
+
+What to do: result of save_prepared_inline_message, answer_web_app_query or answer_guest_query is missing or an empty str (tgforge leaves out a None): pass one InlineQueryResult.
+
+```python
+class ResultIsntSpecified(BadRequest)
+```
+
 ## `RichBlockCaptionMustBeObject`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't parse inputrichblock: …richblockcaption must be an object”, the text of `CantParseInputRichBlock` around “Bad Request: richBlockCaption must be an object” (directly or inside another text it wraps), or that text alone (the error catalogue).
@@ -224,7 +294,7 @@ class ServiceMessagesCantBePinned(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “shipping option identifier must be encoded in utf-8”: Telegram sends “Bad Request: shipping option identifier must be encoded in UTF-8” (the error catalogue).
 
-What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in the id of a ShippingOption: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
+What to do: tgforge encodes every str it gets as valid UTF-8 (one it can't encode raises UnicodeEncodeError before any request), so the id of a ShippingOption arrived as JSON text written outside tgforge: shipping_options of answer_shipping_query passed as a str, e.g. made with json.dumps, whose id holds a \uD800-\uDFFF escape that is not part of a pair, which the Bot API server decodes to invalid UTF-8. Pass ShippingOption objects, or an id of plain text.
 
 ```python
 class ShippingOptionIdentifierMustBeEncodedInUtf8(BadRequest)
@@ -264,7 +334,7 @@ class ShippingOptionMustBeObject(CantParseShippingOption)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “shipping option title must be encoded in utf-8”: Telegram sends “Bad Request: shipping option title must be encoded in UTF-8” (the error catalogue).
 
-What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in the title of a ShippingOption: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
+What to do: tgforge encodes every str it gets as valid UTF-8 (one it can't encode raises UnicodeEncodeError before any request), so the title of a ShippingOption arrived as JSON text written outside tgforge: shipping_options of answer_shipping_query passed as a str, e.g. made with json.dumps, whose title holds a \uD800-\uDFFF escape that is not part of a pair, which the Bot API server decodes to invalid UTF-8. Pass ShippingOption objects, or a title of plain text.
 
 ```python
 class ShippingOptionTitleMustBeEncodedInUtf8(BadRequest)
@@ -314,7 +384,7 @@ class StateHashMustBeNonEmpty(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “state must be encoded in utf-8”: Telegram sends “Bad Request: state must be encoded in UTF-8” (the error catalogue).
 
-What to do: tdlib checks the state of an address only in what a user sends (order info for a payment, a Telegram Passport address); no Bot API method sends an address, so a bot sees this only from a modified Bot API server; ask its operator.
+What to do: tdlib checks the state of an address only in what a user account sends (order info for a payment, a Telegram Passport address); tdlib refuses such requests to bots before the check, so no Bot API method is known to cause it.
 
 ```python
 class StateMustBeEncodedInUtf8(BadRequest)
@@ -364,7 +434,7 @@ class StickerMustNotBeNull(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't parse sticker: …sticker not found”, the text of `CantParseSticker` around “Bad Request: sticker not found” (directly or inside another text it wraps), or that text alone (the error catalogue).
 
-What to do: The sticker of the InputSticker is empty, or an attach:// name whose file is not in the request: pass a file_id, an HTTP URL or an InputFile, which tgforge sends as a file part of its own. create_new_sticker_set sends the same text inside "Can't parse InputSticker: …", which raises CantParseInputSticker.
+What to do: The sticker of the InputSticker in sticker of add_sticker_to_set or replace_sticker_in_set is empty, or an attach:// name whose file is not in the request (the text comes inside "Can't parse sticker: …"): pass a file_id, an HTTP URL or an InputFile, which tgforge sends as a file part of its own. create_new_sticker_set sends the same text inside "Can't parse InputSticker: …", which raises CantParseInputSticker. tdlib's own "Sticker not found" (a chat photo made from a sticker, recent and favorite stickers of user accounts) never reaches a bot.
 
 ```python
 class StickerNotFound(CantParseSticker)
@@ -584,7 +654,7 @@ class StoryViewersArentAvailable(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “street line must be encoded in utf-8”: Telegram sends “Bad Request: street line must be encoded in UTF-8” (the error catalogue).
 
-What to do: tdlib checks the street lines of an address only in what a user sends (order info for a payment, a Telegram Passport address); no Bot API method sends an address, so a bot sees this only from a modified Bot API server; ask its operator.
+What to do: tdlib checks the street lines of an address only in what a user account sends (order info for a payment, a Telegram Passport address); tdlib refuses such requests to bots before the check, so no Bot API method is known to cause it.
 
 ```python
 class StreetLineMustBeEncodedInUtf8(BadRequest)
@@ -594,7 +664,7 @@ class StreetLineMustBeEncodedInUtf8(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “strings must be encoded in utf-8”: Telegram sends “Bad Request: strings must be encoded in UTF-8” (the error catalogue).
 
-What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in a string such as the title, description or URLs of an inline query result, the text of answer_inline_query's button or the html or markdown of an InputRichMessage: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
+What to do: tgforge encodes every str it gets as valid UTF-8 (one it can't encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in a string that arrived as JSON text written outside tgforge, such as the title, description or URLs of an inline query result, the text of answer_inline_query's button, the html or markdown of an InputRichMessage or a keyword of set_sticker_keywords: the parameter holding it (results or button of answer_inline_query, result of save_prepared_inline_message, answer_web_app_query or answer_guest_query, rich_message, keywords) passed as a str, e.g. made with json.dumps, holding a \uD800-\uDFFF escape that is not part of a pair, which the Bot API server decodes to invalid UTF-8; pass tgforge objects, or strings of plain text. In a str parameter of the method itself, the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
 
 ```python
 class StringsMustBeEncodedInUtf8(BadRequest)
@@ -778,64 +848,4 @@ What to do: A long-polling get_updates was cut off because set_webhook was calle
 
 ```python
 class TerminatedBySetWebhookRequest(Conflict)
-```
-
-## `TextButtonsAreNotAllowedInInlineKeyboard`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “text buttons are not allowed in the inline keyboard”: Telegram sends “Bad Request: text buttons are not allowed in the inline keyboard” (the error catalogue).
-
-What to do: A button of an inline keyboard has text but no action: none of url and callback_data non-empty, nor web_app, login_url, switch_inline_query, switch_inline_query_current_chat, switch_inline_query_chosen_chat, copy_text, callback_game, pay or disabled set. Give it exactly one; a button with text only is a KeyboardButton of a ReplyKeyboardMarkup. This class comes only from the button of a RichTextButton in quote_rich_texts of the reply_parameters: in reply_markup the text comes inside "Can't parse InlineKeyboardButton: …" and raises CantParseInlineKeyboardButton, in a button of a rich message CantParseInputRichBlock, in a result of answer_inline_query CantParseInlineQueryResult.
-
-```python
-class TextButtonsAreNotAllowedInInlineKeyboard(BadRequest)
-```
-
-## `TextContainsInvalidUnicodeCharactersAfterDecoding`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “can't parse entities: text contains invalid unicode characters after decoding html entities, check for unmatched surrogate code units”, the text of `CantParseEntities` around “Bad Request: text contains invalid Unicode characters after decoding HTML entities, check for unmatched surrogate code units”, or that text alone (the error catalogue).
-
-What to do: An HTML entity such as &#xD83D; decodes to half a surrogate pair: write the character itself, or one numeric entity for its full code point (&#x1F600;).
-
-```python
-class TextContainsInvalidUnicodeCharactersAfterDecoding(CantParseEntities)
-```
-
-## `TextIsTooLong`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “text is too long”: Telegram sends “Bad Request: text is too long” (the error catalogue).
-
-What to do: A text, caption, poll question or explanation, quote or other formatted text is longer than 32768 bytes in UTF-8 as sent, before parse_mode is applied: the Bot API server refuses it before Telegram's own limits apply (4096 characters of a message, 1024 of a caption). Shorten it, or send a long text or caption with split=True (send_message, send_<media>), which sends it in parts. Inside an object the server parses (an InputMedia, an InputPollOption, an InputChecklist, a result of answer_inline_query) it raises that object's "Can't parse …" class instead.
-
-```python
-class TextIsTooLong(BadRequest)
-```
-
-## `TextMustBeEncodedInUtf8`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “text must be encoded in utf-8”: Telegram sends “Bad Request: text must be encoded in UTF-8” (the error catalogue).
-
-What to do: tgforge encodes every str it gets as valid UTF-8 (one it can't encode raises UnicodeEncodeError before any request), so a text to parse with a parse mode arrived invalid: JSON text written outside tgforge, e.g. made with json.dumps and passed as a str, holding a \uD800-\uDFFF escape that is not part of a pair, which the Bot API server decodes to invalid UTF-8. Under this name it comes from reply_parameters with quote_parse_mode (its quote), or from the result of save_prepared_inline_message, answer_web_app_query or answer_guest_query (a caption or message_text with its parse mode); the same text inside an InputMedia, an InputPollOption, an InputChecklist or the results of answer_inline_query raises CantParseInputMedia, CantParseInputPollOption, CantParseInputChecklist or CantParseInlineQueryResult instead. Pass the objects, or text of plain characters. For the method's own text or caption, the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
-
-```python
-class TextMustBeEncodedInUtf8(BadRequest)
-```
-
-## `TextMustBeNonEmpty`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “text must be non-empty”: Telegram sends “Bad Request: text must be non-empty” (the error catalogue).
-
-What to do: Nothing visible is left of the text once Telegram strips the whitespace and invisible characters around it: put at least one visible character into it, or leave the optional text out.
-
-```python
-class TextMustBeNonEmpty(BadRequest)
-```
-
-## `TheChatIsNotAForum`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “the chat is not a forum”: Telegram sends “Bad Request: the chat is not a forum” (the error catalogue).
-
-What to do: The forum topic method got a chat without topics: a basic group, a channel, a supergroup with its topics off (Chat.is_forum not set; its administrators turn them on), or a private chat while the bot's topics are off (set_my_settings with has_topics_enabled=True turns them on).
-
-```python
-class TheChatIsNotAForum(BadRequest)
 ```

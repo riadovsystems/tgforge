@@ -1,5 +1,75 @@
 # Errors (9)
 
+## `NotEnoughRights`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “not enough rights”.
+
+What to do: The bot lacks a right this call needs: make it an administrator with that right, or relax the chat's member permissions.
+
+```python
+class NotEnoughRights(BadRequest)
+```
+
+## `NotEnoughRightsToChangeUserEmojiStatus`
+
+Error (tgforge.errors). `error_code` 403 with a description containing “not enough rights to change the user's emoji status”: Telegram sends “Forbidden: not enough rights to change the user's emoji status” (the error catalogue).
+
+What to do: set_user_emoji_status works only for a user who allowed the bot to manage their emoji status: ask for that in the bot's Mini App (its requestEmojiStatusAccess method), then retry once the user agreed.
+
+```python
+class NotEnoughRightsToChangeUserEmojiStatus(Forbidden)
+```
+
+## `NotEnoughRightsToSend`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “not enough rights to send”.
+
+What to do: The chat's permissions forbid the bot this kind of message (text, photos, ...): ask an administrator to allow it, or make the bot an administrator.
+
+```python
+class NotEnoughRightsToSend(BadRequest)
+```
+
+## `NotFound`
+
+Error (tgforge.errors). `error_code` 404: the method or the token in the request URL does not exist.
+
+What to do: Check the method name and the token; a local Bot API server needs the right base_url.
+
+```python
+class NotFound(TelegramError)
+```
+
+## `NotInChat`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “not in the chat”: Telegram sends “Bad Request: not in the chat” (the error catalogue).
+
+What to do: The bot is no longer a member of this basic group (it left or was removed), so it can't change the status of other members there: have it added back as an administrator, or drop the call.
+
+```python
+class NotInChat(BadRequest)
+```
+
+## `ObjectExpectedAsAcceptedGiftTypes`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “object expected as accepted gift types”: Telegram sends “Bad Request: object expected as accepted gift types” (the error catalogue).
+
+What to do: accepted_gift_types of set_business_account_gift_settings is JSON but no object (a list, a number, a JSON string or a boolean). tgforge sends an AcceptedGiftTypes as an object but a str as it is, so a str holding other JSON or a value of another type was passed (bot.call()): pass an AcceptedGiftTypes.
+
+```python
+class ObjectExpectedAsAcceptedGiftTypes(BadRequest)
+```
+
+## `ObjectExpectedAsEphemeralMessageParameters`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “object expected as ephemeralmessageparameters”: Telegram sends “Bad Request: object expected as EphemeralMessageParameters” (the error catalogue).
+
+What to do: ephemeral_message_parameters of a send method is JSON but no object (a list, a number, a JSON string or a boolean). tgforge sends an EphemeralMessageParameters as an object but a str as it is, so a str holding other JSON or a value of another type was passed (bot.call()): pass an EphemeralMessageParameters with receiver_user_id or callback_query_id.
+
+```python
+class ObjectExpectedAsEphemeralMessageParameters(BadRequest)
+```
+
 ## `ObjectExpectedAsInputRichBlockListItem`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't parse inputrichblock: …object expected as inputrichblocklistitem”, the text of `CantParseInputRichBlock` around “Bad Request: object expected as InputRichBlockListItem” (directly or inside another text it wraps), or that text alone (the error catalogue).
@@ -154,7 +224,7 @@ class OtherChatsCanOnlyBeBannedOrUnbanned(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “paid media can be sent only in channel chats”: Telegram sends “Bad Request: paid media can be sent only in channel chats” (the error catalogue).
 
-What to do: tdlib makes this check for user accounts only (a bot sends paid media to any chat send_paid_media takes), so a bot sees this only from a modified Bot API server that runs a user account; ask its operator.
+What to do: tdlib makes this check for user accounts only and skips it for a bot (which sends paid media to any chat send_paid_media takes), so the Bot API never returns it.
 
 ```python
 class PaidMediaCanBeSentOnlyInChannelChats(BadRequest)
@@ -694,7 +764,7 @@ class PollsCantBeSentToPrivateChat(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “postal code must be encoded in utf-8”: Telegram sends “Bad Request: postal code must be encoded in UTF-8” (the error catalogue).
 
-What to do: tdlib checks the postal code of an address only in what a user sends (order info for a payment, a Telegram Passport address); no Bot API method sends an address, so a bot sees this only from a modified Bot API server; ask its operator.
+What to do: tdlib checks the postal code of an address only in what a user account sends (order info for a payment, a Telegram Passport address); tdlib refuses such requests to bots before the check, so no Bot API method is known to cause it.
 
 ```python
 class PostalCodeMustBeEncodedInUtf8(BadRequest)
@@ -818,74 +888,4 @@ What to do: An InlineQueryResultCached* result (of answer_inline_query, save_pre
 
 ```python
 class RemoteFileIdentifierMustBeNonEmpty(BadRequest)
-```
-
-## `RepeatedScheduledMessagesArentSupported`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “repeated scheduled messages aren't supported”: Telegram sends “Bad Request: repeated scheduled messages aren't supported” (the error catalogue).
-
-What to do: tdlib got a repeating schedule for a message; the Bot API server sends every message without a schedule, so a bot sees this only from a modified Bot API server; ask its operator.
-
-```python
-class RepeatedScheduledMessagesArentSupported(BadRequest)
-```
-
-## `ReplyMarkupInvalid`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “reply_markup_invalid”: Telegram sends “Bad Request: REPLY_MARKUP_INVALID” (the error catalogue).
-
-What to do: Telegram's servers rejected reply_markup (REPLY_MARKUP_INVALID). tdlib drops empty rows and keyboards and refuses request buttons outside private chats itself, so a button's own content is wrong: check each button's fields (text, url, callback_data, ...) against the Bot API docs, and send the keyboard kind the method takes.
-
-```python
-class ReplyMarkupInvalid(BadRequest)
-```
-
-## `ReplyMarkupIsTooLong`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “reply markup is too long”: Telegram sends “Bad Request: reply markup is too long” (the error catalogue).
-
-What to do: The keyboard exceeds the size Telegram accepts for reply_markup: use fewer buttons and shorter texts and callback_data, or show it in pages with pagination().
-
-```python
-class ReplyMarkupIsTooLong(BadRequest)
-```
-
-## `ReplyMessageNotFound`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “message to be replied not found”.
-
-What to do: The message to reply to was deleted or is in another chat: check reply_parameters, or set allow_sending_without_reply=True to send anyway.
-
-```python
-class ReplyMessageNotFound(BadRequest)
-```
-
-## `ReplyToMonoforumPeerInvalid`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “reply_to_monoforum_peer_invalid”: Telegram sends “Bad Request: REPLY_TO_MONOFORUM_PEER_INVALID” (the error catalogue).
-
-What to do: The replied message belongs to another topic of the channel's direct messages chat: reply only to messages of the same direct_messages_topic_id, or leave reply_parameters out.
-
-```python
-class ReplyToMonoforumPeerInvalid(BadRequest)
-```
-
-## `ResultIsFalse`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “result is false”: Telegram sends “Bad Request: result is false” (the error catalogue).
-
-What to do: Telegram's servers answered false to reordering the pinned chats or the installed sticker sets, actions of a user account; tdlib refuses them to bots and never passes this answer on to a request, so the Bot API never returns it.
-
-```python
-class ResultIsFalse(BadRequest)
-```
-
-## `ResultIsntSpecified`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “result isn't specified”: Telegram sends “Bad Request: result isn't specified” (the error catalogue).
-
-What to do: result of save_prepared_inline_message, answer_web_app_query or answer_guest_query is missing or an empty str (tgforge leaves out a None): pass one InlineQueryResult.
-
-```python
-class ResultIsntSpecified(BadRequest)
 ```

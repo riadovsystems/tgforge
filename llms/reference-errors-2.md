@@ -426,7 +426,7 @@ class CantParseInputMediaJsonObject(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't parse inputpaidmedia: ”: Telegram sends “Bad Request: can't parse InputPaidMedia: …” (the error catalogue).
 
-What to do: An item of media of send_paid_media (or the paid_media / extended_media of send_invoice, which the Bot API docs don't list, reachable only with bot.call()) is no valid InputPaidMedia; the text after the colon says why: "media not found" (media is empty, or an attach:// name whose file is not in the request: pass a file_id, a URL or an InputFile), "Photo not found" (the photo of an InputPaidMediaLivePhoto, the same way), or an unknown type.
+What to do: An item of media of send_paid_media (or the paid_media / extended_media of send_invoice or create_invoice_link, which the Bot API docs don't list, reachable only with bot.call()) is no valid InputPaidMedia; the text after the colon says why: "media not found" (media is empty, or an attach:// name whose file is not in the request: pass a file_id, a URL or an InputFile), "Photo not found" (the photo of an InputPaidMediaLivePhoto, the same way), or an unknown type.
 
 ```python
 class CantParseInputPaidMedia(BadRequest)

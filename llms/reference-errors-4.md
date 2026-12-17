@@ -374,7 +374,7 @@ class ChecklistsCantBeSentToChannelDirectMessagesChats(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “city must be encoded in utf-8”: Telegram sends “Bad Request: city must be encoded in UTF-8” (the error catalogue).
 
-What to do: tdlib checks the city of an address only in what a user sends (order info for a payment, a Telegram Passport address); no Bot API method sends an address, so a bot sees this only from a modified Bot API server; ask its operator.
+What to do: tdlib checks the city of an address only in what a user account sends (order info for a payment, a Telegram Passport address); tdlib refuses such requests to bots before the check, so no Bot API method is known to cause it.
 
 ```python
 class CityMustBeEncodedInUtf8(BadRequest)
@@ -394,7 +394,7 @@ class CommandDescriptionLengthMustNotExceed(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “command description must be encoded in utf-8”: Telegram sends “Bad Request: command description must be encoded in UTF-8” (the error catalogue).
 
-What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in the description of a BotCommand: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
+What to do: tgforge encodes every str it gets as valid UTF-8 (one it can't encode raises UnicodeEncodeError before any request), so the description of a BotCommand arrived as JSON text written outside tgforge: commands of set_my_commands passed as a str, e.g. made with json.dumps, whose description holds a \uD800-\uDFFF escape that is not part of a pair, which the Bot API server decodes to invalid UTF-8. Pass BotCommand objects, or a description of plain text.
 
 ```python
 class CommandDescriptionMustBeEncodedInUtf8(BadRequest)
@@ -424,7 +424,7 @@ class CommandLengthMustNotExceed(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “command must be encoded in utf-8”: Telegram sends “Bad Request: command must be encoded in UTF-8” (the error catalogue).
 
-What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in the command of a BotCommand: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
+What to do: tgforge encodes every str it gets as valid UTF-8 (one it can't encode raises UnicodeEncodeError before any request), so the command of a BotCommand arrived as JSON text written outside tgforge: commands of set_my_commands passed as a str, e.g. made with json.dumps, whose command holds a \uD800-\uDFFF escape that is not part of a pair, which the Bot API server decodes to invalid UTF-8. Pass BotCommand objects, or a command of plain text.
 
 ```python
 class CommandMustBeEncodedInUtf8(BadRequest)
@@ -514,7 +514,7 @@ class CorrectQuizOptionListMustBeNonEmpty(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “country code must be encoded in utf-8”: Telegram sends “Bad Request: country code must be encoded in UTF-8” (the error catalogue).
 
-What to do: tdlib checks country codes only in what a user sends (order info for a payment, Telegram Passport data); no Bot API method sends one, so a bot sees this only from a modified Bot API server; ask its operator.
+What to do: tdlib checks country codes only in what a user account sends (order info for a payment, Telegram Passport data); tdlib refuses such requests to bots before the check, so no Bot API method is known to cause it.
 
 ```python
 class CountryCodeMustBeEncodedInUtf8(BadRequest)
@@ -664,7 +664,7 @@ class EmojiMustBeString(CantParseEmojiList)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “emojis must be encoded in utf-8”: Telegram sends “Bad Request: emojis must be encoded in UTF-8” (the error catalogue).
 
-What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in the emoji_list of an InputSticker: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
+What to do: Telegram saw invalid UTF-8 in emojis, the old parameter of create_new_sticker_set, add_sticker_to_set and replace_sticker_in_set that goes with png_sticker, tgs_sticker or webm_sticker (the Bot API docs no longer list them: bot.call() only); an emoji_list item of an InputSticker that is no Unicode emoji gets "expected a Unicode emoji" from the Bot API server instead. tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
 
 ```python
 class EmojisMustBeEncodedInUtf8(BadRequest)
@@ -838,14 +838,4 @@ What to do: blocks of an InputRichMessage (rich_message of send_rich_message, se
 
 ```python
 class ExpectedArrayOfInputRichBlock(BadRequest)
-```
-
-## `ExpectedArrayOfInputRichBlockListItem`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “can't parse inputrichblock: …expected an array of inputrichblocklistitem”, the text of `CantParseInputRichBlock` around “Bad Request: expected an Array of InputRichBlockListItem” (directly or inside another text it wraps), or that text alone (the error catalogue).
-
-What to do: items of an InputRichBlockList is JSON but no list: a single InputRichBlockListItem instead of a list, or other JSON. tgforge sends a list as a JSON array, so only a value of another type than its annotation or bot.call() gets this: pass a list of InputRichBlockListItem objects, even for one. The Bot API server reads list blocks only inside a block of an InputRichMessage, so the text comes after "Can't parse InputRichBlock: "; in a result of answer_inline_query it raises CantParseInlineQueryResult.
-
-```python
-class ExpectedArrayOfInputRichBlockListItem(CantParseInputRichBlock)
 ```

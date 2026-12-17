@@ -1,5 +1,65 @@
 # Errors (11)
 
+## `TextButtonsAreNotAllowedInInlineKeyboard`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “text buttons are not allowed in the inline keyboard”: Telegram sends “Bad Request: text buttons are not allowed in the inline keyboard” (the error catalogue).
+
+What to do: A button of an inline keyboard has text but no action: none of url and callback_data non-empty, nor web_app, login_url, switch_inline_query, switch_inline_query_current_chat, switch_inline_query_chosen_chat, copy_text, callback_game, pay or disabled set. Give it exactly one; a button with text only is a KeyboardButton of a ReplyKeyboardMarkup. This class comes only from the button of a RichTextButton in quote_rich_texts of the reply_parameters: in reply_markup the text comes inside "Can't parse InlineKeyboardButton: …" and raises CantParseInlineKeyboardButton, in a button of a rich message CantParseInputRichBlock, in a result of answer_inline_query CantParseInlineQueryResult.
+
+```python
+class TextButtonsAreNotAllowedInInlineKeyboard(BadRequest)
+```
+
+## `TextContainsInvalidUnicodeCharactersAfterDecoding`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't parse entities: text contains invalid unicode characters after decoding html entities, check for unmatched surrogate code units”, the text of `CantParseEntities` around “Bad Request: text contains invalid Unicode characters after decoding HTML entities, check for unmatched surrogate code units”, or that text alone (the error catalogue).
+
+What to do: An HTML entity such as &#xD83D; decodes to half a surrogate pair: write the character itself, or one numeric entity for its full code point (&#x1F600;).
+
+```python
+class TextContainsInvalidUnicodeCharactersAfterDecoding(CantParseEntities)
+```
+
+## `TextIsTooLong`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “text is too long”: Telegram sends “Bad Request: text is too long” (the error catalogue).
+
+What to do: A text, caption, poll question or explanation, quote or other formatted text is longer than 32768 bytes in UTF-8 as sent, before parse_mode is applied: the Bot API server refuses it before Telegram's own limits apply (4096 characters of a message, 1024 of a caption). Shorten it, or send a long text or caption with split=True (send_message, send_<media>), which sends it in parts. Inside an object the server parses (an InputMedia, an InputPollOption, an InputChecklist, a result of answer_inline_query) it raises that object's "Can't parse …" class instead.
+
+```python
+class TextIsTooLong(BadRequest)
+```
+
+## `TextMustBeEncodedInUtf8`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “text must be encoded in utf-8”: Telegram sends “Bad Request: text must be encoded in UTF-8” (the error catalogue).
+
+What to do: tgforge encodes every str it gets as valid UTF-8 (one it can't encode raises UnicodeEncodeError before any request), so a text to parse with a parse mode arrived invalid: JSON text written outside tgforge, e.g. made with json.dumps and passed as a str, holding a \uD800-\uDFFF escape that is not part of a pair, which the Bot API server decodes to invalid UTF-8. Under this name it comes from reply_parameters with quote_parse_mode (its quote), or from the result of save_prepared_inline_message, answer_web_app_query or answer_guest_query (a caption or message_text with its parse mode); the same text inside an InputMedia, an InputPollOption, an InputChecklist or the results of answer_inline_query raises CantParseInputMedia, CantParseInputPollOption, CantParseInputChecklist or CantParseInlineQueryResult instead. Pass the objects, or text of plain characters. For the method's own text or caption, the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
+
+```python
+class TextMustBeEncodedInUtf8(BadRequest)
+```
+
+## `TextMustBeNonEmpty`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “text must be non-empty”: Telegram sends “Bad Request: text must be non-empty” (the error catalogue).
+
+What to do: Nothing visible is left of the text once Telegram strips the whitespace and invisible characters around it: put at least one visible character into it, or leave the optional text out.
+
+```python
+class TextMustBeNonEmpty(BadRequest)
+```
+
+## `TheChatIsNotAForum`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “the chat is not a forum”: Telegram sends “Bad Request: the chat is not a forum” (the error catalogue).
+
+What to do: The forum topic method got a chat without topics: a basic group, a channel, a supergroup with its topics off (Chat.is_forum not set; its administrators turn them on), or a private chat while the bot's topics are off (set_my_settings with has_topics_enabled=True turns them on).
+
+```python
+class TheChatIsNotAForum(BadRequest)
+```
+
 ## `ThereAreNoAdministratorsInPrivateChat`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “there are no administrators in the private chat”: Telegram sends “Bad Request: there are no administrators in the private chat” (the error catalogue).
@@ -264,7 +324,7 @@ class TooBigAmountOfCurrencySpecified(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “too big offset specified; trending sticker sets can be received only consequently”: Telegram sends “Bad Request: too big offset specified; trending sticker sets can be received only consequently” (the error catalogue).
 
-What to do: tdlib was asked for trending sticker sets (a list for user accounts) at an offset past the sets loaded so far; no Bot API method asks for trending sticker sets, so a bot sees this only from a modified Bot API server; ask its operator.
+What to do: tdlib was asked for trending sticker sets at an offset past the sets loaded so far; only user accounts ask for that list, and tdlib refuses such requests to bots before the check, so no Bot API method is known to cause it.
 
 ```python
 class TooBigOffsetSpecified(BadRequest)
@@ -454,7 +514,7 @@ class TotalPriceMustBePositive(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “trending sticker sets were updated”: Telegram sends “Bad Request: trending sticker sets were updated” (the error catalogue).
 
-What to do: tdlib's list of trending sticker sets (a list for user accounts) changed while more of it was being loaded; no Bot API method asks for trending sticker sets, so a bot sees this only from a modified Bot API server; ask its operator.
+What to do: tdlib's list of trending sticker sets changed while more of it was being loaded; only user accounts ask for that list, and tdlib refuses such requests to bots before the check, so no Bot API method is known to cause it.
 
 ```python
 class TrendingStickerSetsWereUpdated(BadRequest)
@@ -818,114 +878,4 @@ What to do: Telegram's servers say the user deleted their account (USER_DELETED)
 
 ```python
 class UserDeleted(BadRequest)
-```
-
-## `UserIdentifierMustBeNumber`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “user identifier must be a number”: Telegram sends “Bad Request: user identifier must be a Number” (the error catalogue).
-
-What to do: An item of added_user_ids of set_managed_bot_access_settings is neither a number nor a str (a User object or None, for example): pass the int ids of the users, such as user.id.
-
-```python
-class UserIdentifierMustBeNumber(BadRequest)
-```
-
-## `UserIdentifiersAreNotSpecified`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “user identifiers are not specified”: Telegram sends “Bad Request: user identifiers are not specified” (the error catalogue).
-
-What to do: added_user_ids of set_managed_bot_access_settings was sent as an empty str with is_access_restricted True. A list is sent as JSON, an empty one too, so only a hand-built value or bot.call() sends this: pass a list of up to 10 user ids, or leave added_user_ids out.
-
-```python
-class UserIdentifiersAreNotSpecified(BadRequest)
-```
-
-## `UserIsAdministrator`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “user is an administrator of the chat”.
-
-What to do: Administrators cannot be restricted or banned: demote the user first (a bot can demote only administrators it promoted).
-
-```python
-class UserIsAdministrator(BadRequest)
-```
-
-## `UserIsBannedFromChat`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “user is banned from the chat”: Telegram sends “Bad Request: user is banned from the chat” (the error catalogue).
-
-What to do: tdlib was asked to add the account itself to (join) a basic group it is banned from; the Bot API's methods never add members or join chats, so a bot sees this only from a modified Bot API server; ask its operator.
-
-```python
-class UserIsBannedFromChat(BadRequest)
-```
-
-## `UserIsBot`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “user_is_bot”: Telegram sends “Bad Request: USER_IS_BOT” (the error catalogue).
-
-What to do: Telegram's servers refused the request because a user it names is a bot (USER_IS_BOT) where only a human is accepted: check the user_id (or user ids) passed and give a user whose User.is_bot is False. (A message to a bot's private chat gives CantSendToBots instead.)
-
-```python
-class UserIsBot(BadRequest)
-```
-
-## `UserIsDeleted`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “user is deleted”: Telegram sends “Bad Request: user is deleted” (the error catalogue).
-
-What to do: The user the request names has deleted their Telegram account: nothing can be done with them any more; remove the user_id from your records.
-
-```python
-class UserIsDeleted(BadRequest)
-```
-
-## `UserIsInaccessible`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “user is inaccessible”: Telegram sends “Bad Request: user is inaccessible” (the error catalogue).
-
-What to do: tdlib has no access to the user of the request, as the bot has not seen them in an update: take user_id from an update in which that user appeared, such as a message of theirs.
-
-```python
-class UserIsInaccessible(BadRequest)
-```
-
-## `UserIsNotAdministrator`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “user is not an administrator”: Telegram sends “Bad Request: user is not an administrator” (the error catalogue).
-
-What to do: user_id of set_chat_administrator_custom_title is no administrator of the chat (a member, a restricted or banned user, or one not in the chat): promote the user with promote_chat_member first, then set the title.
-
-```python
-class UserIsNotAdministrator(BadRequest)
-```
-
-## `UserIsNotBot`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “user is not a bot”: Telegram sends “Bad Request: user is not a bot” (the error catalogue).
-
-What to do: The request names a user account where tdlib needs a bot: pass the user_id of a bot there (a User whose is_bot is True).
-
-```python
-class UserIsNotBot(BadRequest)
-```
-
-## `UserNotFound`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “user not found”.
-
-What to do: The user_id is wrong or unknown to the bot: take ids from updates the bot received, not from other bots or clients.
-
-```python
-class UserNotFound(BadRequest)
-```
-
-## `UserNotParticipant`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “user_not_participant”: Telegram sends “Bad Request: USER_NOT_PARTICIPANT” (the error catalogue).
-
-What to do: Telegram's servers say the user, or the bot itself, is not a member of the chat (USER_NOT_PARTICIPANT): check the membership with get_chat_member, and skip the call for someone who already left.
-
-```python
-class UserNotParticipant(BadRequest)
 ```

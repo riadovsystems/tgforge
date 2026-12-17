@@ -1,5 +1,45 @@
 # Errors (7)
 
+## `InvalidProfilePhotoTypeSpecified`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “invalid profile photo type specified”: Telegram sends “Bad Request: invalid profile photo type specified” (the error catalogue).
+
+What to do: The type of photo of set_my_profile_photo or set_business_account_profile_photo is neither "static" nor "animated". InputProfilePhotoStatic and InputProfilePhotoAnimated send their type themselves, so a hand-built dict or str was sent (bot.call()): pass one of them.
+
+```python
+class InvalidProfilePhotoTypeSpecified(BadRequest)
+```
+
+## `InvalidProfileTabSpecifiedForChat`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “invalid profile tab specified for the chat”: Telegram sends “Bad Request: invalid profile tab specified for the chat” (the error catalogue).
+
+What to do: tdlib got a profile tab this chat can't show; only user accounts choose the tabs of a profile and tdlib refuses those requests to bots first, so no Bot API method is known to cause it.
+
+```python
+class InvalidProfileTabSpecifiedForChat(BadRequest)
+```
+
+## `InvalidQueryResultSpecified`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “invalid query result specified”: Telegram sends “Bad Request: invalid query result specified” (the error catalogue).
+
+What to do: result of answer_chat_join_request_query is none of "approve", "decline" and "queue" (the Bot API server ignores their case and surrounding spaces): pass one of them.
+
+```python
+class InvalidQueryResultSpecified(BadRequest)
+```
+
+## `InvalidRandomId`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “invalid random_id”: Telegram sends “Bad Request: invalid random_id” (the error catalogue).
+
+What to do: Only an incoming secret chat message with a zero random_id gives this, inside tdlib and not as the answer to any request (bots have no secret chats), so the Bot API never returns it.
+
+```python
+class InvalidRandomId(BadRequest)
+```
+
 ## `InvalidReactionTypeSpecified`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't parse reactiontype: …invalid reaction type specified”, the text of `CantParseReactionType` around “Bad Request: invalid reaction type specified” (directly or inside another text it wraps), or that text alone (the error catalogue).
@@ -24,7 +64,7 @@ class InvalidReactionsSpecified(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “invalid receiver_user_id specified”: Telegram sends “Bad Request: invalid receiver_user_id specified” (the error catalogue).
 
-What to do: receiver_user_id of edit_ephemeral_message_text, edit_ephemeral_message_media, edit_ephemeral_message_caption, edit_ephemeral_message_reply_markup or delete_ephemeral_message is missing, 0, negative or no integer: pass the id of the user who received the ephemeral message.
+What to do: receiver_user_id of edit_ephemeral_message_text, edit_ephemeral_message_media, edit_ephemeral_message_caption, edit_ephemeral_message_reply_markup or delete_ephemeral_message is missing, 0, negative or no integer: pass the id of the user who received the ephemeral message. A send method also reads a top-level receiver_user_id, which its docs don't list (only bot.call() sends it), with the same check: give the receiver in ephemeral_message_parameters instead, as EphemeralMessageParameters(receiver_user_id=user.id).
 
 ```python
 class InvalidReceiverUserIdSpecified(BadRequest)
@@ -504,7 +544,7 @@ class KeyboardButtonMustBeStringOrObject(CantParseReplyKeyboardButton)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “keyboard button text must be encoded in utf-8”: Telegram sends “Bad Request: keyboard button text must be encoded in UTF-8” (the error catalogue).
 
-What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in the text of a reply keyboard button (a KeyboardButton, or the button of save_prepared_keyboard_button): the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
+What to do: tgforge encodes every str it gets as valid UTF-8 (one it can't encode raises UnicodeEncodeError before any request), so the text of a reply keyboard button arrived as JSON text written outside tgforge: reply_markup, or button of save_prepared_keyboard_button, passed as a str, e.g. made with json.dumps, whose text holds a \uD800-\uDFFF escape that is not part of a pair, which the Bot API server decodes to invalid UTF-8. Pass ReplyKeyboardMarkup and KeyboardButton objects, or plain text as its text.
 
 ```python
 class KeyboardButtonTextMustBeEncodedInUtf8(BadRequest)
@@ -514,7 +554,7 @@ class KeyboardButtonTextMustBeEncodedInUtf8(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “keyboard button text must be non-empty”: Telegram sends “Bad Request: keyboard button text must be non-empty” (the error catalogue).
 
-What to do: A reply keyboard button has an icon_custom_emoji_id but an empty text (a button with neither is left out without an error), or the button of save_prepared_keyboard_button has an empty text: give the button a text.
+What to do: The text of a reply keyboard button is empty once tdlib removed the characters it drops from strings (carriage returns and a few invisible Unicode characters), or empty with an icon_custom_emoji_id set (a button with an empty text and no icon is left out without an error), or the button of save_prepared_keyboard_button has an empty text: give the button a visible text.
 
 ```python
 class KeyboardButtonTextMustBeNonEmpty(BadRequest)
@@ -544,7 +584,7 @@ class KeywordMustBeString(CantParseSticker)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “keywords must be encoded in utf-8”: Telegram sends “Bad Request: keywords must be encoded in UTF-8” (the error catalogue).
 
-What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in the keywords of an InputSticker: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
+What to do: tgforge encodes every str it gets as valid UTF-8 (one it can't encode raises UnicodeEncodeError before any request), so the keywords of an InputSticker arrived as JSON text written outside tgforge: sticker of add_sticker_to_set or replace_sticker_in_set, or stickers of create_new_sticker_set, passed as a str, e.g. made with json.dumps, whose keywords hold a \uD800-\uDFFF escape that is not part of a pair, which the Bot API server decodes to invalid UTF-8 (keywords of set_sticker_keywords with such an escape raise StringsMustBeEncodedInUtf8 instead). Pass InputSticker objects, or keywords of plain text.
 
 ```python
 class KeywordsMustBeEncodedInUtf8(BadRequest)
@@ -574,7 +614,7 @@ class LabeledPriceMustBeObject(CantParseLabeledPrice)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “language must be encoded in utf-8”: Telegram sends “Bad Request: language must be encoded in UTF-8” (the error catalogue).
 
-What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in the language of an InputRichBlockPreformatted: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
+What to do: tgforge encodes every str it gets as valid UTF-8 (one it can't encode raises UnicodeEncodeError before any request), so the language of an InputRichBlockPreformatted arrived as JSON text written outside tgforge: the parameter holding the rich message (rich_message, or results of answer_inline_query with an InputRichMessageContent) passed as a str, e.g. made with json.dumps, whose language holds a \uD800-\uDFFF escape that is not part of a pair, which the Bot API server decodes to invalid UTF-8. Pass InputRichBlockPreformatted objects, or a language of plain text.
 
 ```python
 class LanguageMustBeEncodedInUtf8(BadRequest)
@@ -708,54 +748,4 @@ What to do: A reply keyboard button with request_location was sent to a group, a
 
 ```python
 class LocationCanBeRequestedInPrivateChatsOnly(BadRequest)
-```
-
-## `LocationInvalid`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “location_invalid”: Telegram sends “Bad Request: LOCATION_INVALID” (the error catalogue).
-
-What to do: Telegram's servers refused the file location a file_id holds: take the file_id anew from an update that carries the file, or upload the file again with InputFile.
-
-```python
-class LocationInvalid(BadRequest)
-```
-
-## `LocationMustBeNonEmpty`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “location must be non-empty”: Telegram sends “Bad Request: location must be non-empty” (the error catalogue).
-
-What to do: tdlib got an InlineQueryResultLocation without its point; the Bot API server always builds one from latitude and longitude, so a bot sees this only from a modified Bot API server; ask its operator.
-
-```python
-class LocationMustBeNonEmpty(BadRequest)
-```
-
-## `LoginUrlBotUsernameIsInvalid`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “can't parse inlinekeyboardbutton: …loginurl bot username is invalid”, the text of `CantParseInlineKeyboardButton` around “Bad Request: loginUrl bot username is invalid” (directly or inside another text it wraps), or that text alone (the error catalogue).
-
-What to do: The bot_username of a LoginUrl in an inline keyboard button holds a character other than Latin letters, digits and underscores, or is a bare "@": pass the username of the bot that authorizes the user, with or without "@", or leave bot_username out to use this bot. In a result of answer_inline_query the text comes inside "Can't parse InlineQueryResult: …" and raises CantParseInlineQueryResult, the outermost wrapper.
-
-```python
-class LoginUrlBotUsernameIsInvalid(CantParseInlineKeyboardButton)
-```
-
-## `LongitudeIsEmpty`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “longitude is empty”: Telegram sends “Bad Request: longitude is empty” (the error catalogue).
-
-What to do: longitude of send_location, send_venue or edit_message_live_location is missing (tgforge leaves out a None), an empty str or only spaces: pass the longitude as a float.
-
-```python
-class LongitudeIsEmpty(BadRequest)
-```
-
-## `ManagedBotsCanBeRequestedInPrivateChatsOnly`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “managed bots can be requested in private chats only”: Telegram sends “Bad Request: managed bots can be requested in private chats only” (the error catalogue).
-
-What to do: A reply keyboard button with request_managed_bot was sent to a group, a supergroup or a channel's direct messages chat: such buttons work only in private chats with the bot, so send that keyboard to a private chat, or leave request_managed_bot out.
-
-```python
-class ManagedBotsCanBeRequestedInPrivateChatsOnly(BadRequest)
 ```
