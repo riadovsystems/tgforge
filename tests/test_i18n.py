@@ -613,7 +613,7 @@ def test_a_block_is_rendered_in_a_language() -> None:
     errors = render_block("errors", BLOCK_TEXTS["pl"], english)
     assert errors.startswith("| Błąd | Klasa bazowa | Co mówi Telegram | Co zrobić |\n")
     assert "“chat not found”" in errors
-    assert "[dokumentacji\nbłędów](https://tgforge.riadov.app/reference/errors/)" in errors
+    assert "[dokumentacji referencyjnej\nbłędów](https://tgforge.riadov.app/reference/errors/)" in errors
     assert render_block("filters", BLOCK_TEXTS["uk"], english) == render_block("filters", ENGLISH, english)
     no_header = BLOCK_TEXTS["uk"]._replace(headers={**BLOCK_TEXTS["uk"].headers, "errors": ("Помилка",)})
     with pytest.raises(DocsError, match="a header of 4 cells for 'errors'"):

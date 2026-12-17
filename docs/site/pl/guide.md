@@ -262,7 +262,7 @@ def register_errors(bot: Bot) -> None:
 | `TerminatedByOtherGetUpdates` | `Conflict` (409) | “terminated by other getupdates request” | Another process is polling with the same token: run exactly one instance of the bot, or revoke the token in @BotFather if you do not know where the other one runs. |
 | `WebhookActive` | `Conflict` (409) | “can't use getupdates method while webhook is active” | A webhook is set for this bot: call delete_webhook before long polling, or keep receiving updates through the webhook. |
 
-Pozostałe nazwane błędy (945) z katalogu błędów Telegrama są w [dokumentacji
+Pozostałe nazwane błędy (945) z katalogu błędów Telegrama są w [dokumentacji referencyjnej
 błędów](/reference/errors/), każdy ze wskazówką, co zrobić.
 
 Rozróżniaj niepowodzenia wywołania po klasie: `TelegramError` — Telegram odmówił, nic nie zostało zrobione;

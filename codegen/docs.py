@@ -165,8 +165,8 @@ BLOCK_TEXTS: dict[str, BlockTexts] = {
         },
         required="wymagana",
         or_="lub",
-        errors_pointer="Pozostałe nazwane błędy ({count}) z katalogu błędów Telegrama są w [dokumentacji błędów]"
-        "({link}), każdy ze wskazówką, co zrobić.",
+        errors_pointer="Pozostałe nazwane błędy ({count}) z katalogu błędów Telegrama są w "
+        "[dokumentacji referencyjnej błędów]({link}), każdy ze wskazówką, co zrobić.",
     ),
 }
 """Language → the fixed words of its blocks (DEC-200), written by hand; every translated language of the site has
