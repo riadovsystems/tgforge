@@ -30,6 +30,13 @@ update job; fixes, conveniences and deprecations by hand.
   restricts, promotes and tags in a supergroup (the generated ones used a private chat, where the docs name a group,
   a supergroup or a channel); the subscription link is for 30 days, the one period the docs allow (the generated one
   passed 1 second).
+- Hand-written usage examples of 19 chat settings and info methods: the chat photo, title, description and sticker
+  set, the pins, `leave_chat`, `get_chat`, `get_chat_administrators`, `get_chat_member_count`,
+  `get_chat_share_theme_backdrops`, `get_user_personal_chat_messages`, the user's profile photos and audios,
+  `set_user_emoji_status` and `get_user_chat_boosts`. The examples name the administrator rights their calls need and
+  change and leave a supergroup (the generated ones changed the photo, title, description and sticker set of a
+  private chat and left one, where the docs name a group, a supergroup or a channel, and a supergroup for the sticker
+  set).
 - 5 more named errors, each with a hint saying what to do: texts whose field name the Bot API server takes from a
   default argument or passes on to a helper, `CantParseMessageIdsJsonObject`, `ParameterMediaIsRequired`,
   `ParameterChecklistIsRequired`, `ParameterPaidMediaIsRequired`, `ParameterExtendedMediaIsRequired`, a

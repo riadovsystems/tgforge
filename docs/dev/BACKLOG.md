@@ -2170,9 +2170,18 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     no payload in scope (DEC-129). `edit_chat_invite_link` passes the name and the member limit again with the new
     expiry: the Bot API server sends every setting with the edit (a left-out one is sent empty / 0, Client.cpp
     `process_edit_chat_invite_link_query`), and the example's comment says so.
-  - [ ] Hand examples, batch 5 — chat settings and info: chat photo / title / description / sticker set, pins,
+  - [x] Hand examples, batch 5 — chat settings and info: chat photo / title / description / sticker set, pins,
     `leaveChat`, `getChat`, administrators, member count, theme backdrops, personal chat messages, user profile photos
     and audios, emoji status, chat boosts (about 20), as batch 1. Verified the same way.
+    Done: 19 methods; `get_chat_member` kept its example. The examples name the administrator rights their calls
+    need: `can_change_info` for the photo, title, description and sticker set (the docs' "change the chat title,
+    photo and other settings"; the server checks the same right for the description and the sticker set),
+    `can_pin_messages` in a group or `can_edit_messages` in a channel for the pins, `can_manage_chat` for a user's
+    boosts ("get boost list"). Values an example can't get from the mock (a pinned message's id, a share theme's
+    backdrop id, a custom emoji id, a user id) are literals with a comment naming where they come from
+    (`Message.message_id`, `ChatShareThemeEmoji.background_backdrop_id`, `Sticker.custom_emoji_id`, `User.id`): the
+    mock answers only the example's own call. Optional fields are checked before use (`description`, `photos`,
+    `audios`' titles, `boosts`); the largest photo size is picked by width, not by its place in the list.
   - [ ] Hand examples, batch 6 — forum topics and queries: the 13 forum-topic methods, `answerWidgetQuery`,
     `answerGuestQuery`, `answerInlineQuery`, `answerWebAppQuery`, `savePreparedInlineMessage`,
     `savePreparedKeyboardButton` (about 19), as batch 1. Verified the same way.

@@ -1720,7 +1720,10 @@ Parameters:
 Example:
 
 ```python
-bot.get_user_profile_photos(987654321)
+profile = bot.get_user_profile_photos(987654321, limit=1)  # User.id, e.g. message.from_user.id
+if profile.photos:  # each photo in up to 4 sizes
+    largest = max(profile.photos[0], key=lambda size: size.width)
+    bot.send_photo(123456789, largest.file_id, caption=f"1 of {profile.total_count} photos")
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#getuserprofilephotos)
@@ -1744,7 +1747,9 @@ Parameters:
 Example:
 
 ```python
-bot.get_user_profile_audios(987654321)
+profile = bot.get_user_profile_audios(987654321, limit=5)  # User.id, e.g. message.from_user.id
+titles = [audio.title or audio.file_name or "Untitled" for audio in profile.audios]
+bot.reply_to(message, f"{profile.total_count} audios on your profile:\n" + "\n".join(titles))
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#getuserprofileaudios)
@@ -1773,7 +1778,15 @@ Parameters:
 Example:
 
 ```python
-bot.set_user_emoji_status(987654321)
+import time
+
+# User.id of a user who allowed the bot to manage their emoji status (requestEmojiStatusAccess
+# in the Mini App); Sticker.custom_emoji_id of a custom emoji sticker; for a day
+tea = "5368324170671202286"
+tomorrow = int(time.time()) + 86400
+bot.set_user_emoji_status(
+    987654321, emoji_status_custom_emoji_id=tea, emoji_status_expiration_date=tomorrow
+)
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#setuseremojistatus)
@@ -2434,7 +2447,9 @@ Parameters:
 Example:
 
 ```python
-bot.set_chat_photo(123456789, InputFile(b"example"))
+# uploaded as a file (a file_id or a URL is refused); not in private chats; the bot needs the
+# can_change_info right
+bot.set_chat_photo(-1001234567890, InputFile("tea_club_logo.jpg"))
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#setchatphoto)
@@ -2456,7 +2471,8 @@ Parameters:
 Example:
 
 ```python
-bot.delete_chat_photo(123456789)
+# not in private chats; the bot needs the can_change_info right
+bot.delete_chat_photo(-1001234567890)
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#deletechatphoto)
@@ -2479,7 +2495,8 @@ Parameters:
 Example:
 
 ```python
-bot.set_chat_title(123456789, "example")
+# 1-128 characters; not in private chats; the bot needs the can_change_info right
+bot.set_chat_title(-1001234567890, "Tea Club: spring tasting")
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#setchattitle)
@@ -2502,7 +2519,8 @@ Parameters:
 Example:
 
 ```python
-bot.set_chat_description(123456789)
+# a group, a supergroup or a channel; 0-255 characters; the bot needs the can_change_info right
+bot.set_chat_description(-1001234567890, "Loose-leaf tea lovers. Tastings every Sunday at 11:00.")
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#setchatdescription)
@@ -2533,7 +2551,10 @@ Parameters:
 Example:
 
 ```python
-bot.pin_chat_message(123456789, 42)
+sent = bot.send_message(-1001234567890, "Tasting on Sunday at 11:00. Sign up below!")
+# without a notification to the members (channels and private chats never get one); the bot needs
+# the can_pin_messages right in a group, can_edit_messages in a channel
+bot.pin_chat_message(-1001234567890, sent.message_id, disable_notification=True)
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#pinchatmessage)
@@ -2562,7 +2583,9 @@ Parameters:
 Example:
 
 ```python
-bot.unpin_chat_message(123456789)
+# Message.message_id of the announcement the bot pinned; without it, the most recent pinned message
+# is unpinned; the bot needs the can_pin_messages right in a group, can_edit_messages in a channel
+bot.unpin_chat_message(-1001234567890, 42)
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#unpinchatmessage)
@@ -2584,7 +2607,9 @@ Parameters:
 Example:
 
 ```python
-bot.unpin_all_chat_messages(123456789)
+# clears the list of pinned messages; the bot needs the can_pin_messages right in a group,
+# can_edit_messages in a channel
+bot.unpin_all_chat_messages(-1001234567890)
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#unpinallchatmessages)
@@ -2606,7 +2631,9 @@ Parameters:
 Example:
 
 ```python
-bot.leave_chat(123456789)
+bot.send_message(-1001234567890, "This bot only serves the Tea Club group. Bye!")
+# a group, a supergroup or a channel (for a channel's direct messages chat: leave the channel)
+bot.leave_chat(-1001234567890)
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#leavechat)
@@ -2628,7 +2655,9 @@ Parameters:
 Example:
 
 ```python
-bot.get_chat(123456789)
+chat = bot.get_chat("@teaclub")  # a supergroup or a channel by username; returns a ChatFullInfo
+if chat.description:  # None if the chat has none
+    bot.reply_to(message, f"About {chat.title}: {chat.description}")
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#getchat)
@@ -2651,7 +2680,9 @@ Parameters:
 Example:
 
 ```python
-bot.get_chat_administrators(123456789)
+admins = bot.get_chat_administrators(-1001234567890)  # other bots only with return_bots=True
+names = [admin.user.first_name for admin in admins]
+bot.reply_to(message, "Administrators: " + ", ".join(names))
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#getchatadministrators)
@@ -2673,7 +2704,8 @@ Parameters:
 Example:
 
 ```python
-bot.get_chat_member_count(123456789)
+count = bot.get_chat_member_count(-1001234567890)
+bot.send_message(-1001234567890, f"Welcome! We are {count} tea lovers now")
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#getchatmembercount)
@@ -2716,7 +2748,12 @@ Use this method to get the list of backdrops, which can be used as the backgroun
 Example:
 
 ```python
-bot.get_chat_share_theme_backdrops()
+# ChatShareThemeEmoji.background_backdrop_id of the ChatFullInfo.share_theme get_chat returned
+backdrop_id = 12
+result = bot.get_chat_share_theme_backdrops()
+for backdrop in result.backdrops:
+    if backdrop.id == backdrop_id:
+        bot.reply_to(message, f"The chat's share screen uses the {backdrop.name} backdrop")
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#getchatsharethemebackdrops)
@@ -2739,7 +2776,10 @@ Parameters:
 Example:
 
 ```python
-bot.get_user_personal_chat_messages(987654321, limit=1)
+# User.id, e.g. message.from_user.id: the last messages of the chat the user added to their profile
+posts = bot.get_user_personal_chat_messages(987654321, limit=3)  # 1-20
+texts = [post.text for post in posts if post.text]
+bot.reply_to(message, "\n\n".join(texts) or "No text posts in your personal chat yet")
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#getuserpersonalchatmessages)
@@ -2762,7 +2802,9 @@ Parameters:
 Example:
 
 ```python
-bot.set_chat_sticker_set(123456789, "example")
+# a supergroup only, when get_chat returns can_set_sticker_set=True; StickerSet.name of the set;
+# the bot needs the can_change_info right
+bot.set_chat_sticker_set(-1001234567890, "TeaClubStickers")
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#setchatstickerset)
@@ -2784,7 +2826,9 @@ Parameters:
 Example:
 
 ```python
-bot.delete_chat_sticker_set(123456789)
+# a supergroup only, when get_chat returns can_set_sticker_set=True; the bot needs the
+# can_change_info right
+bot.delete_chat_sticker_set(-1001234567890)
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#deletechatstickerset)
@@ -3195,7 +3239,11 @@ Parameters:
 Example:
 
 ```python
-bot.get_user_chat_boosts(123456789, 987654321)
+# User.id, e.g. message.from_user.id; the bot needs the can_manage_chat right (implied by any
+# other administrator right)
+boosts = bot.get_user_chat_boosts(-1001234567890, 987654321)
+if boosts.boosts:
+    bot.reply_to(message, f"Thanks for {len(boosts.boosts)} boosts! Your discount code: TEA10")
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#getuserchatboosts)
