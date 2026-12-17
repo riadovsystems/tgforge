@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 from codegen.errors_catalogue import read_catalogue
-from codegen.fetch_errors import load_pin
+from codegen.fetch_errors import load_pin, newest
 from codegen.generator import main as generate
 from codegen.parser import render_spec
 from codegen.spec import decode
@@ -26,6 +26,7 @@ from codegen.update import (
     main,
 )
 from fake_github import (
+    CLIENT,
     LATEST,
     NEW,
     OLD,
@@ -412,3 +413,64 @@ def test_errors_diff_names_a_moved_td_commit() -> None:
     )
     removed = errors_diff(old, new, entries, entries[1:])
     assert removed == f"{SOURCES_LINE}\nRemoved errors:\n- 400 `{entries[0].texts[0]}`\n"
+
+
+def _refuse(url: str) -> bytes:
+    raise AssertionError(f"codegen.update --error-sources asked {url}")
+
+
+def _run_fetched(root: Path, tmp_path: Path, sources: Path, codegen: Callable[[], int]) -> tuple[int, Path]:
+    """``codegen.update --error-sources``, as the daily job runs it (DEC-199): no network for the error sources."""
+    page = tmp_path / "page.html"
+    page.write_bytes(PAGE.read_bytes())
+    body = tmp_path / "body.md"
+    argv = ["--html", str(page), "--error-sources", str(sources), "--body", str(body)]
+    return main(argv, root=root, fetch=_no_fetch, opener=_refuse, regenerate=codegen), body
+
+
+def test_error_sources_fetched_by_the_earlier_step_move_the_pin(
+    root: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    errors_repository(root, GIFT)
+    files = recorded_sources()
+    sources = tmp_path / "error_sources"
+    assert newest(sources, root / "spec" / "error_sources.json", FakeGitHub(NEW, files)) == make_pin(NEW, files)
+    code, body = _run_fetched(root, tmp_path, sources, _generator(root, tmp_path))
+    assert code == 0
+    assert load_pin(root / "spec" / "error_sources.json") == make_pin(NEW, files)
+    assert f"{CHANGES_HEADING}\n\n{SOURCES_LINE}" in body.read_text("utf-8")
+    assert capsys.readouterr().out == f"outcome=changed\nversion={VERSION}\ncodegen=success\npositional=success\n"
+
+
+def test_error_sources_found_newest_by_the_earlier_step(
+    root: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    before = _snapshot(root)
+    sources = tmp_path / "error_sources"
+    opener = FakeGitHub(PINNED)
+    assert newest(sources, root / "spec" / "error_sources.json", opener) is None
+    assert opener.urls == [LATEST]
+    codegen = Codegen()
+    code, _ = _run_fetched(root, tmp_path, sources, codegen)
+    assert code == 0
+    assert _snapshot(root) == before
+    assert codegen.calls == 0
+    assert capsys.readouterr().out.startswith("outcome=unchanged\n")
+
+
+def test_error_sources_not_fetched_or_changed_fail_the_run(
+    root: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    errors_repository(root, GIFT)
+    before = _snapshot(root)
+    code, _ = _run_fetched(root, tmp_path, tmp_path / "missing", Codegen())
+    assert code == 1
+    assert "error: fetching the error sources failed: " in capsys.readouterr().err
+    files = recorded_sources()
+    sources = tmp_path / "error_sources"
+    newest(sources, root / "spec" / "error_sources.json", FakeGitHub(NEW, files))
+    (sources / CLIENT).write_bytes(b"changed after the fetch")
+    code, _ = _run_fetched(root, tmp_path, sources, Codegen())
+    assert code == 1
+    assert "not among the fetched error sources" in capsys.readouterr().err  # changed after the fetch: refused
+    assert _snapshot(root) == before

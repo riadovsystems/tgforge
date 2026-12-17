@@ -5904,6 +5904,8 @@ it from a network failure); aborting on a failing codegen (no PR, no record of t
 
 ## DEC-147. `scripts/update_pr.py`: one runner, the bot's branch only, the PR state follows the checks — `active`
 
+→ The token also in the fetch of the error sources, a step before anything is generated: DEC-199.
+
 `python scripts/update_pr.py --outcome OUTCOME [--body FILE] [--check NAME=RESULT ...]` (DEC-143) is the GitHub side of
 the daily job, after `python -m codegen.update` (DEC-146), in the checkout on `main`. Standard library, pyright strict;
 every `git` and `gh` call goes through one injected runner (`(args, stdin) -> Completed`), so the tests record the
@@ -6305,6 +6307,8 @@ external Impressum on riadov.systems (a visitor should not need another site, an
 ## DEC-156. The error catalogue's sources: Client.cpp and td's `td/telegram` sources, one pin, fetched by hand — `active`
 
 → The daily job moves the pin to the newest commit and re-extracts: DEC-186.
+
+→ The REST API calls carry a token when one is set, in the daily job its default token: DEC-199.
 
 → What is read from the sources, what is left out and the real counts: DEC-157.
 
@@ -7825,6 +7829,8 @@ hint is what the rules gave, written down, one more thing to review otherwise); 
 
 → `spec/error_hints_pending.txt` and `--pending` are gone: every entry has its hint, one without fails: DEC-196.
 
+→ The sources are fetched by an earlier step with the token, `codegen.update --error-sources` reads them: DEC-199.
+
 Stage 11 item "Error catalogue in the daily job". Extends DEC-146 (`codegen.update`), DEC-156 (the pin), DEC-185 (the
 names, which it leaves as they are).
 
@@ -8439,3 +8445,44 @@ need one, and a new method's author would start from nothing, looking the requir
 hand. A separate `python -m codegen.examples --draft NAME` (the same draft one command later, a second entry point to
 keep; the failure already names every missing one). Leaving the generated example in place for a new method (it
 would ship a placeholder the docs reject, which the batches removed).
+
+## DEC-199. The daily job's REST API calls carry its default token, in a step of their own before any generated code — `active`
+
+Amends DEC-147 (the token's reach), DEC-156 (no token) and DEC-186 (`codegen.update` fetches the sources).
+
+**The case.** From 2026-12-16 the daily job failed every run with `error: fetching the error sources failed: HTTP
+Error 403: rate limit exceeded` (run 50046620078). `codegen/fetch_errors.py` asked the GitHub REST API without a token:
+60 calls an hour per IP address, and the hosted runners share their addresses, so other people's jobs use the budget
+up. The 403 is the REST API's: the pin was the newest commit (`5df614c`), so the run made one call,
+`latest_commit`, and no download; `raw.githubusercontent.com` takes no token and answers its own throttling with 429,
+never "rate limit exceeded". So the raw downloads stay as they are, without retry or another route (a 429 there would
+fail the run like any network error, and the next day's run tries again).
+
+**Decision.** `fetch_url` sends `Authorization: Bearer <token>` when `GITHUB_TOKEN` (else `GH_TOKEN`, a blank one being
+none) is set, and only to a URL whose host is exactly `api.github.com` (no port, no user part), as an unredirected
+header: urllib copies ordinary headers to a redirect's target, this one it drops. Never to `raw.githubusercontent.com`,
+never printed (an HTTP error names the URL and the reason only). Without a token nothing changes. The job's default
+token reads public repositories with 1000 calls an hour per repository; no permission is added.
+
+**Where the token goes.** Not into the `codegen.update` step: DEC-147's amendment keeps the token, which has
+`contents: write` and more, out of every step that runs freshly generated code, and that step runs `python -m codegen`
+(the generated package imported, in child processes that inherit the environment, and a process of the same user can
+read the step's environment anyway). So the fetch is its own step, right before it and after the copy of
+`scripts/update_pr.py`, the only other one with `github.token`, in its own `env`: `/usr/bin/python3 -I
+codegen/fetch_errors.py --newest --output "$RUNNER_TEMP/error_sources"`. The system interpreter, isolated, runs the
+committed script by path before any generated code or any `uv run` (no `.venv` yet); the script is standard library
+only, so `-I` (no current directory, no script directory on `sys.path`) loses nothing (`tests/test_workflows.py`
+checks its imports). `--newest` (`fetch_errors.newest`) asks for the newest commit and, when it is not the committed
+pin, downloads that commit's sources and writes their pin beside them (`error_sources.json` in the output directory,
+the committed pin untouched; a stale one removed first). `codegen.update --error-sources DIR`
+(`read_error_sources`) then makes no call: no pin there means the pin is the newest; else every file is checked
+against the new pin's SHA-256 (a changed one fails, it is not fetched again) and the catalogue extracted, as before. A
+missing directory fails the run. Without the flag `codegen.update` fetches itself, as before, through the same two
+functions (by hand, with a token if one is set).
+
+**Rejected.** `GITHUB_TOKEN` in the `codegen.update` step (the asked-for fix, but it hands a write token to the step
+DEC-147 keeps it out of); popping it from the environment before `python -m codegen` (the parent processes keep it in
+their environment, readable by the same user); a second job with a read-only token passing the sources as an artifact
+(DEC-147's "second job", more moving parts than one step running committed standard-library code before anything is
+generated, which trusts no more than the last step already does); retrying the 403 (the limit is an hour's, a retry
+waits it out or fails the same).

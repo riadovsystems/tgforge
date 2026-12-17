@@ -4,23 +4,29 @@ Usage::
 
     python -m codegen.fetch_errors [--output DIR]          # download the pinned files, check their SHA-256
     python -m codegen.fetch_errors --pin COMMIT [--output DIR]   # move the pin to a commit of telegram-bot-api
+    python codegen/fetch_errors.py --newest --output DIR         # the daily job: the newest commit's sources, if newer
 
 The sources are ``telegram-bot-api/Client.cpp`` and ``Client.h`` (read for the string defaults of its declarations,
 DEC-157) of tdlib/telegram-bot-api at the pinned commit and every ``td/telegram/*.cpp`` and ``td/telegram/files/*.cpp``
 of tdlib/td at the commit that commit's ``td`` submodule points to, so one pin covers both. The pin is
 ``spec/error_sources.json``; its paths are relative to a checkout of telegram-bot-api with its submodule, so a path
 under ``td/`` is a file of tdlib/td. Files are downloaded from ``raw.githubusercontent.com`` by commit; moving the pin
-also asks the GitHub REST API (no token) for the submodule commit and the file lists of ``td/telegram`` and
-``td/telegram/files``. The downloaded files go to ``build/error_sources/`` (ignored by git) and are never committed;
-only the pin and what the extractor writes are. Like :mod:`codegen.fetch_docs` this runs by hand or in the daily job
-(``codegen.update`` moves the pin to :func:`latest_commit`, DEC-186), never in tests: they pass a fake ``opener``
-(DEC-005)."""
+also asks the GitHub REST API for the submodule commit and the file lists of ``td/telegram`` and
+``td/telegram/files``. A token in ``GITHUB_TOKEN`` (or ``GH_TOKEN``) is sent to ``api.github.com`` only, as
+``Authorization: Bearer``, never to another host and never printed (DEC-199): without one GitHub allows 60 calls an hour
+per IP address, shared by the runners of the daily job. The downloaded files go to ``build/error_sources/`` (ignored
+by git) and are never committed; only the pin and what the extractor writes are. Like :mod:`codegen.fetch_docs` this
+runs by hand or in the daily job (``--newest``, :func:`newest`, read by ``codegen.update --error-sources``, DEC-186,
+DEC-199), never in tests: they pass a fake ``opener`` (DEC-005). Standard library only, so the daily job runs it as a
+script with the system Python before any generated code (DEC-199)."""
 
 from __future__ import annotations
 
 import argparse
 import hashlib
+import http.client
 import json
+import os
 import re
 import sys
 import urllib.parse
@@ -42,6 +48,7 @@ __all__ = [
     "latest_commit",
     "load_pin",
     "make_pin",
+    "newest",
     "raw_url",
     "write_pin",
 ]
@@ -57,7 +64,10 @@ TD_REPOSITORY = "tdlib/td"
 TD_DIRECTORY = "td/telegram"  # in tdlib/td: its top-level *.cpp files are sources
 TD_SUBDIRECTORIES = ("files",)  # and those of these subdirectories (file_id, uploads); not net/ or logevent/
 
-ALLOWED_HOSTS = frozenset({"raw.githubusercontent.com", "api.github.com"})
+API_HOST = "api.github.com"
+ALLOWED_HOSTS = frozenset({"raw.githubusercontent.com", API_HOST})
+TOKEN_VARIABLES = ("GITHUB_TOKEN", "GH_TOKEN")  # the first one set is sent to API_HOST only (DEC-199)
+NEWEST_PIN = "error_sources.json"  # the pin :func:`newest` writes into its output directory
 _COMMIT = re.compile(r"[0-9a-f]{40}")
 
 Opener = Callable[[str], bytes]
@@ -67,12 +77,26 @@ class PinError(Exception):
     """The pin file is malformed, or a downloaded file does not match its SHA-256."""
 
 
+def _token() -> str | None:
+    for name in TOKEN_VARIABLES:
+        value = os.environ.get(name, "").strip()
+        if value:
+            return value
+    return None
+
+
 def fetch_url(url: str, timeout: float = 60.0) -> bytes:
-    """Download one URL of GitHub (raw files or the REST API) and return the bytes."""
+    """Download one URL of GitHub (raw files or the REST API) and return the bytes.
+
+    A REST API call carries the token of :data:`TOKEN_VARIABLES` when one is set (DEC-199), as an unredirected header,
+    so a redirect elsewhere does not carry it; a raw file never does (``raw.githubusercontent.com`` takes no token)."""
     parts = urllib.parse.urlsplit(url)
     if parts.scheme != "https" or parts.hostname not in ALLOWED_HOSTS:
         raise ValueError(f"only https URLs of {', '.join(sorted(ALLOWED_HOSTS))} are allowed: {url}")
     request = urllib.request.Request(url, headers={"User-Agent": "tgforge-codegen"})  # noqa: S310
+    token = _token()
+    if token is not None and parts.netloc == API_HOST:
+        request.add_unredirected_header("Authorization", f"Bearer {token}")
     with urllib.request.urlopen(request, timeout=timeout) as response:  # noqa: S310
         return response.read()
 
@@ -247,14 +271,39 @@ def make_pin(commit: str, output: Path = DEFAULT_OUTPUT, opener: Opener = fetch_
     return Pin(BOT_API_REPOSITORY, commit, TD_REPOSITORY, td_commit, digests)
 
 
+def newest(output: Path, pin_file: Path = PIN_PATH, opener: Opener = fetch_url) -> Pin | None:
+    """The daily job's fetch (DEC-186, DEC-199): ``None`` when the pin is the newest commit of telegram-bot-api (one
+    REST API call); else that commit's sources, downloaded into ``output`` by :func:`make_pin`, and their pin, written
+    to ``output`` / :data:`NEWEST_PIN` (the committed pin is not touched). ``output`` is made and a stale
+    :data:`NEWEST_PIN` in it removed first, so the directory always says what was found."""
+    output.mkdir(parents=True, exist_ok=True)
+    (output / NEWEST_PIN).unlink(missing_ok=True)
+    commit = latest_commit(opener)
+    if commit == load_pin(pin_file).commit:
+        return None
+    pin = make_pin(commit, output, opener)
+    write_pin(pin, output / NEWEST_PIN)
+    return pin
+
+
 def main(argv: list[str] | None = None, opener: Opener = fetch_url) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT, help="where the sources go")
     parser.add_argument("--pin-file", type=Path, default=PIN_PATH, help=argparse.SUPPRESS)
-    parser.add_argument("--pin", metavar="COMMIT", help="move the pin to this commit of telegram-bot-api")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--pin", metavar="COMMIT", help="move the pin to this commit of telegram-bot-api")
+    mode.add_argument(
+        "--newest", action="store_true", help=f"fetch the newest commit's sources and pin into --output/{NEWEST_PIN}"
+    )
     args = parser.parse_args(argv)
     try:
-        if args.pin is not None:
+        if args.newest:
+            found = newest(args.output, args.pin_file, opener)
+            if found is None:
+                print("the pin is the newest commit")
+            else:
+                print(f"newer {found.repository}@{found.commit} (td {found.td_commit}), {len(found.files)} files")
+        elif args.pin is not None:
             pin = make_pin(args.pin, args.output, opener)
             write_pin(pin, args.pin_file)
             print(f"pinned {pin.repository}@{pin.commit} (td {pin.td_commit}), {len(pin.files)} files")
@@ -262,7 +311,7 @@ def main(argv: list[str] | None = None, opener: Opener = fetch_url) -> int:
             pin = load_pin(args.pin_file)
             paths = download(pin, args.output, opener)
             print(f"{len(paths)} files of {pin.repository}@{pin.commit} in {args.output}")
-    except PinError as error:
+    except (PinError, OSError, http.client.HTTPException) as error:  # a network error names the URL, no header
         print(f"error: {error}", file=sys.stderr)
         return 1
     return 0

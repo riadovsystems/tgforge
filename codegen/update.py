@@ -1,11 +1,14 @@
-"""``python -m codegen.update [--html FILE] [--body FILE]``: the local part of the daily update job (DEC-143, DEC-146).
+"""``python -m codegen.update [--html FILE] [--error-sources DIR] [--body FILE]``: the local part of the daily update
+job (DEC-143, DEC-146).
 
 Fetches the Bot API docs page (:mod:`codegen.fetch_docs`) into a temporary file, or takes ``--html``, and parses it
 (:mod:`codegen.parser`). Then it checks the pinned sources of the error catalogue (DEC-156, DEC-186): the newest
 commit of tdlib/telegram-bot-api's default branch (:func:`codegen.fetch_errors.latest_commit`); when it is not the pin
 of ``spec/error_sources.json``, the sources at that commit are fetched (:func:`codegen.fetch_errors.make_pin`) and the
-catalogue re-extracted (:func:`codegen.errors_catalogue.extract`). Every network call is made before anything is
-written. Three outcomes:
+catalogue re-extracted (:func:`codegen.errors_catalogue.extract`). ``--error-sources DIR`` takes what
+``codegen/fetch_errors.py --newest --output DIR`` fetched instead (:func:`read_error_sources`): the daily job fetches
+them in an earlier step, the one with the token for the GitHub REST API, so this one, which runs freshly generated
+code, has none (DEC-147, DEC-199). Every network call is made before anything is written. Three outcomes:
 
 - ``parser-failed``: the parser raised :class:`codegen.parser.DocsParseError` (the page layout changed); the error goes
   to the body file and nothing in the repository changes (the error sources neither);
@@ -47,7 +50,7 @@ from typing import Literal
 from codegen import fetch_docs, fetch_errors
 from codegen.changelog import add_unreleased, spec_diff
 from codegen.errors_catalogue import Entry, extract, read_catalogue, read_sources
-from codegen.fetch_errors import Opener, Pin, PinError, latest_commit, load_pin, make_pin, write_pin
+from codegen.fetch_errors import NEWEST_PIN, Opener, Pin, PinError, download, load_pin, newest, write_pin
 from codegen.generator import python_name, rule_positional
 from codegen.overrides import Overrides
 from codegen.overrides import load as overrides_load
@@ -66,6 +69,7 @@ __all__ = [
     "fetch_error_sources",
     "main",
     "positional_changes",
+    "read_error_sources",
     "update",
 ]
 
@@ -108,11 +112,27 @@ def fetch_error_sources(root: Path, opener: Opener, directory: Path) -> ErrorSou
     """``None`` when the pin under ``root`` is the newest commit of telegram-bot-api; else that commit's sources,
     fetched into ``directory``, its pin and the catalogue extracted from them. Network only, nothing under ``root``
     is written."""
-    committed = load_pin(root / PIN)
-    commit = latest_commit(opener)
-    if commit == committed.commit:
+    newest(directory, root / PIN, opener)
+    return read_error_sources(root, directory)
+
+
+def _not_fetched(url: str) -> bytes:
+    raise PinError(f"{url}: not among the fetched error sources")
+
+
+def read_error_sources(root: Path, directory: Path) -> ErrorSources | None:
+    """What :func:`codegen.fetch_errors.newest` left in ``directory``: ``None`` when it found the pin under ``root``
+    the newest commit (no :data:`~codegen.fetch_errors.NEWEST_PIN` there); else the newer pin and the catalogue
+    extracted from its sources, each checked against its SHA-256 first. No network; a missing ``directory`` (the
+    fetch step did not run) fails."""
+    if not directory.is_dir():
+        raise PinError(f"{directory}: no fetched error sources (codegen/fetch_errors.py --newest --output DIR)")
+    if not (directory / NEWEST_PIN).is_file():
         return None
-    pin = make_pin(commit, directory, opener)
+    pin = load_pin(directory / NEWEST_PIN)
+    if pin.commit == load_pin(root / PIN).commit:
+        return None
+    download(pin, directory, _not_fetched)
     data = json.loads(pin.to_json())
     _, text = extract(read_sources(directory, data), data)
     return ErrorSources(pin, text)
@@ -252,6 +272,12 @@ def main(
     codegen, or a codegen run of their own)."""
     cli = argparse.ArgumentParser(prog="codegen.update", description="The local part of the daily update (DEC-143).")
     cli.add_argument("--html", type=Path, metavar="FILE", help="a recorded docs page instead of fetching it")
+    cli.add_argument(
+        "--error-sources",
+        type=Path,
+        metavar="DIR",
+        help="the error sources fetched by codegen/fetch_errors.py --newest --output DIR instead of fetching them",
+    )
     cli.add_argument("--body", type=Path, metavar="FILE", help="write the PR body or the parser error to FILE")
     args = cli.parse_args(argv)
     with tempfile.TemporaryDirectory() as directory:
@@ -262,7 +288,10 @@ def main(
             return 1
         html = page.read_bytes()
         try:
-            errors = fetch_error_sources(root, opener, Path(directory) / "error_sources")
+            if args.error_sources is not None:
+                errors = read_error_sources(root, args.error_sources)
+            else:
+                errors = fetch_error_sources(root, opener, Path(directory) / "error_sources")
         except (OSError, http.client.HTTPException, PinError, ValueError) as error:
             print(f"error: fetching the error sources failed: {error}", file=sys.stderr)
             return 1

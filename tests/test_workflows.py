@@ -6,6 +6,7 @@ The YAML is parsed with pyyaml; nothing runs on GitHub. PyYAML reads the key ``o
 
 from __future__ import annotations
 
+import ast
 import importlib.util
 import re
 import shlex
@@ -106,16 +107,40 @@ def test_no_secret_but_the_default_token(name: str) -> None:
         assert "token" not in expression or expression.strip() == "github.token", expression
 
 
-def test_update_token_only_in_the_last_step() -> None:
+ERROR_SOURCES = '/usr/bin/python3 -I codegen/fetch_errors.py --newest --output "$RUNNER_TEMP/error_sources"'
+
+
+def test_update_token_only_in_the_last_step_and_the_error_sources_fetch() -> None:
     job = workflow("update.yml")["jobs"]["update"]
     assert "env" not in job
     *earlier, last = job["steps"]
     assert last["env"]["GH_TOKEN"] == "${{ github.token }}"  # noqa: S105 - the expression, not a token
     assert last["env"]["GH_REPO"] == "${{ github.repository }}"  # not the remotes of the checkout
+    # DEC-199: the REST API's limit; committed stdlib code, the system Python isolated, before anything is generated
+    [fetch] = [step for step in earlier if "github.token" in str(step)]
+    assert fetch["env"] == {"GITHUB_TOKEN": "${{ github.token }}"}
+    assert fetch["run"] == ERROR_SOURCES
+    runs = [step.get("run", "") for step in earlier]
+    assert all("uv " not in run for run in runs[: earlier.index(fetch)])
+    assert earlier.index(fetch) == [step.get("id") for step in earlier].index("update") - 1
     for step in earlier:
         assert "GH_TOKEN" not in step.get("env", {}), step.get("name")
-        assert "github.token" not in str(step), step.get("name")
-    assert (WORKFLOWS / "update.yml").read_text(encoding="utf-8").count("github.token") == 1
+    assert (WORKFLOWS / "update.yml").read_text(encoding="utf-8").count("github.token") == 2
+
+
+def test_fetch_errors_runs_as_a_standard_library_script() -> None:
+    """The fetch step runs ``codegen/fetch_errors.py`` by path with ``-I``: it may import nothing of the checkout."""
+    tree = ast.parse((ROOT / "codegen" / "fetch_errors.py").read_text(encoding="utf-8"))
+    imported = {
+        alias.name.split(".")[0] for node in ast.walk(tree) if isinstance(node, ast.Import) for alias in node.names
+    } | {node.module.split(".")[0] for node in ast.walk(tree) if isinstance(node, ast.ImportFrom) and node.module}
+    assert imported <= sys.stdlib_module_names | {"__future__"}, imported
+
+
+def test_update_reads_the_fetched_error_sources() -> None:
+    [update] = [step for step in update_steps() if step.get("id") == "update"]
+    assert '--error-sources "$RUNNER_TEMP/error_sources"' in update["run"]
+    assert "env" not in update
 
 
 def test_update_checkout_keeps_no_credentials() -> None:
@@ -178,13 +203,18 @@ def test_modules_and_scripts_named_in_run_exist() -> None:
                     module = words[index + 1]
                     assert importlib.util.find_spec(module) is not None, module
                     seen.append(module)
-                elif word.startswith("scripts/"):
+                elif word.startswith(("scripts/", "codegen/")):
                     assert (ROOT / word).is_file(), word
                     seen.append(word)
                 elif word.startswith("$RUNNER_TEMP/") and word.endswith(".py"):
                     assert (ROOT / "scripts" / word.removeprefix("$RUNNER_TEMP/")).is_file(), word
                     seen.append(word)
-    assert seen == ["codegen.update", "scripts/build_site.py", "$RUNNER_TEMP/update_pr.py"]
+    assert seen == [
+        "codegen/fetch_errors.py",
+        "codegen.update",
+        "scripts/build_site.py",
+        "$RUNNER_TEMP/update_pr.py",
+    ]
 
 
 def test_the_check_steps_and_their_outcomes() -> None:

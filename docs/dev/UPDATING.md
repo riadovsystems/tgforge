@@ -8,11 +8,11 @@ parser-failure path.
 ## What the daily job does
 
 `.github/workflows/update.yml` runs every day at 05:37 UTC and by hand ("Run workflow" in the Actions tab, or
-`gh workflow run update.yml`), only in `riadovsystems/tgforge` (DEC-148). It runs
-`python -m codegen.update`, which fetches the Bot API docs page and parses it (DEC-146) and checks the pinned sources
-of the error catalogue (DEC-156, DEC-186): it asks GitHub for the newest commit of tdlib/telegram-bot-api's default
-branch, and when that is not the pin of `spec/error_sources.json`, fetches the sources at that commit and
-re-extracts the catalogue. Then `scripts/update_pr.py`, the GitHub side (DEC-147). One of four things happens:
+`gh workflow run update.yml`), only in `riadovsystems/tgforge` (DEC-148). First `codegen/fetch_errors.py --newest`
+checks the pinned sources of the error catalogue (DEC-156, DEC-186): it asks GitHub's REST API, with the job's default
+token (DEC-199), for the newest commit of tdlib/telegram-bot-api's default branch, and when that is not the pin of
+`spec/error_sources.json`, fetches the sources at that commit. Then `python -m codegen.update` fetches the Bot API
+docs page and parses it (DEC-146) and re-extracts the catalogue from the fetched sources. Then `scripts/update_pr.py`, the GitHub side (DEC-147). One of four things happens:
 
 - **unchanged**: the new spec is byte for byte `spec/bot_api.json` and the pin is the newest commit. Nothing is
   committed (a page that changed without changing the spec is not committed either). If a parser issue is open, it
@@ -33,8 +33,8 @@ re-extracts the catalogue. Then `scripts/update_pr.py`, the GitHub side (DEC-147
 - **parser-failed**: Telegram changed the page layout and the parser raised `DocsParseError`. Nothing is committed and
   no PR is opened; one issue with the label `bot-api-parser` ("The Bot API docs parser failed") is opened, or
   commented with the new error and the run link. See [The parser failed](#the-parser-failed).
-- **the run fails**: the page or the error sources could not be fetched (network, or GitHub's API limit of 60
-  unauthenticated calls an hour). Nothing is written. GitHub e-mails the maintainer about the failed run; the next
+- **the run fails**: the page or the error sources could not be fetched (network, or GitHub's REST API limit, 1000
+  calls an hour for the job's token). Nothing is written. GitHub e-mails the maintainer about the failed run; the next
   day's run tries again.
 
 A new error text gets no class until it has a hand-written hint, and `python -m codegen` fails until it has one,

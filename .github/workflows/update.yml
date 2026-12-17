@@ -3,7 +3,8 @@ name: update
 # The daily Bot API docs update (DEC-143, DEC-146, DEC-147): fetch and parse the docs page; on a changed spec
 # regenerate, run the checks and open or update one PR on auto/bot-api-update (a draft when a check failed), then
 # dispatch ci.yml on it; on a parser failure open or comment one issue. Only the default token, no other secret, and
-# only in the last step: the earlier ones run freshly generated code, the last one only its own copy of the script.
+# only in two steps that run no generated code: the fetch of the error sources, before anything is generated (the
+# GitHub REST API's limit, DEC-199), and the last one, its own copy of the script; the steps between run fresh code.
 # No event or step-output expression inside a run: script: they reach the scripts through env.
 
 on:
@@ -36,9 +37,13 @@ jobs:
           python-version: "3.13"
       - name: Copy scripts/update_pr.py out of the checkout before any generated code runs (DEC-147)
         run: cp scripts/update_pr.py "$RUNNER_TEMP/update_pr.py"
+      - name: The newest error sources, before any generated code runs (the committed stdlib script, DEC-199)
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: /usr/bin/python3 -I codegen/fetch_errors.py --newest --output "$RUNNER_TEMP/error_sources"
       - name: Fetch, parse and regenerate (codegen.update, DEC-146); a fetch failure fails the run
         id: update
-        run: uv run --locked --group dev python -m codegen.update --body "$RUNNER_TEMP/update-body.md"
+        run: uv run --locked --group dev python -m codegen.update --error-sources "$RUNNER_TEMP/error_sources" --body "$RUNNER_TEMP/update-body.md"
       - name: ruff format
         id: format
         if: steps.update.outputs.outcome == 'changed'
