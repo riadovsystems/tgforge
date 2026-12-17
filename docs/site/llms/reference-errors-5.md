@@ -784,7 +784,7 @@ class InlineButtonMustBeObject(CantParseInputRichBlock)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “inline keyboard button copied text must be encoded in utf-8”: Telegram sends “Bad Request: inline keyboard button copied text must be encoded in UTF-8” (the error catalogue).
 
-What to do: tgforge encodes every str it gets as valid UTF-8 (one it can't encode raises UnicodeEncodeError before any request), so copy_text.text of an inline keyboard button or a RichMessageButton arrived as JSON text written outside tgforge: reply_markup, or another parameter that holds the button (results of answer_inline_query, or the rich_message holding a RichMessageButton), passed as a str, e.g. made with json.dumps, whose copy_text.text holds a \uD800-\uDFFF escape that is not part of a pair, which the Bot API server decodes to invalid UTF-8. Pass InlineKeyboardMarkup objects, or a copy_text.text of plain text.
+What to do: tgforge encodes every str it gets as valid UTF-8 (one it can't encode raises UnicodeEncodeError before any request), so copy_text.text of an inline keyboard button or a RichMessageButton arrived as JSON text written outside tgforge: reply_markup, or another parameter that holds the button (results of answer_inline_query, or result of save_prepared_inline_message, answer_web_app_query or answer_guest_query, or the rich_message holding a RichMessageButton), passed as a str, e.g. made with json.dumps, whose copy_text.text holds a \uD800-\uDFFF escape that is not part of a pair, which the Bot API server decodes to invalid UTF-8. Pass InlineKeyboardMarkup objects, or a copy_text.text of plain text.
 
 ```python
 class InlineKeyboardButtonCopiedTextMustBeEncodedInUtf8(BadRequest)
@@ -804,7 +804,7 @@ class InlineKeyboardButtonError(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “inline keyboard button forward text must be encoded in utf-8”: Telegram sends “Bad Request: inline keyboard button forward text must be encoded in UTF-8” (the error catalogue).
 
-What to do: tgforge encodes every str it gets as valid UTF-8 (one it can't encode raises UnicodeEncodeError before any request), so login_url.forward_text of an inline keyboard button or a RichMessageButton arrived as JSON text written outside tgforge: reply_markup, or another parameter that holds the button (results of answer_inline_query, or the rich_message holding a RichMessageButton), passed as a str, e.g. made with json.dumps, whose login_url.forward_text holds a \uD800-\uDFFF escape that is not part of a pair, which the Bot API server decodes to invalid UTF-8. Pass InlineKeyboardMarkup objects, or a login_url.forward_text of plain text.
+What to do: tgforge encodes every str it gets as valid UTF-8 (one it can't encode raises UnicodeEncodeError before any request), so login_url.forward_text of an inline keyboard button or a RichMessageButton arrived as JSON text written outside tgforge: reply_markup, or another parameter that holds the button (results of answer_inline_query, or result of save_prepared_inline_message, answer_web_app_query or answer_guest_query, or the rich_message holding a RichMessageButton), passed as a str, e.g. made with json.dumps, whose login_url.forward_text holds a \uD800-\uDFFF escape that is not part of a pair, which the Bot API server decodes to invalid UTF-8. Pass InlineKeyboardMarkup objects, or a login_url.forward_text of plain text.
 
 ```python
 class InlineKeyboardButtonForwardTextMustBeEncodedInUtf8(BadRequest)

@@ -1,5 +1,15 @@
 # Errors (10)
 
+## `RemoteFileIdentifierMustBeNonEmpty`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “remote file identifier must be non-empty”: Telegram sends “Bad Request: remote file identifier must be non-empty” (the error catalogue).
+
+What to do: An InlineQueryResultCached* result (of answer_inline_query, save_prepared_inline_message, answer_web_app_query or answer_guest_query) has an empty photo_file_id, gif_file_id, mpeg4_file_id, sticker_file_id, video_file_id, audio_file_id, voice_file_id or document_file_id: pass the file_id of a file the bot received or uploaded.
+
+```python
+class RemoteFileIdentifierMustBeNonEmpty(BadRequest)
+```
+
 ## `RepeatedScheduledMessagesArentSupported`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “repeated scheduled messages aren't supported”: Telegram sends “Bad Request: repeated scheduled messages aren't supported” (the error catalogue).
@@ -664,7 +674,7 @@ class StreetLineMustBeEncodedInUtf8(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “strings must be encoded in utf-8”: Telegram sends “Bad Request: strings must be encoded in UTF-8” (the error catalogue).
 
-What to do: tgforge encodes every str it gets as valid UTF-8 (one it can't encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in a string that arrived as JSON text written outside tgforge, such as the title, description or URLs of an inline query result, the text of answer_inline_query's button, the html or markdown of an InputRichMessage or a keyword of set_sticker_keywords: the parameter holding it (results or button of answer_inline_query, result of save_prepared_inline_message, answer_web_app_query or answer_guest_query, rich_message, keywords) passed as a str, e.g. made with json.dumps, holding a \uD800-\uDFFF escape that is not part of a pair, which the Bot API server decodes to invalid UTF-8; pass tgforge objects, or strings of plain text. In a str parameter of the method itself, the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
+What to do: tgforge encodes every str it gets as valid UTF-8 (one it can't encode raises UnicodeEncodeError before any request), so the invalid UTF-8 came in JSON text written outside tgforge: an object or list parameter passed as a str, e.g. made with json.dumps, holding a \uD800-\uDFFF escape that is not part of a pair, which the Bot API server decodes to invalid UTF-8, such as results or button of answer_inline_query (or result of save_prepared_inline_message, answer_web_app_query or answer_guest_query), rich_message, keywords of set_sticker_keywords, or a caption or text without parse_mode inside media, options, reply_parameters or checklist. Pass tgforge objects, or strings of plain text. In a str parameter of the method itself, the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
 
 ```python
 class StringsMustBeEncodedInUtf8(BadRequest)

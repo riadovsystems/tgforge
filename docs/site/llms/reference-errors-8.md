@@ -1,5 +1,15 @@
 # Errors (8)
 
+## `LocationCanBeRequestedInPrivateChatsOnly`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “location can be requested in private chats only”: Telegram sends “Bad Request: location can be requested in private chats only” (the error catalogue).
+
+What to do: A reply keyboard button with request_location was sent to a group, a supergroup or a channel's direct messages chat: such buttons work only in private chats with the bot, so send that keyboard to a private chat, or leave request_location out.
+
+```python
+class LocationCanBeRequestedInPrivateChatsOnly(BadRequest)
+```
+
 ## `LocationInvalid`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “location_invalid”: Telegram sends “Bad Request: LOCATION_INVALID” (the error catalogue).
@@ -908,14 +918,4 @@ What to do: The bot may not write in this chat (it is restricted, or only admini
 
 ```python
 class NoWriteAccess(BadRequest)
-```
-
-## `NonAnonymousPollsCantBeSentToChannelChats`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “non-anonymous polls can't be sent to channel chats”: Telegram sends “Bad Request: non-anonymous polls can't be sent to channel chats” (the error catalogue).
-
-What to do: Polls in channels are always anonymous: send_poll got is_anonymous=False for a channel (leave it out or pass True there), or forward_message(s) or copy_message(s) would put a non-anonymous poll into a channel.
-
-```python
-class NonAnonymousPollsCantBeSentToChannelChats(BadRequest)
 ```

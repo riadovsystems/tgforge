@@ -7718,19 +7718,21 @@ class InlineKeyboardButtonCopiedTextMustBeEncodedInUtf8(BadRequest):
 
     Hint: tgforge encodes every str it gets as valid UTF-8 (one it can't encode raises UnicodeEncodeError before any
     request), so copy_text.text of an inline keyboard button or a RichMessageButton arrived as JSON text written outside
-    tgforge: reply_markup, or another parameter that holds the button (results of answer_inline_query, or the
-    rich_message holding a RichMessageButton), passed as a str, e.g. made with json.dumps, whose copy_text.text holds a
-    \\uD800-\\uDFFF escape that is not part of a pair, which the Bot API server decodes to invalid UTF-8. Pass
-    InlineKeyboardMarkup objects, or a copy_text.text of plain text.
+    tgforge: reply_markup, or another parameter that holds the button (results of answer_inline_query, or result of
+    save_prepared_inline_message, answer_web_app_query or answer_guest_query, or the rich_message holding a
+    RichMessageButton), passed as a str, e.g. made with json.dumps, whose copy_text.text holds a \\uD800-\\uDFFF escape
+    that is not part of a pair, which the Bot API server decodes to invalid UTF-8. Pass InlineKeyboardMarkup objects, or
+    a copy_text.text of plain text.
     """
 
     hint: ClassVar[str] = (
         "tgforge encodes every str it gets as valid UTF-8 (one it can't encode raises UnicodeEncodeError before any "
         "request), so copy_text.text of an inline keyboard button or a RichMessageButton arrived as JSON text written "
         "outside tgforge: reply_markup, or another parameter that holds the button (results of answer_inline_query, or "
-        "the rich_message holding a RichMessageButton), passed as a str, e.g. made with json.dumps, whose "
-        "copy_text.text holds a \\uD800-\\uDFFF escape that is not part of a pair, which the Bot API server decodes to "
-        "invalid UTF-8. Pass InlineKeyboardMarkup objects, or a copy_text.text of plain text."
+        "result of save_prepared_inline_message, answer_web_app_query or answer_guest_query, or the rich_message "
+        "holding a RichMessageButton), passed as a str, e.g. made with json.dumps, whose copy_text.text holds a "
+        "\\uD800-\\uDFFF escape that is not part of a pair, which the Bot API server decodes to invalid UTF-8. Pass "
+        "InlineKeyboardMarkup objects, or a copy_text.text of plain text."
     )
 
 
@@ -7741,20 +7743,21 @@ class InlineKeyboardButtonForwardTextMustBeEncodedInUtf8(BadRequest):
 
     Hint: tgforge encodes every str it gets as valid UTF-8 (one it can't encode raises UnicodeEncodeError before any
     request), so login_url.forward_text of an inline keyboard button or a RichMessageButton arrived as JSON text written
-    outside tgforge: reply_markup, or another parameter that holds the button (results of answer_inline_query, or the
-    rich_message holding a RichMessageButton), passed as a str, e.g. made with json.dumps, whose login_url.forward_text
-    holds a \\uD800-\\uDFFF escape that is not part of a pair, which the Bot API server decodes to invalid UTF-8. Pass
-    InlineKeyboardMarkup objects, or a login_url.forward_text of plain text.
+    outside tgforge: reply_markup, or another parameter that holds the button (results of answer_inline_query, or result
+    of save_prepared_inline_message, answer_web_app_query or answer_guest_query, or the rich_message holding a
+    RichMessageButton), passed as a str, e.g. made with json.dumps, whose login_url.forward_text holds a \\uD800-\\uDFFF
+    escape that is not part of a pair, which the Bot API server decodes to invalid UTF-8. Pass InlineKeyboardMarkup
+    objects, or a login_url.forward_text of plain text.
     """
 
     hint: ClassVar[str] = (
         "tgforge encodes every str it gets as valid UTF-8 (one it can't encode raises UnicodeEncodeError before any "
         "request), so login_url.forward_text of an inline keyboard button or a RichMessageButton arrived as JSON text "
         "written outside tgforge: reply_markup, or another parameter that holds the button (results of "
-        "answer_inline_query, or the rich_message holding a RichMessageButton), passed as a str, e.g. made with "
-        "json.dumps, whose login_url.forward_text holds a \\uD800-\\uDFFF escape that is not part of a pair, which the "
-        "Bot API server decodes to invalid UTF-8. Pass InlineKeyboardMarkup objects, or a login_url.forward_text of "
-        "plain text."
+        "answer_inline_query, or result of save_prepared_inline_message, answer_web_app_query or answer_guest_query, "
+        "or the rich_message holding a RichMessageButton), passed as a str, e.g. made with json.dumps, whose "
+        "login_url.forward_text holds a \\uD800-\\uDFFF escape that is not part of a pair, which the Bot API server "
+        "decodes to invalid UTF-8. Pass InlineKeyboardMarkup objects, or a login_url.forward_text of plain text."
     )
 
 
@@ -7781,19 +7784,21 @@ class InlineKeyboardButtonLoginUrlMustBeEncodedInUtf8(BadRequest):
 
     Hint: tgforge encodes every str it gets as valid UTF-8 (one it can't encode raises UnicodeEncodeError before any
     request), so login_url.url of an inline keyboard button or a RichMessageButton arrived as JSON text written outside
-    tgforge: reply_markup, or another parameter that holds the button (results of answer_inline_query, or the
-    rich_message holding a RichMessageButton), passed as a str, e.g. made with json.dumps, whose login_url.url holds a
-    \\uD800-\\uDFFF escape that is not part of a pair, which the Bot API server decodes to invalid UTF-8. Pass
-    InlineKeyboardMarkup objects, or a login_url.url of plain text.
+    tgforge: reply_markup, or another parameter that holds the button (results of answer_inline_query, or result of
+    save_prepared_inline_message, answer_web_app_query or answer_guest_query, or the rich_message holding a
+    RichMessageButton), passed as a str, e.g. made with json.dumps, whose login_url.url holds a \\uD800-\\uDFFF escape
+    that is not part of a pair, which the Bot API server decodes to invalid UTF-8. Pass InlineKeyboardMarkup objects, or
+    a login_url.url of plain text.
     """
 
     hint: ClassVar[str] = (
         "tgforge encodes every str it gets as valid UTF-8 (one it can't encode raises UnicodeEncodeError before any "
         "request), so login_url.url of an inline keyboard button or a RichMessageButton arrived as JSON text written "
         "outside tgforge: reply_markup, or another parameter that holds the button (results of answer_inline_query, or "
-        "the rich_message holding a RichMessageButton), passed as a str, e.g. made with json.dumps, whose "
-        "login_url.url holds a \\uD800-\\uDFFF escape that is not part of a pair, which the Bot API server decodes to "
-        "invalid UTF-8. Pass InlineKeyboardMarkup objects, or a login_url.url of plain text."
+        "result of save_prepared_inline_message, answer_web_app_query or answer_guest_query, or the rich_message "
+        "holding a RichMessageButton), passed as a str, e.g. made with json.dumps, whose login_url.url holds a "
+        "\\uD800-\\uDFFF escape that is not part of a pair, which the Bot API server decodes to invalid UTF-8. Pass "
+        "InlineKeyboardMarkup objects, or a login_url.url of plain text."
     )
 
 
@@ -7804,19 +7809,22 @@ class InlineKeyboardButtonSwitchInlineQueryMustBeEncoded(BadRequest):
 
     Hint: tgforge encodes every str it gets as valid UTF-8 (one it can't encode raises UnicodeEncodeError before any
     request), so the query of a switch_inline_query, switch_inline_query_current_chat or switch_inline_query_chosen_chat
-    button arrived as JSON text written outside tgforge: reply_markup, or another parameter that holds the button
-    (results of answer_inline_query), passed as a str, e.g. made with json.dumps, whose query holds a \\uD800-\\uDFFF
-    escape that is not part of a pair, which the Bot API server decodes to invalid UTF-8. Pass InlineKeyboardMarkup
-    objects, or a query of plain text.
+    button (of an inline keyboard or a RichMessageButton) arrived as JSON text written outside tgforge: reply_markup, or
+    another parameter that holds the button (results of answer_inline_query, or result of save_prepared_inline_message,
+    answer_web_app_query or answer_guest_query, or the rich_message holding a RichMessageButton), passed as a str, e.g.
+    made with json.dumps, whose query holds a \\uD800-\\uDFFF escape that is not part of a pair, which the Bot API
+    server decodes to invalid UTF-8. Pass InlineKeyboardMarkup objects, or a query of plain text.
     """
 
     hint: ClassVar[str] = (
         "tgforge encodes every str it gets as valid UTF-8 (one it can't encode raises UnicodeEncodeError before any "
         "request), so the query of a switch_inline_query, switch_inline_query_current_chat or "
-        "switch_inline_query_chosen_chat button arrived as JSON text written outside tgforge: reply_markup, or another "
-        "parameter that holds the button (results of answer_inline_query), passed as a str, e.g. made with json.dumps, "
-        "whose query holds a \\uD800-\\uDFFF escape that is not part of a pair, which the Bot API server decodes to "
-        "invalid UTF-8. Pass InlineKeyboardMarkup objects, or a query of plain text."
+        "switch_inline_query_chosen_chat button (of an inline keyboard or a RichMessageButton) arrived as JSON text "
+        "written outside tgforge: reply_markup, or another parameter that holds the button (results of "
+        "answer_inline_query, or result of save_prepared_inline_message, answer_web_app_query or answer_guest_query, "
+        "or the rich_message holding a RichMessageButton), passed as a str, e.g. made with json.dumps, whose query "
+        "holds a \\uD800-\\uDFFF escape that is not part of a pair, which the Bot API server decodes to invalid UTF-8. "
+        "Pass InlineKeyboardMarkup objects, or a query of plain text."
     )
 
 
@@ -7826,17 +7834,19 @@ class InlineKeyboardButtonTextMustBeEncodedInUtf8(BadRequest):
 
     Hint: tgforge encodes every str it gets as valid UTF-8 (one it can't encode raises UnicodeEncodeError before any
     request), so the text of an inline keyboard button arrived as JSON text written outside tgforge: reply_markup, or
-    another parameter that holds the button (results of answer_inline_query), passed as a str, e.g. made with
-    json.dumps, whose text holds a \\uD800-\\uDFFF escape that is not part of a pair, which the Bot API server decodes
-    to invalid UTF-8. Pass InlineKeyboardMarkup objects, or plain text as its text.
+    another parameter that holds the button (results of answer_inline_query, or result of save_prepared_inline_message,
+    answer_web_app_query or answer_guest_query), passed as a str, e.g. made with json.dumps, whose text holds a
+    \\uD800-\\uDFFF escape that is not part of a pair, which the Bot API server decodes to invalid UTF-8. Pass
+    InlineKeyboardMarkup objects, or plain text as its text.
     """
 
     hint: ClassVar[str] = (
         "tgforge encodes every str it gets as valid UTF-8 (one it can't encode raises UnicodeEncodeError before any "
         "request), so the text of an inline keyboard button arrived as JSON text written outside tgforge: "
-        "reply_markup, or another parameter that holds the button (results of answer_inline_query), passed as a str, "
-        "e.g. made with json.dumps, whose text holds a \\uD800-\\uDFFF escape that is not part of a pair, which the "
-        "Bot API server decodes to invalid UTF-8. Pass InlineKeyboardMarkup objects, or plain text as its text."
+        "reply_markup, or another parameter that holds the button (results of answer_inline_query, or result of "
+        "save_prepared_inline_message, answer_web_app_query or answer_guest_query), passed as a str, e.g. made with "
+        "json.dumps, whose text holds a \\uD800-\\uDFFF escape that is not part of a pair, which the Bot API server "
+        "decodes to invalid UTF-8. Pass InlineKeyboardMarkup objects, or plain text as its text."
     )
 
 
@@ -7893,19 +7903,21 @@ class InlineKeyboardButtonWebAppUrlMustBeEncodedInUtf8(BadRequest):
 
     Hint: tgforge encodes every str it gets as valid UTF-8 (one it can't encode raises UnicodeEncodeError before any
     request), so web_app.url of an inline keyboard button or a RichMessageButton arrived as JSON text written outside
-    tgforge: reply_markup, or another parameter that holds the button (results of answer_inline_query, or the
-    rich_message holding a RichMessageButton), passed as a str, e.g. made with json.dumps, whose web_app.url holds a
-    \\uD800-\\uDFFF escape that is not part of a pair, which the Bot API server decodes to invalid UTF-8. Pass
-    InlineKeyboardMarkup objects, or a web_app.url of plain text.
+    tgforge: reply_markup, or another parameter that holds the button (results of answer_inline_query, or result of
+    save_prepared_inline_message, answer_web_app_query or answer_guest_query, or the rich_message holding a
+    RichMessageButton), passed as a str, e.g. made with json.dumps, whose web_app.url holds a \\uD800-\\uDFFF escape
+    that is not part of a pair, which the Bot API server decodes to invalid UTF-8. Pass InlineKeyboardMarkup objects, or
+    a web_app.url of plain text.
     """
 
     hint: ClassVar[str] = (
         "tgforge encodes every str it gets as valid UTF-8 (one it can't encode raises UnicodeEncodeError before any "
         "request), so web_app.url of an inline keyboard button or a RichMessageButton arrived as JSON text written "
         "outside tgforge: reply_markup, or another parameter that holds the button (results of answer_inline_query, or "
-        "the rich_message holding a RichMessageButton), passed as a str, e.g. made with json.dumps, whose web_app.url "
-        "holds a \\uD800-\\uDFFF escape that is not part of a pair, which the Bot API server decodes to invalid UTF-8. "
-        "Pass InlineKeyboardMarkup objects, or a web_app.url of plain text."
+        "result of save_prepared_inline_message, answer_web_app_query or answer_guest_query, or the rich_message "
+        "holding a RichMessageButton), passed as a str, e.g. made with json.dumps, whose web_app.url holds a "
+        "\\uD800-\\uDFFF escape that is not part of a pair, which the Bot API server decodes to invalid UTF-8. Pass "
+        "InlineKeyboardMarkup objects, or a web_app.url of plain text."
     )
 
 
@@ -10116,19 +10128,20 @@ class LanguageMustBeEncodedInUtf8(BadRequest):
 
     Hint: tgforge encodes every str it gets as valid UTF-8 (one it can't encode raises UnicodeEncodeError before any
     request), so the language of an InputRichBlockPreformatted arrived as JSON text written outside tgforge: the
-    parameter holding the rich message (rich_message, or results of answer_inline_query with an InputRichMessageContent)
-    passed as a str, e.g. made with json.dumps, whose language holds a \\uD800-\\uDFFF escape that is not part of a
-    pair, which the Bot API server decodes to invalid UTF-8. Pass InputRichBlockPreformatted objects, or a language of
-    plain text.
+    parameter holding the rich message (rich_message, or an InputRichMessageContent in results of answer_inline_query,
+    or result of save_prepared_inline_message, answer_web_app_query or answer_guest_query) passed as a str, e.g. made
+    with json.dumps, whose language holds a \\uD800-\\uDFFF escape that is not part of a pair, which the Bot API server
+    decodes to invalid UTF-8. Pass InputRichBlockPreformatted objects, or a language of plain text.
     """
 
     hint: ClassVar[str] = (
         "tgforge encodes every str it gets as valid UTF-8 (one it can't encode raises UnicodeEncodeError before any "
         "request), so the language of an InputRichBlockPreformatted arrived as JSON text written outside tgforge: the "
-        "parameter holding the rich message (rich_message, or results of answer_inline_query with an "
-        "InputRichMessageContent) passed as a str, e.g. made with json.dumps, whose language holds a \\uD800-\\uDFFF "
-        "escape that is not part of a pair, which the Bot API server decodes to invalid UTF-8. Pass "
-        "InputRichBlockPreformatted objects, or a language of plain text."
+        "parameter holding the rich message (rich_message, or an InputRichMessageContent in results of "
+        "answer_inline_query, or result of save_prepared_inline_message, answer_web_app_query or answer_guest_query) "
+        "passed as a str, e.g. made with json.dumps, whose language holds a \\uD800-\\uDFFF escape that is not part of "
+        "a pair, which the Bot API server decodes to invalid UTF-8. Pass InputRichBlockPreformatted objects, or a "
+        "language of plain text."
     )
 
 
@@ -13790,26 +13803,24 @@ class StringsMustBeEncodedInUtf8(BadRequest):
     strings must be encoded in UTF-8” (the error catalogue, DEC-185).
 
     Hint: tgforge encodes every str it gets as valid UTF-8 (one it can't encode raises UnicodeEncodeError before any
-    request), so Telegram saw invalid UTF-8 in a string that arrived as JSON text written outside tgforge, such as the
-    title, description or URLs of an inline query result, the text of answer_inline_query's button, the html or markdown
-    of an InputRichMessage or a keyword of set_sticker_keywords: the parameter holding it (results or button of
-    answer_inline_query, result of save_prepared_inline_message, answer_web_app_query or answer_guest_query,
-    rich_message, keywords) passed as a str, e.g. made with json.dumps, holding a \\uD800-\\uDFFF escape that is not
-    part of a pair, which the Bot API server decodes to invalid UTF-8; pass tgforge objects, or strings of plain text.
-    In a str parameter of the method itself, the request was changed after tgforge encoded it, by a proxy or a modified
-    Bot API server in between.
+    request), so the invalid UTF-8 came in JSON text written outside tgforge: an object or list parameter passed as a
+    str, e.g. made with json.dumps, holding a \\uD800-\\uDFFF escape that is not part of a pair, which the Bot API
+    server decodes to invalid UTF-8, such as results or button of answer_inline_query (or result of
+    save_prepared_inline_message, answer_web_app_query or answer_guest_query), rich_message, keywords of
+    set_sticker_keywords, or a caption or text without parse_mode inside media, options, reply_parameters or checklist.
+    Pass tgforge objects, or strings of plain text. In a str parameter of the method itself, the request was changed
+    after tgforge encoded it, by a proxy or a modified Bot API server in between.
     """
 
     hint: ClassVar[str] = (
         "tgforge encodes every str it gets as valid UTF-8 (one it can't encode raises UnicodeEncodeError before any "
-        "request), so Telegram saw invalid UTF-8 in a string that arrived as JSON text written outside tgforge, such "
-        "as the title, description or URLs of an inline query result, the text of answer_inline_query's button, the "
-        "html or markdown of an InputRichMessage or a keyword of set_sticker_keywords: the parameter holding it "
-        "(results or button of answer_inline_query, result of save_prepared_inline_message, answer_web_app_query or "
-        "answer_guest_query, rich_message, keywords) passed as a str, e.g. made with json.dumps, holding a "
-        "\\uD800-\\uDFFF escape that is not part of a pair, which the Bot API server decodes to invalid UTF-8; pass "
-        "tgforge objects, or strings of plain text. In a str parameter of the method itself, the request was changed "
-        "after tgforge encoded it, by a proxy or a modified Bot API server in between."
+        "request), so the invalid UTF-8 came in JSON text written outside tgforge: an object or list parameter passed "
+        "as a str, e.g. made with json.dumps, holding a \\uD800-\\uDFFF escape that is not part of a pair, which the "
+        "Bot API server decodes to invalid UTF-8, such as results or button of answer_inline_query (or result of "
+        "save_prepared_inline_message, answer_web_app_query or answer_guest_query), rich_message, keywords of "
+        "set_sticker_keywords, or a caption or text without parse_mode inside media, options, reply_parameters or "
+        "checklist. Pass tgforge objects, or strings of plain text. In a str parameter of the method itself, the "
+        "request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between."
     )
 
 

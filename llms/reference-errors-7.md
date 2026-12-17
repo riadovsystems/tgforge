@@ -1,5 +1,15 @@
 # Errors (7)
 
+## `InvalidProfilePhotoIdentifierSpecified`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “invalid profile photo identifier specified”: Telegram sends “Bad Request: invalid profile photo identifier specified” (the error catalogue).
+
+What to do: tdlib got a previous profile photo as a chat's new photo and could not use that photo's file; set_chat_photo takes only a new upload (a file_id or URL gets "Photo must be uploaded as an InputFile" first), so a bot sees this only from a modified Bot API server; ask its operator.
+
+```python
+class InvalidProfilePhotoIdentifierSpecified(BadRequest)
+```
+
 ## `InvalidProfilePhotoTypeSpecified`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “invalid profile photo type specified”: Telegram sends “Bad Request: invalid profile photo type specified” (the error catalogue).
@@ -614,7 +624,7 @@ class LabeledPriceMustBeObject(CantParseLabeledPrice)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “language must be encoded in utf-8”: Telegram sends “Bad Request: language must be encoded in UTF-8” (the error catalogue).
 
-What to do: tgforge encodes every str it gets as valid UTF-8 (one it can't encode raises UnicodeEncodeError before any request), so the language of an InputRichBlockPreformatted arrived as JSON text written outside tgforge: the parameter holding the rich message (rich_message, or results of answer_inline_query with an InputRichMessageContent) passed as a str, e.g. made with json.dumps, whose language holds a \uD800-\uDFFF escape that is not part of a pair, which the Bot API server decodes to invalid UTF-8. Pass InputRichBlockPreformatted objects, or a language of plain text.
+What to do: tgforge encodes every str it gets as valid UTF-8 (one it can't encode raises UnicodeEncodeError before any request), so the language of an InputRichBlockPreformatted arrived as JSON text written outside tgforge: the parameter holding the rich message (rich_message, or an InputRichMessageContent in results of answer_inline_query, or result of save_prepared_inline_message, answer_web_app_query or answer_guest_query) passed as a str, e.g. made with json.dumps, whose language holds a \uD800-\uDFFF escape that is not part of a pair, which the Bot API server decodes to invalid UTF-8. Pass InputRichBlockPreformatted objects, or a language of plain text.
 
 ```python
 class LanguageMustBeEncodedInUtf8(BadRequest)
@@ -738,14 +748,4 @@ What to do: tdlib got a live location with no point in it; the Bot API server al
 
 ```python
 class LiveLocationMustBeNonEmpty(BadRequest)
-```
-
-## `LocationCanBeRequestedInPrivateChatsOnly`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “location can be requested in private chats only”: Telegram sends “Bad Request: location can be requested in private chats only” (the error catalogue).
-
-What to do: A reply keyboard button with request_location was sent to a group, a supergroup or a channel's direct messages chat: such buttons work only in private chats with the bot, so send that keyboard to a private chat, or leave request_location out.
-
-```python
-class LocationCanBeRequestedInPrivateChatsOnly(BadRequest)
 ```

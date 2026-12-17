@@ -1,5 +1,15 @@
 # Errors (9)
 
+## `NonAnonymousPollsCantBeSentToChannelChats`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “non-anonymous polls can't be sent to channel chats”: Telegram sends “Bad Request: non-anonymous polls can't be sent to channel chats” (the error catalogue).
+
+What to do: Polls in channels are always anonymous: send_poll got is_anonymous=False for a channel (leave it out or pass True there), or forward_message(s) or copy_message(s) would put a non-anonymous poll into a channel.
+
+```python
+class NonAnonymousPollsCantBeSentToChannelChats(BadRequest)
+```
+
 ## `NotEnoughRights`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “not enough rights”.
@@ -878,14 +888,4 @@ What to do: tgforge encodes every str it gets as valid UTF-8 (one it can't encod
 
 ```python
 class ReferenceNameMustBeEncodedInUtf8(BadRequest)
-```
-
-## `RemoteFileIdentifierMustBeNonEmpty`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “remote file identifier must be non-empty”: Telegram sends “Bad Request: remote file identifier must be non-empty” (the error catalogue).
-
-What to do: An InlineQueryResultCached* result (of answer_inline_query, save_prepared_inline_message, answer_web_app_query or answer_guest_query) has an empty photo_file_id, gif_file_id, mpeg4_file_id, sticker_file_id, video_file_id, audio_file_id, voice_file_id or document_file_id: pass the file_id of a file the bot received or uploaded.
-
-```python
-class RemoteFileIdentifierMustBeNonEmpty(BadRequest)
 ```
