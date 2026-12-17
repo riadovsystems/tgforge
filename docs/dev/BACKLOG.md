@@ -2320,6 +2320,35 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     --error-sources` without network or token (DEC-148's reach kept); no permission added. Verified by offline tests
     (header for the API, none for raw URLs or without a token, never printed; `--newest`; `--error-sources`; the
     workflow's two token steps), ruff, the full tests, pyright strict and `python -m codegen` without diff.
+  - [ ] Translated generated tables, the mechanism (tgforge; maintainer 2026-12-17): on the translated site the
+    `<!-- generated -->` blocks (bot-options, switches, filters, filter-kinds, errors, shortcuts, in the README, the
+    guide and the topic pages) are placed in English (DEC-142), so a Ukrainian page shows English column headers and
+    descriptions. A new DEC (amending DEC-142/153): a translated page renders each generated block in its language.
+    The headers (Option / Default / What it does, and the like of every block) come from a small per-language table in
+    `codegen/docs.py` or `codegen/site.py`, required for every language. Each description cell is looked up in
+    `docs/i18n/<lang>/generated.yaml` (hand-written, one file per language, keyed by the block name and the row's
+    identifier, e.g. `bot-options: token:`), each entry recording a fingerprint (sha256, short) of the English text it
+    translates. A missing entry or a stale fingerprint renders the English cell (never a failure, so the daily
+    auto-update of DEC-143 stays translation-free and a new Bot API row simply shows in English until translated);
+    `tests/test_i18n.py` reports every missing or stale entry by language, block and row, as a warning-list test
+    that fails only for a stale fingerprint (a translated text that no longer matches its English source), not for a
+    missing one. Identifiers, defaults and code spans stay as they are. `uv run --group dev python -m codegen.site
+    --generated-stub <lang>` (or the like) prints the entries to fill with the current English and fingerprints, so a
+    translator never computes a hash by hand. `llms*`, `src/tgforge/AGENTS.md` (the guide as shipped) and `docs/site/`
+    in English stay English. This item ships the mechanism, the headers of every language and the empty
+    `generated.yaml` files; the descriptions are the next three items. Verified by unit tests of the lookup (present,
+    missing, stale; a row added in English), `python -m codegen` without diff twice, the full tests, the strict site
+    build of every language, and the built `/uk/` pages showing the translated headers.
+  - [ ] Translated generated tables, Ukrainian (tgforge): every description cell of every generated block translated by
+    hand into `docs/i18n/uk/generated.yaml` (about 100 rows: bot options, switches, filters, filter kinds, the named
+    errors' hints, the shortcuts), natural Ukrainian, technical terms as in the existing `docs/i18n/uk/` pages, code
+    spans and identifiers untouched, never machine-translated by code or CI. Verified by `tests/test_i18n.py` listing
+    no missing or stale Ukrainian entry, `python -m codegen` without diff, the strict site build.
+  - [ ] Translated generated tables, Russian (tgforge): the same for `docs/i18n/ru/generated.yaml`, terms as in the
+    existing `docs/i18n/ru/` pages. Verified the same way.
+  - [ ] Translated generated tables, Polish (tgforge): the same for `docs/i18n/pl/generated.yaml`, terms as in the
+    existing `docs/i18n/pl/` pages. Verified the same way. After it: the site deploy (`--ref main`, the maintainer's
+    or with his OK, `docs/dev/DEPLOY.md`); **the loop stops here**, before the pilot below.
   - [ ] Pilot map and choices, planning only, no code (a new DEC entry): a table of every call site of the bot
     (module, function, pyTelegramBotAPI call or type → tgforge name: `register_message_handler(commands=…,
     chat_types=…, content_types=…, func=…)` → `bot.on_message(…)(handler)` in the same order,
