@@ -1,4 +1,4 @@
-<!-- source: privacy.md sha256:382b9ad09f64250e9b198ddbfaaf9bd6d6cce1bb28780c17c0394f2807c7ac06 -->
+<!-- source: privacy.md sha256:9a676ae404f3e6f12f753b5fce8f3a84fd0915cb45147fb32517c5e5c7a19707 -->
 
 # Polityka prywatności { #privacy-policy }
 
@@ -31,9 +31,9 @@ Poza tymi wierszami logu i zapisami bezpieczeństwa tworzonymi na ich podstawie 
 Strona nie ma kont, formularzy, komentarzy ani reklam. Plików cookie nie ustawia ani strona, ani Cloudflare, a strona
 nie używa analityki ani śledzenia. Czcionki, skrypty, style i obrazy pochodzą wyłącznie z tej strony, więc nowoczesna
 przeglądarka nie wysyła żądań do stron trzecich. Jedynym wyjątkiem jest przeglądarka bez `ResizeObserver` (wydana mniej
-więcej przed 2020 r.): skrypt motywu wczytuje wtedy jeden skrypt polyfill z unpkg.com, który otrzymuje to żądanie wraz
-z Twoim adresem IP. Link do GitHuba w stopce i linki na tej stronie to zwykłe linki, przeglądarka otwiera je dopiero po
-kliknięciu.
+więcej przed 2020 r.): skrypt motywu wczytuje wtedy jeden skrypt polyfill z unpkg.com; ten serwis otrzymuje to
+żądanie wraz z Twoim adresem IP. Link do GitHuba w stopce i linki na tej stronie to zwykłe linki, przeglądarka otwiera
+je dopiero po kliknięciu.
 
 Przeglądarka może otrzymać strony tylko wtedy, gdy wyśle żądanie ze swoim adresem IP; poza tym nie podajesz żadnych
 danych.

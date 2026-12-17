@@ -30,8 +30,8 @@ Apart from these log lines and the security records made from them (see below), 
 accounts, forms, comments or advertising. No cookies are set, neither by the site nor by Cloudflare, and the site uses
 no analytics or tracking. The fonts, scripts, styles and images all come from this site, so a modern browser makes no
 requests to third parties. The one exception is a browser without `ResizeObserver` (one from before about 2020): the
-theme's script then loads one polyfill script from unpkg.com, which receives that request with your IP address. The
-GitHub link in the footer and the links on this page are ordinary links, followed only when you click them.
+theme's script then loads one polyfill script from unpkg.com, and unpkg.com receives that request with your IP
+address. The GitHub link in the footer and the links on this page are ordinary links, followed only when you click them.
 
 Your browser can only receive the pages if it sends its request, with its IP address; beyond that you provide no data.
 
