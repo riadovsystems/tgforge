@@ -10,7 +10,7 @@ then of ``mkdocs.<lang>.yml`` for each translated language (into ``build/site/<l
 failure with its exit code: a failed strict build still leaves a partial ``build/site/``, so only the exit code says
 it failed. Then it copies the per-topic files ``docs/site/llms/`` into ``build/site/llms/`` as they are (DEC-163):
 ``mkdocs.yml`` excludes them, since the engine would turn a ``.md`` file into a page. Last it writes, beside every
-page's ``index.html`` of every language, the page's source as ``index.md`` (DEC-201): the vhost serves it for a request
+page's ``index.html`` of every language, the page's source as ``index.md`` (DEC-202): the vhost serves it for a request
 with ``Accept: text/markdown`` (``docs/dev/DEPLOY.md``, "Markdown for agents"). The ``docs`` job of ``ci.yml`` and
 ``scripts/deploy_site.py`` run this command. Standard library only.
 """
@@ -42,7 +42,7 @@ def markdown_target(name: str) -> str:
 
 
 def write_markdown(repo: Path) -> list[str]:
-    """Copy every page source of every language beside its built ``index.html`` as ``index.md`` (DEC-201); return the
+    """Copy every page source of every language beside its built ``index.html`` as ``index.md`` (DEC-202); return the
     problems (a page without its ``index.html``), empty when every page got its Markdown."""
     problems: list[str] = []
     roots = [(repo / SOURCES, repo / BUILD), *((repo / SOURCES / lang, repo / BUILD / lang) for lang in LANGUAGES)]

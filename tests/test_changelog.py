@@ -407,7 +407,7 @@ def test_set_package_version_needs_one_line() -> None:
 
 
 def test_set_site_release_needs_one_line() -> None:
-    """``extra.released`` of ``mkdocs.yml`` (DEC-200): the date only, the comment kept."""
+    """``extra.released`` of ``mkdocs.yml`` (DEC-201): the date only, the comment kept."""
     assert set_site_release(MKDOCS, datetime.date(2027, 1, 2)) == MKDOCS.replace("2026-12-07", "2027-01-02")
     with pytest.raises(ChangelogError, match="has 0"):
         set_site_release("site_name: x\n", DATE)

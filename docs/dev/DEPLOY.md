@@ -43,7 +43,7 @@ not matter.
 ## Markdown for agents
 
 A request for a page with `Accept: text/markdown` gets the page's Markdown instead of its HTML, with `Content-Type:
-text/markdown` and `Vary: Accept` (DEC-201); a browser, which never asks for it, gets the HTML. Two halves, kept
+text/markdown` and `Vary: Accept` (DEC-202); a browser, which never asks for it, gets the HTML. Two halves, kept
 together:
 
 - the build: `scripts/build_site.py` writes, next to every built `<page>/index.html` of every language, the page's

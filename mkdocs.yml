@@ -64,7 +64,7 @@ extra:
     - icon: fontawesome/brands/github
       link: https://github.com/riadovsystems/tgforge
       name: tgforge on GitHub
-  # The metadata of every page (DEC-200), written by docs/overrides/main.html: the publisher (an Organization node of the
+  # The metadata of every page (DEC-201), written by docs/overrides/main.html: the publisher (an Organization node of the
   # JSON-LD, its sameAs the publisher's own profiles, the meta author), the package (a SoftwareSourceCode node on the
   # home page) and the date of the newest release (its dateModified and the footer's <time>), which
   # `python -m codegen.changelog release` sets, so it is never edited by hand. Every absolute URL of the site is built

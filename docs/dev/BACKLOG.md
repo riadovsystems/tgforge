@@ -2368,7 +2368,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     a data block, not a script the browser runs. A new DEC records the choices (publisher `Riadov Systems`, AI
     training allowed). Verified by tests of the generated `<head>` of a built page per language (valid JSON parsed,
     every URL absolute, hreflang complete and self-referencing), of `robots.txt`, `python -m codegen` without diff,
-    the strict site build of every language, the full tests. Done (DEC-200): `sameAs` also `https://riadov.app/` (the
+    the strict site build of every language, the full tests. Done (DEC-201): `sameAs` also `https://riadov.app/` (the
     maintainer's); the date is `extra.released` of `mkdocs.yml`, set by `python -m codegen.changelog release`; the
     footer's `<time>` is `partials/copyright.html`; the images `og.png` and `logo.png` (the favicon's book) in
     `docs/overrides/assets/images/`; checked on every built page of the one build command (JSON-LD, hreflang,
@@ -2385,7 +2385,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     relies on it, so a change of the site layout keeps both (link to the vhost's path). Verified by a test that the
     build writes an `index.md` for every `index.html` (every language), the strict site build, the full tests; after
     the deploy, `curl -H 'Accept: text/markdown' https://tgforge.riadov.app/` returns `text/markdown` with `Vary:
-    Accept` and a plain request still HTML. Done (DEC-201): `write_markdown` of `scripts/build_site.py` (62 pages, a
+    Accept` and a plain request still HTML. Done (DEC-202): `write_markdown` of `scripts/build_site.py` (62 pages, a
     source page without its `index.html` fails the build); the vhost and its test committed in the stack repo; the
     `curl` check is the maintainer's, after the vhost reload and the site deploy. After it: the site deploy (`--ref main`, the maintainer's or with his OK,
     `docs/dev/DEPLOY.md`); **the loop stops here**, before the pilot below.

@@ -309,7 +309,7 @@ def set_package_version(init: str, version: str) -> str:
 
 def set_site_release(mkdocs: str, date: datetime.date) -> str:
     """``mkdocs`` (``mkdocs.yml``) with its one ``  released: "..."`` line (``extra.released``, the date the site's
-    JSON-LD and footer show, DEC-200) set to ``date``, its comment kept; none or several is an error."""
+    JSON-LD and footer show, DEC-201) set to ``date``, its comment kept; none or several is an error."""
     lines = mkdocs.split("\n")
     found = [(index, match) for index, line in enumerate(lines) if (match := _SITE_RELEASE.fullmatch(line))]
     if len(found) != 1:

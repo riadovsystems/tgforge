@@ -8537,7 +8537,7 @@ and a language's completeness harder to see); failing on a missing entry (the da
 the full sha256 (12 hex digits tell texts apart here and keep the file readable); separate `switches` entries (the
 same text translated twice, free to drift).
 
-## DEC-200. The site's metadata: JSON-LD of the publisher, OpenGraph, absolute hreflang, robots.txt — `active`
+## DEC-201. The site's metadata: JSON-LD of the publisher, OpenGraph, absolute hreflang, robots.txt — `active`
 
 Amends DEC-139 (the theme override requests nothing: it still does, with one more data block), DEC-142 (the hreflang
 links) and DEC-143 (the release command sets one more file).
@@ -8574,11 +8574,11 @@ as YAML in the tests); the date as front matter of the generated home pages (the
 checks change for a value of the template); Zensical's social cards (an image per page, needing Cairo on every build
 machine); `ai-train=no` (the maintainer allowed training).
 
-## DEC-201. Markdown for agents: an `index.md` beside every page, served for `Accept: text/markdown` — `active`
+## DEC-202. Markdown for agents: an `index.md` beside every page, served for `Accept: text/markdown` — `active`
 
 Amends DEC-139 and DEC-142 (what a build holds) and DEC-138 (the vhost).
 
-**The case.** The same scan as DEC-200: a request for `https://tgforge.riadov.app/` with `Accept: text/markdown` got
+**The case.** The same scan as DEC-201: a request for `https://tgforge.riadov.app/` with `Accept: text/markdown` got
 HTML. The maintainer's other sites already answer it with Markdown, by one convention of the stack: the build puts an
 `index.md` beside every `index.html`, and the vhost (`riadov-agents.conf` of the stack: `.md` is `text/markdown`, the
 `Accept` header maps to `$rs_want_md`, a directory URL's `Vary` to `Accept`) rewrites a directory URL to its

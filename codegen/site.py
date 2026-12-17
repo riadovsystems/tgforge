@@ -166,7 +166,7 @@ LLMS_FILES = ("llms.txt", "llms-full.txt")
 BOT_API = "https://core.telegram.org/bots/api"
 
 ROBOTS = "robots.txt"
-"""The site's crawler rules (DEC-200), written by :func:`robots_txt` at the site root, so the CDN in front of the VPS
+"""The site's crawler rules (DEC-201), written by :func:`robots_txt` at the site root, so the CDN in front of the VPS
 serves it instead of its own file without rules."""
 
 LANGUAGES = ("uk", "ru", "pl")
@@ -919,7 +919,7 @@ def llms_files(root: Path) -> dict[str, str]:
 
 
 def robots_txt() -> str:
-    """``robots.txt`` (DEC-200, RFC 9309): every crawler may read every page; the Content Signals say the pages may be
+    """``robots.txt`` (DEC-201, RFC 9309): every crawler may read every page; the Content Signals say the pages may be
     indexed for search, used as the input of AI answers and used to train AI models (the maintainer's choice); and the
     engine's sitemap of the English site."""
     return (

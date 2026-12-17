@@ -1287,7 +1287,7 @@ def test_language_configs() -> None:
 def test_the_override_requests_nothing() -> None:
     """No file of the theme override makes the browser fetch anything (DEC-139): no URL, ``url(`` or ``@import`` but
     a ``data:`` one, no script but the one inline script of ``main.html`` (DEC-154) and its JSON-LD block, data the
-    browser never runs (DEC-200)."""
+    browser never runs (DEC-201)."""
     for path in OVERRIDES.rglob("*.html"):
         text = path.read_text(encoding="utf-8")
         if path == OVERRIDES / "main.html":
@@ -1368,7 +1368,7 @@ def test_the_favicon_is_the_book_in_the_colours_of_the_flag() -> None:
     ],
 )
 def test_markdown_target(name: str, target: str) -> None:
-    """Where the build writes a page's Markdown (DEC-201): beside its ``index.html``, the engine's directory URL."""
+    """Where the build writes a page's Markdown (DEC-202): beside its ``index.html``, the engine's directory URL."""
     assert _script("build_site").markdown_target(name) == target
 
 
@@ -1424,7 +1424,7 @@ def test_site_settings() -> None:
 JSON_LD = (
     '<script type="application/ld+json">{{ {"@context": "https://schema.org", "@graph": graph} | tojson }}</script>'
 )
-"""The one JSON-LD block of ``main.html`` (DEC-200): ``tojson`` escapes ``<``, ``>`` and ``&``, so no text of a config
+"""The one JSON-LD block of ``main.html`` (DEC-201): ``tojson`` escapes ``<``, ``>`` and ``&``, so no text of a config
 value can close the script element."""
 
 
@@ -1435,7 +1435,7 @@ def newest_release_date() -> str:
 
 
 def test_the_metadata_settings() -> None:
-    """``extra`` of ``mkdocs.yml`` for the page metadata (DEC-200): the publisher Riadov Systems with its own profiles,
+    """``extra`` of ``mkdocs.yml`` for the page metadata (DEC-201): the publisher Riadov Systems with its own profiles,
     the package's links, and the date of the newest release, which ``codegen.changelog release`` keeps equal."""
     extra = MKDOCS["extra"]
     assert extra["publisher"] == {
@@ -1459,7 +1459,7 @@ def test_the_metadata_settings() -> None:
 
 
 def test_robots_txt() -> None:
-    """``robots.txt`` at the site root (DEC-200): one group for every crawler, the Content Signals (AI training
+    """``robots.txt`` at the site root (DEC-201): one group for every crawler, the Content Signals (AI training
     allowed, the maintainer's choice) and the English sitemap."""
     assert render(ROOT)[ROBOTS] == robots_txt()
     lines = robots_txt().splitlines()
@@ -1804,7 +1804,7 @@ def test_the_one_build_command_builds_every_language(project: Path) -> None:
         assert redirect_targets(html) == ({lang: link for link, lang in links[1:]} if shared else {}), relative
         logo = html.split(LOGO, 1)[1].split("</svg>", 1)[0]
         assert "<svg" not in logo and logo.count("<path") == 2, relative
-        # The metadata (DEC-200): absolute hreflang links to this page in every language, itself and x-default on a
+        # The metadata (DEC-201): absolute hreflang links to this page in every language, itself and x-default on a
         # page every language has, none on a page only English has; OpenGraph; the JSON-LD of the publisher.
         here = relative.removesuffix("index.html")
         canonical = f"{SITE_URL}/{here}"
@@ -1837,7 +1837,7 @@ def test_the_one_build_command_builds_every_language(project: Path) -> None:
         assert (built / "assets" / "images" / "favicon.svg").read_bytes() == FAVICON.read_bytes()
     assert (output / "assets" / "images" / "og.png").is_file() and (output / "assets" / "images" / "logo.png").is_file()
     assert (output / ROBOTS).read_text(encoding="utf-8") == robots_txt()
-    # Markdown for agents (DEC-201): beside every page of every language its source, as index.md.
+    # Markdown for agents (DEC-202): beside every page of every language its source, as index.md.
     build_site = _script("build_site")
     for language_root in ("", *(f"{language}/" for language in LANGUAGES)):
         sources = project / SITE_DIR / language_root
