@@ -220,6 +220,16 @@ What to do: tdlib was asked to change the message auto-delete time of a chat whe
 class MessageAutoDeleteTimeInChatCantBeChanged(BadRequest)
 ```
 
+## `MessageCantBeCopied`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “the message can't be copied”: Telegram sends “Bad Request: the message can't be copied” (the error catalogue).
+
+What to do: copy_message found the message, but tdlib can't copy it into chat_id: service messages, giveaways, giveaway winners, paid media, invoices, widget messages, self-destructing media and a quiz whose correct answers the bot doesn't know never are, and content the bot may not send to chat_id (photos, polls, ... without that right there) gets this text instead of a "not enough rights" one. The Bot API server answers first only for a message it can't find (MessageToCopyNotFound); copy_messages skips such messages, and forward_message answers "The message can't be forwarded" (MessageCantBeForwarded). Send the content anew with the matching send_* method, or give the bot that right in chat_id.
+
+```python
+class MessageCantBeCopied(BadRequest)
+```
+
 ## `MessageCantBeDeleted`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “message can't be deleted”.
@@ -888,34 +898,4 @@ What to do: tdlib got no new profile photo for the bot; the Bot API server rejec
 
 ```python
 class NewProfilePhotoMustBeNonEmpty(BadRequest)
-```
-
-## `NoLocation`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “no location”: Telegram sends “Bad Request: no location” (the error catalogue).
-
-What to do: tdlib found no location of the file where it needed one, an internal state of the Bot API server's tdlib: send the request again; if it repeats, take the file_id anew from an update or upload the file with InputFile.
-
-```python
-class NoLocation(BadRequest)
-```
-
-## `NoTextToEdit`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “there is no text in the message to edit”.
-
-What to do: The message has no text (a photo, a document, ...): edit its caption with edit_message_caption, or its media with edit_message_media.
-
-```python
-class NoTextToEdit(BadRequest)
-```
-
-## `NoWriteAccess`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “have no write access to the chat”.
-
-What to do: The bot may not write in this chat (it is restricted, or only administrators may post): make it an administrator or lift the restriction.
-
-```python
-class NoWriteAccess(BadRequest)
 ```

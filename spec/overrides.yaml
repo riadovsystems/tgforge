@@ -1212,6 +1212,18 @@ errors:
       tdlib got rich message media of a kind it does not take; the Bot API server builds only photos, videos,
       animations, audio, documents and voice notes there (another type is refused first), so a bot sees this only from a
       modified Bot API server; ask its operator.
+  # --- Catalogue entries (DEC-185), batch 1d: messages, the texts of a conditional in the sources ------------------
+  - entry: "the message can't be copied"
+    error_code: 400
+    name: MessageCantBeCopied
+    hint: >-
+      copy_message found the message, but tdlib can't copy it into chat_id: service messages, giveaways, giveaway
+      winners, paid media, invoices, widget messages, self-destructing media and a quiz whose correct answers the bot
+      doesn't know never are, and content the bot may not send to chat_id (photos, polls, ... without that right there)
+      gets this text instead of a "not enough rights" one. The Bot API server answers first only for a message it
+      can't find (MessageToCopyNotFound); copy_messages skips such messages, and forward_message answers "The message
+      can't be forwarded" (MessageCantBeForwarded). Send the content anew with the matching send_* method, or give the
+      bot that right in chat_id.
   # --- Catalogue entries (DEC-185), batch 2a: media and files, uploads, files by URL, sizes and formats -----------
   - entry: "animation must be non-empty"
     error_code: 400

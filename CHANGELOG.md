@@ -66,7 +66,7 @@ update job; fixes, conveniences and deprecations by hand.
 - `repost_story` now works with the Bot API server: it sends the story id as `story_id` too, the name the server
   reads (the docs name it `from_story_id`, which the server ignored, so every call failed with
   `InvalidStoryToRepostSpecified`).
-- 944 more named errors (982 in all): every error text found in the Bot API server's sources (telegram-bot-api and
+- 945 more named errors (983 in all): every error text found in the Bot API server's sources (telegram-bot-api and
   tdlib at the commits pinned for Bot API 10.5) has its own class, named from the text or its MTProto code, whose
   message ends with a hand-written hint; any other text raises the class for its code. They cover sending and
   formatting, editing, forwarding and copying, polls, checklists, reactions, rich messages, media and files, chats,
@@ -79,6 +79,9 @@ update job; fixes, conveniences and deprecations by hand.
   `TerminatedBySetWebhookRequest` (`Conflict`) and `MethodNotFound` (`NotFound`). The 38 named errors of 10.5.0 keep
   their names and catch every text they caught, also inside "Can't parse entities: …". The table of named errors in
   the docs has one row per class, with all the descriptions it matches.
+- `copy_message` of a message tdlib can't copy (a service message, an invoice, paid media, content the bot may not send
+  to the chat, …) raises the new `MessageCantBeCopied`, with its hint, instead of a bare `BadRequest`; the same failure
+  of `forward_message` ("The message can't be forwarded") raises `MessageCantBeForwarded`, as in 10.5.0.
 - An error the Bot API server reports inside a "Can't parse <X>: …" error raises a class nested under that one's, e.g.
   `TooManyEmojiSpecified` (a `CantParseEmojiList`), `StickerNotFound` (a `CantParseSticker`), also behind an inner
   "Can't parse <Y>: …" text (a bad table cell of a rich message block raises `RichBlockTableCellMustBeObject`, a

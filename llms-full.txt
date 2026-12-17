@@ -259,7 +259,7 @@ def register_errors(bot: Bot) -> None:
 | `TerminatedByOtherGetUpdates` | `Conflict` (409) | “terminated by other getupdates request” | Another process is polling with the same token: run exactly one instance of the bot, or revoke the token in @BotFather if you do not know where the other one runs. |
 | `WebhookActive` | `Conflict` (409) | “can't use getupdates method while webhook is active” | A webhook is set for this bot: call delete_webhook before long polling, or keep receiving updates through the webhook. |
 
-The other 944 named errors, from Telegram's error catalogue, are in the [errors
+The other 945 named errors, from Telegram's error catalogue, are in the [errors
 reference](https://tgforge.riadov.app/reference/errors/), each with what to do.
 
 Tell the failures of a call apart by class: `TelegramError`, Telegram refused and nothing was done; `NetworkError` /
@@ -904,7 +904,7 @@ text raises the class for its code); the ones bots meet most:
 | `TerminatedByOtherGetUpdates` | `Conflict` (409) | “terminated by other getupdates request” | Another process is polling with the same token: run exactly one instance of the bot, or revoke the token in @BotFather if you do not know where the other one runs. |
 | `WebhookActive` | `Conflict` (409) | “can't use getupdates method while webhook is active” | A webhook is set for this bot: call delete_webhook before long polling, or keep receiving updates through the webhook. |
 
-The other 944 named errors, from Telegram's error catalogue, are in the [errors
+The other 945 named errors, from Telegram's error catalogue, are in the [errors
 reference](https://tgforge.riadov.app/reference/errors/), each with what to do.
 
 Tell the failures of a call apart by class: `TelegramError`, Telegram refused and nothing was done; `NetworkError` /
@@ -17180,6 +17180,16 @@ What to do: tdlib was asked to change the message auto-delete time of a chat whe
 class MessageAutoDeleteTimeInChatCantBeChanged(BadRequest)
 ```
 
+## `MessageCantBeCopied`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “the message can't be copied”: Telegram sends “Bad Request: the message can't be copied” (the error catalogue).
+
+What to do: copy_message found the message, but tdlib can't copy it into chat_id: service messages, giveaways, giveaway winners, paid media, invoices, widget messages, self-destructing media and a quiz whose correct answers the bot doesn't know never are, and content the bot may not send to chat_id (photos, polls, ... without that right there) gets this text instead of a "not enough rights" one. The Bot API server answers first only for a message it can't find (MessageToCopyNotFound); copy_messages skips such messages, and forward_message answers "The message can't be forwarded" (MessageCantBeForwarded). Send the content anew with the matching send_* method, or give the bot that right in chat_id.
+
+```python
+class MessageCantBeCopied(BadRequest)
+```
+
 ## `MessageCantBeDeleted`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “message can't be deleted”.
@@ -17850,6 +17860,8 @@ What to do: tdlib got no new profile photo for the bot; the Bot API server rejec
 class NewProfilePhotoMustBeNonEmpty(BadRequest)
 ```
 
+# Errors (9)
+
 ## `NoLocation`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “no location”: Telegram sends “Bad Request: no location” (the error catalogue).
@@ -17879,8 +17891,6 @@ What to do: The bot may not write in this chat (it is restricted, or only admini
 ```python
 class NoWriteAccess(BadRequest)
 ```
-
-# Errors (9)
 
 ## `NonAnonymousPollsCantBeSentToChannelChats`
 
@@ -18762,6 +18772,8 @@ What to do: An entity of entities= has a negative offset, or one over 1000000: o
 class ReceiveEntityWithIncorrectOffset(BadRequest)
 ```
 
+# Errors (10)
+
 ## `ReferenceNameMustBeEncodedInUtf8`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “reference name must be encoded in utf-8”: Telegram sends “Bad Request: reference name must be encoded in UTF-8” (the error catalogue).
@@ -18771,8 +18783,6 @@ What to do: tgforge encodes every str it gets as valid UTF-8 (one it can't encod
 ```python
 class ReferenceNameMustBeEncodedInUtf8(BadRequest)
 ```
-
-# Errors (10)
 
 ## `RemoteFileIdentifierMustBeNonEmpty`
 
@@ -19614,6 +19624,8 @@ What to do: Another process is polling with the same token: run exactly one inst
 class TerminatedByOtherGetUpdates(Conflict)
 ```
 
+# Errors (11)
+
 ## `TerminatedByOtherSetWebhook`
 
 Error (tgforge.errors). `error_code` 409 with a description containing “terminated by other setwebhook”: Telegram sends “Conflict: terminated by other setWebhook” (the error catalogue).
@@ -19633,8 +19645,6 @@ What to do: A long-polling get_updates was cut off because set_webhook was calle
 ```python
 class TerminatedBySetWebhookRequest(Conflict)
 ```
-
-# Errors (11)
 
 ## `TextButtonsAreNotAllowedInInlineKeyboard`
 
@@ -20486,6 +20496,8 @@ What to do: Only saving a chat draft of a user account (tdlib's setChatDraftMess
 class UseDraftMessageContentInputRichMessageInsteadOf(BadRequest)
 ```
 
+# Errors (12)
+
 ## `UserBotInvalid`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “user_bot_invalid”: Telegram sends “Bad Request: USER_BOT_INVALID” (the error catalogue).
@@ -20515,8 +20527,6 @@ What to do: Telegram's servers say the user deleted their account (USER_DELETED)
 ```python
 class UserDeleted(BadRequest)
 ```
-
-# Errors (12)
 
 ## `UserIdentifierMustBeNumber`
 

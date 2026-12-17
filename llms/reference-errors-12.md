@@ -1,5 +1,35 @@
 # Errors (12)
 
+## `UserBotInvalid`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “user_bot_invalid”: Telegram sends “Bad Request: USER_BOT_INVALID” (the error catalogue).
+
+What to do: Telegram's servers refused the request with USER_BOT_INVALID, a code about the user or bot account the request names: check the user_id the call passed.
+
+```python
+class UserBotInvalid(BadRequest)
+```
+
+## `UserDeactivated`
+
+Error (tgforge.errors). `error_code` 403 with a description containing “user is deactivated”.
+
+What to do: The user's account was deleted: remove them from your recipients.
+
+```python
+class UserDeactivated(Forbidden)
+```
+
+## `UserDeleted`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “user_deleted”: Telegram sends “Bad Request: USER_DELETED” (the error catalogue).
+
+What to do: Telegram's servers say the user deleted their account (USER_DELETED): the bot can't reach them any more; remove their user_id from your recipients.
+
+```python
+class UserDeleted(BadRequest)
+```
+
 ## `UserIdentifierMustBeNumber`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “user identifier must be a number”: Telegram sends “Bad Request: user identifier must be a Number” (the error catalogue).

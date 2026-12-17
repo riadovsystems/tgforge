@@ -1,5 +1,15 @@
 # Errors (10)
 
+## `ReferenceNameMustBeEncodedInUtf8`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “reference name must be encoded in utf-8”: Telegram sends “Bad Request: reference name must be encoded in UTF-8” (the error catalogue).
+
+What to do: tgforge encodes every str it gets as valid UTF-8 (one it can't encode raises UnicodeEncodeError before any request), so a reference name arrived as JSON text written outside tgforge: the rich_message of send_rich_message, send_rich_message_draft, edit_message_text or edit_ephemeral_message_text, or results of answer_inline_query (or the result of save_prepared_inline_message, answer_web_app_query or answer_guest_query) with an InputRichMessageContent, passed as a str, e.g. made with json.dumps, whose RichTextReference.name or RichTextReferenceLink.reference_name holds a \uD800-\uDFFF escape that is not part of a pair, which the Bot API server decodes to invalid UTF-8. Pass InputRichMessage and InlineQueryResult objects, or a reference name of plain text.
+
+```python
+class ReferenceNameMustBeEncodedInUtf8(BadRequest)
+```
+
 ## `RemoteFileIdentifierMustBeNonEmpty`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “remote file identifier must be non-empty”: Telegram sends “Bad Request: remote file identifier must be non-empty” (the error catalogue).
@@ -838,24 +848,4 @@ What to do: Another process is polling with the same token: run exactly one inst
 
 ```python
 class TerminatedByOtherGetUpdates(Conflict)
-```
-
-## `TerminatedByOtherSetWebhook`
-
-Error (tgforge.errors). `error_code` 409 with a description containing “terminated by other setwebhook”: Telegram sends “Conflict: terminated by other setWebhook” (the error catalogue).
-
-What to do: A set_webhook or delete_webhook call was still in progress (the Bot API server was closing the old webhook or checking the new one) when another set_webhook or delete_webhook of the same bot came in, which cancelled it: the later call decides the webhook. Set the webhook from one place only, and wait for each call's answer before the next.
-
-```python
-class TerminatedByOtherSetWebhook(Conflict)
-```
-
-## `TerminatedBySetWebhookRequest`
-
-Error (tgforge.errors). `error_code` 409 with a description containing “terminated by setwebhook request”: Telegram sends “Conflict: terminated by setWebhook request” (the error catalogue).
-
-What to do: A long-polling get_updates was cut off because set_webhook was called with a url (even one it then refused), from this or another process: run either polling or a webhook, not both; to go on polling, find what sets the webhook and call delete_webhook.
-
-```python
-class TerminatedBySetWebhookRequest(Conflict)
 ```

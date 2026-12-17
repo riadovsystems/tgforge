@@ -9942,6 +9942,28 @@
       ]
     },
     {
+      "area": "messages",
+      "error_code": 400,
+      "pattern": "the message can't be copied",
+      "sources": [
+        "td/td/telegram/MessagesManager.cpp:24575"
+      ],
+      "texts": [
+        "Bad Request: the message can't be copied"
+      ]
+    },
+    {
+      "area": "messages",
+      "error_code": 400,
+      "pattern": "the message can't be forwarded",
+      "sources": [
+        "td/td/telegram/MessagesManager.cpp:24575"
+      ],
+      "texts": [
+        "Bad Request: the message can't be forwarded"
+      ]
+    },
+    {
       "area": "chats and members",
       "error_code": 400,
       "pattern": "the message must have a sender",

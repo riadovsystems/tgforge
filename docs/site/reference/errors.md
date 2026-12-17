@@ -8232,6 +8232,20 @@ Hint: tdlib was asked to change the message auto-delete time of a chat where it 
 
 What to do: tdlib was asked to change the message auto-delete time of a chat where it can't be changed; only user accounts set it (ChatFullInfo.message_auto_delete_time only shows it) and tdlib refuses the request to bots first, so no Bot API method is known to cause it.
 
+### `MessageCantBeCopied` { #MessageCantBeCopied }
+
+Error (tgforge.errors).
+
+```python
+class MessageCantBeCopied(BadRequest)
+```
+
+`error_code` 400 with a description containing “the message can't be copied”: Telegram sends “Bad Request: the message can't be copied” (the error catalogue).
+
+Hint: copy_message found the message, but tdlib can't copy it into chat_id: service messages, giveaways, giveaway winners, paid media, invoices, widget messages, self-destructing media and a quiz whose correct answers the bot doesn't know never are, and content the bot may not send to chat_id (photos, polls, ... without that right there) gets this text instead of a "not enough rights" one. The Bot API server answers first only for a message it can't find (MessageToCopyNotFound); copy_messages skips such messages, and forward_message answers "The message can't be forwarded" (MessageCantBeForwarded). Send the content anew with the matching send\_\* method, or give the bot that right in chat_id.
+
+What to do: copy_message found the message, but tdlib can't copy it into chat_id: service messages, giveaways, giveaway winners, paid media, invoices, widget messages, self-destructing media and a quiz whose correct answers the bot doesn't know never are, and content the bot may not send to chat_id (photos, polls, ... without that right there) gets this text instead of a "not enough rights" one. The Bot API server answers first only for a message it can't find (MessageToCopyNotFound); copy_messages skips such messages, and forward_message answers "The message can't be forwarded" (MessageCantBeForwarded). Send the content anew with the matching send\_\* method, or give the bot that right in chat_id.
+
 ### `MessageCantBeDeleted` { #MessageCantBeDeleted }
 
 Error (tgforge.errors).

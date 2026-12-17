@@ -269,6 +269,53 @@ def test_a_field_name_from_a_default_or_a_callers_parameter() -> None:
     assert all(not s.file.endswith(".h") for s, _ in result.left_out_sites)
 
 
+CONDITIONALS = """void X::f(bool need_copy, Promise<Unit> &&promise) {
+  if (a) {
+    return Status::Error(400,
+                         need_copy ? Slice("The message can't be copied") : Slice("The message can't be forwarded"));
+  }
+  if (b) {
+    return promise.set_error(400, is_blocked ? "Can't block that sender" : ("Can't unblock " "that sender"));
+  }
+  if (c) {
+    return promise.set_error(400, flag ? td::CSlice("First conditional text here") : td::Slice("Second conditional"
+                                                                                                " text here"));
+  }
+  if (d) {
+    return Status::Error(400, flag ? Slice("Literal on one side only") : message);
+  }
+  if (e) {
+    return Status::Error(400, flag ? PSLICE() << "Built text " << x : Slice("Other side of a built text"));
+  }
+  return Status::Error(400, td::Traits<A>::value ? Slice("Same type ternary text") : Slice("Other type text"));
+}
+"""
+
+
+def test_a_conditional_between_two_literal_texts_gives_both() -> None:
+    """DEC-157: ``cond ? "…" : "…"`` and ``cond ? Slice("…") : Slice("…")`` (td::, CSlice, parentheses, adjacent
+    literals alike) give one entry per branch from the same line; a conditional with any other branch gives none."""
+    result = build_catalogue({f"{TD}X.cpp": CONDITIONALS}, reachability=False)
+    sources = {e.pattern: e.sources for e in result.entries}
+    assert sorted(sources) == [
+        "can't block that sender",
+        "can't unblock that sender",
+        "first conditional text here",
+        "other type text",
+        "same type ternary text",
+        "second conditional text here",
+        "the message can't be copied",
+        "the message can't be forwarded",
+    ]
+    assert sources["the message can't be copied"] == sources["the message can't be forwarded"] == (f"{TD}X.cpp:3",)
+    conditional = ec._conditional  # pyright: ignore[reportPrivateUsage]
+    assert conditional('need_copy ? Slice("A b c") : Slice("D e f")') == ["A b c", "D e f"]
+    assert conditional('(flag) ? ("A b c") : td::Slice("D e f")') == ["A b c", "D e f"]
+    assert conditional('flag ? Slice("A b c") : other ? "D e f" : "G h i"') is None  # nested: not two literals
+    assert conditional('Slice("No conditional at all")') is None
+    assert conditional('PSLICE() << "Built " << (flag ? "a" : "b")') is None  # inside parentheses: no top level ?
+
+
 def site(code: str, text: str) -> str:
     return f'  return promise.set_error({code}, "{text}");\n'
 

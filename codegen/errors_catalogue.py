@@ -16,7 +16,8 @@ What is read (DEC-157):
 
 * the literal texts of ``Status::Error(code, …)``, ``promise.set_error(code, …)``, ``make_error(code, …)``,
   ``send_error_raw(id, code, …)`` and, in Client.cpp, ``fail_query(code, …)``, ``fail_query_with_error(query, code,
-  …)`` (its default message when given) and ``fail_query_conflict(…)``; a text built with ``PSLICE() << …`` is
+  …)`` (its default message when given) and ``fail_query_conflict(…)``; a conditional between two literal texts
+  (``need_copy ? Slice("…") : Slice("…")``) gives both; a text built with ``PSLICE() << …`` is
   matched by its stable literal core, and once per string literal the callers pass when the built part is a parameter
   of the function (``PSLICE() << message_type << " not found"`` → "message to edit not found", …), also as the
   parameter's default in the header or passed on from a caller's own parameter, one level up;
@@ -415,6 +416,58 @@ def _unescape(literal: str) -> str:
 
 
 PLACEHOLDER = "…"
+
+
+_LITERALS = r'(?:"(?:[^"\\\n]|\\.)*"\s*)+'
+_LITERAL_BRANCH = re.compile(rf"^(?:(?:td::)?(?:Slice|CSlice|string)\s*\(\s*({_LITERALS})\)|({_LITERALS}))$")
+
+
+def _literal_branch(text: str) -> str | None:
+    """A branch of a conditional that is a literal text: ``"…"`` or ``Slice("…")`` (``td::``, ``CSlice``,
+    ``string`` alike), in parentheses or not; ``None`` for anything else."""
+    branch = text.strip()
+    while branch.startswith("(") and _matching_close(_mask(branch), 0) == len(branch) - 1:
+        branch = branch[1:-1].strip()
+    literal = _LITERAL_BRANCH.fullmatch(branch)
+    if literal is None:
+        return None
+    return "".join(_unescape(m.group()) for m in _STRING.finditer(literal.group(1) or literal.group(2)))
+
+
+def _matching_close(masked: str, open_: int) -> int:
+    depth = 0
+    for i in range(open_, len(masked)):
+        if masked[i] in "([{":
+            depth += 1
+        elif masked[i] in ")]}":
+            depth -= 1
+            if depth == 0:
+                return i
+    return -1
+
+
+def _conditional(text: str) -> list[str] | None:
+    """The two texts of a conditional between two literal texts (``need_copy ? Slice("The message can't be copied")
+    : Slice("The message can't be forwarded")``, DEC-157); ``None`` for any other argument."""
+    expr = text.strip()
+    masked = _mask(expr)
+    depth = 0
+    question = colon = -1
+    for i, c in enumerate(masked):
+        if c in "([{":
+            depth += 1
+        elif c in ")]}":
+            depth -= 1
+        elif depth == 0 and c == "?" and question < 0:
+            question = i
+        elif depth == 0 and c == ":" and question >= 0 and colon < 0:
+            if masked.startswith("::", i) or masked[i - 1] == ":":
+                continue
+            colon = i
+    if question < 0 or colon < 0:
+        return None
+    first, second = _literal_branch(expr[question + 1 : colon]), _literal_branch(expr[colon + 1 :])
+    return None if first is None or second is None else [first, second]
 
 
 def _message(text: str) -> tuple[tuple[str, ...], tuple[str, ...]] | None:
@@ -819,6 +872,9 @@ def _scan(source: _Source) -> list[Site]:
                 (_unescape(m.group(1)),) for m in re.finditer(rf'\b{variable}\s*=\s*("(?:[^"\\\n]|\\.)*")\s*;', body)
             ]
             parsed_all = [(parts, ()) for parts in literals]
+        elif (branches := _conditional(message)) is not None:
+            # `need_copy ? Slice("… copied") : Slice("… forwarded")`: one site per branch
+            parsed_all = [((text,), ()) for text in dict.fromkeys(branches)]
         else:
             parsed = _message(message)
             parsed_all = [] if parsed is None else [parsed]

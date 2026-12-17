@@ -363,6 +363,9 @@ HINT_BATCHES = {
         "WrongPollDataSpecified",
         "WrongPollMessageSpecified",
     ],
+    "1d": [  # messages: a text of a conditional between two literals, which the extractor read from 2026-12-17
+        "MessageCantBeCopied",
+    ],
     "2a": [  # media and files: uploads (InputFile, file:// paths), files by URL, sizes and formats
         "AnimationMustBeNonEmpty",
         "AudioMustBeNonEmpty",
@@ -1230,6 +1233,7 @@ def test_every_catalogue_hint_is_in_a_batch() -> None:
     assert len(HINT_BATCHES["1a"]) == len(set(HINT_BATCHES["1a"])) == 59
     assert len(HINT_BATCHES["1b"]) == len(set(HINT_BATCHES["1b"])) == 29
     assert len(HINT_BATCHES["1c"]) == len(set(HINT_BATCHES["1c"])) == 57
+    assert HINT_BATCHES["1d"] == ["MessageCantBeCopied"]
     assert len(HINT_BATCHES["2a"]) == len(set(HINT_BATCHES["2a"])) == 51
     assert len(HINT_BATCHES["2b"]) == len(set(HINT_BATCHES["2b"])) == 41
     assert len(HINT_BATCHES["2c"]) == len(set(HINT_BATCHES["2c"])) == 43

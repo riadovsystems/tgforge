@@ -1,5 +1,25 @@
 # Errors (11)
 
+## `TerminatedByOtherSetWebhook`
+
+Error (tgforge.errors). `error_code` 409 with a description containing “terminated by other setwebhook”: Telegram sends “Conflict: terminated by other setWebhook” (the error catalogue).
+
+What to do: A set_webhook or delete_webhook call was still in progress (the Bot API server was closing the old webhook or checking the new one) when another set_webhook or delete_webhook of the same bot came in, which cancelled it: the later call decides the webhook. Set the webhook from one place only, and wait for each call's answer before the next.
+
+```python
+class TerminatedByOtherSetWebhook(Conflict)
+```
+
+## `TerminatedBySetWebhookRequest`
+
+Error (tgforge.errors). `error_code` 409 with a description containing “terminated by setwebhook request”: Telegram sends “Conflict: terminated by setWebhook request” (the error catalogue).
+
+What to do: A long-polling get_updates was cut off because set_webhook was called with a url (even one it then refused), from this or another process: run either polling or a webhook, not both; to go on polling, find what sets the webhook and call delete_webhook.
+
+```python
+class TerminatedBySetWebhookRequest(Conflict)
+```
+
 ## `TextButtonsAreNotAllowedInInlineKeyboard`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “text buttons are not allowed in the inline keyboard”: Telegram sends “Bad Request: text buttons are not allowed in the inline keyboard” (the error catalogue).
@@ -848,34 +868,4 @@ What to do: Only saving a chat draft of a user account (tdlib's setChatDraftMess
 
 ```python
 class UseDraftMessageContentInputRichMessageInsteadOf(BadRequest)
-```
-
-## `UserBotInvalid`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “user_bot_invalid”: Telegram sends “Bad Request: USER_BOT_INVALID” (the error catalogue).
-
-What to do: Telegram's servers refused the request with USER_BOT_INVALID, a code about the user or bot account the request names: check the user_id the call passed.
-
-```python
-class UserBotInvalid(BadRequest)
-```
-
-## `UserDeactivated`
-
-Error (tgforge.errors). `error_code` 403 with a description containing “user is deactivated”.
-
-What to do: The user's account was deleted: remove them from your recipients.
-
-```python
-class UserDeactivated(Forbidden)
-```
-
-## `UserDeleted`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “user_deleted”: Telegram sends “Bad Request: USER_DELETED” (the error catalogue).
-
-What to do: Telegram's servers say the user deleted their account (USER_DELETED): the bot can't reach them any more; remove their user_id from your recipients.
-
-```python
-class UserDeleted(BadRequest)
 ```

@@ -1,5 +1,35 @@
 # Errors (9)
 
+## `NoLocation`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “no location”: Telegram sends “Bad Request: no location” (the error catalogue).
+
+What to do: tdlib found no location of the file where it needed one, an internal state of the Bot API server's tdlib: send the request again; if it repeats, take the file_id anew from an update or upload the file with InputFile.
+
+```python
+class NoLocation(BadRequest)
+```
+
+## `NoTextToEdit`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “there is no text in the message to edit”.
+
+What to do: The message has no text (a photo, a document, ...): edit its caption with edit_message_caption, or its media with edit_message_media.
+
+```python
+class NoTextToEdit(BadRequest)
+```
+
+## `NoWriteAccess`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “have no write access to the chat”.
+
+What to do: The bot may not write in this chat (it is restricted, or only administrators may post): make it an administrator or lift the restriction.
+
+```python
+class NoWriteAccess(BadRequest)
+```
+
 ## `NonAnonymousPollsCantBeSentToChannelChats`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “non-anonymous polls can't be sent to channel chats”: Telegram sends “Bad Request: non-anonymous polls can't be sent to channel chats” (the error catalogue).
@@ -878,14 +908,4 @@ What to do: An entity of entities= has a negative offset, or one over 1000000: o
 
 ```python
 class ReceiveEntityWithIncorrectOffset(BadRequest)
-```
-
-## `ReferenceNameMustBeEncodedInUtf8`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “reference name must be encoded in utf-8”: Telegram sends “Bad Request: reference name must be encoded in UTF-8” (the error catalogue).
-
-What to do: tgforge encodes every str it gets as valid UTF-8 (one it can't encode raises UnicodeEncodeError before any request), so a reference name arrived as JSON text written outside tgforge: the rich_message of send_rich_message, send_rich_message_draft, edit_message_text or edit_ephemeral_message_text, or results of answer_inline_query (or the result of save_prepared_inline_message, answer_web_app_query or answer_guest_query) with an InputRichMessageContent, passed as a str, e.g. made with json.dumps, whose RichTextReference.name or RichTextReferenceLink.reference_name holds a \uD800-\uDFFF escape that is not part of a pair, which the Bot API server decodes to invalid UTF-8. Pass InputRichMessage and InlineQueryResult objects, or a reference name of plain text.
-
-```python
-class ReferenceNameMustBeEncodedInUtf8(BadRequest)
 ```

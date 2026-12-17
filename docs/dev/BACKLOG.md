@@ -2291,6 +2291,23 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     (not pushed): `release 10.5.1` and `uv lock`. **The gate is the maintainer's**: the push of `main`, the
     tag `v10.5.1` and its push (PyPI, the GitHub Release by `release.yml`) and the site deploy, each only after his
     explicit OK ("Releasing" in `docs/dev/UPDATING.md`).
+  - [x] Error catalogue: ternary texts (maintainer review 2026-12-17). `codegen/errors_catalogue.py` read only a plain
+    literal and a `PSLICE() << …` text, so it skipped `Status::Error(400, need_copy ? Slice("The message can't be
+    copied") : Slice("The message can't be forwarded"))` (MessagesManager::forward_message, td's sendMessage with
+    inputMessageForwarded: the Bot API's forward_message and copy_message). A conditional between two literal texts
+    (plain, `Slice` / `CSlice` / `string`, `td::`, parentheses) now gives one site per branch, with a unit test. Over
+    every pinned source (368 files fetched at 5df614c / f10611e, every sha256 checked) six such calls exist: this one;
+    MessagesManager's "Can't block self" / "Can't unblock self" (set_message_sender_block_list, not reached from a
+    request); cli.cpp's "File is empty" / "File is too big", LinkManager's "Wrong tg URL" / "Wrong ton URL" and
+    Td.cpp's "Unauthorized" / "Request aborted" (user-only files; Td.cpp's code is a conditional too, so it is
+    skipped before that): the catalogue gains exactly the two texts (1043 entries). "the message can't be forwarded" is
+    covered by the hand-named `MessageCantBeForwarded` ("can't be forwarded", 10.5.0), so it gets no class (DEC-185);
+    "the message can't be copied" gets `MessageCantBeCopied` (batch "1d" of `tests/test_error_hints.py`), its hint
+    checked against the pinned sources. No class narrows: over every catalogue text, bare and wrapped once in every
+    wrapper, only "the message can't be copied" moves (from `BadRequest`); no 10.5.0 pattern overlaps it. The line
+    goes into `## 10.5.1` of CHANGELOG (not yet tagged), its count now 945 (983 in all). Verified by `python -m
+    codegen` twice without diff (also on 3.11), the full tests on the default Python and 3.11, pyright strict and the
+    strict site build.
   - [ ] Pilot map and choices, planning only, no code (a new DEC entry): a table of every call site of the bot
     (module, function, pyTelegramBotAPI call or type → tgforge name: `register_message_handler(commands=…,
     chat_types=…, content_types=…, func=…)` → `bot.on_message(…)(handler)` in the same order,
