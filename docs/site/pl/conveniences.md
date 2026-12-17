@@ -45,7 +45,7 @@ Wszystkie opcje `Bot(...)`; `AsyncBot(...)` przyjmuje te same (`client=` to `htt
 | `connect_retries` | `3` | Ile razy jest ponownie wysyłane żądanie, które nigdy nie opuściło bota (`0`: wyłączone). |
 | `connect_backoff` | `0.5` | Sekundy przed pierwszym takim ponowieniem, podwajane przed każdym kolejnym (najwyżej 30). |
 | `flood_retries` | `3` | Ile razy jest ponownie wysyłane wywołanie odrzucone z `TooManyRequests` (`0`: wyłączone). |
-| `max_retry_after` | `60.0` | Przy `retry_after` powyżej tylu sekund wyjątek jest zgłaszany od razu, zamiast czekać, aż ten czas minie. |
+| `max_retry_after` | `60.0` | Przy `retry_after` powyżej tylu sekund wyjątek jest zgłaszany od razu, bez czekania. |
 | `rate_limit` | `False` | Rozkłada w czasie wysyłanie wiadomości, by mieściło się w limitach Telegrama: 1/s na czat, 20/min na grupę, 30/s łącznie. |
 | `safe_edits` | `True` | Skróty `edit_*` traktują `MessageNotModified` (nic się nie zmieniło) jako sukces. |
 | `auto_answer_callbacks` | `True` | Odpowiada na callback query, na które pasujący handler nie odpowiedział. |

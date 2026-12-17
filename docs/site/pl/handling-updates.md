@@ -92,7 +92,7 @@ są dostępne: pozycyjna część skrótu to to, co pozycyjna część metody zo
 | `answer_inline` | `answer_inline_query` | `InlineQuery` | Odpowiada na inline query listą wyników. |
 | `answer_shipping` | `answer_shipping_query` | `ShippingQuery` | Odpowiada na shipping query (faktura z elastyczną ceną poprosiła o opcje wysyłki). |
 | `answer_pre_checkout` | `answer_pre_checkout_query` | `PreCheckoutQuery` | Odpowiada na pre-checkout query (potwierdza lub odrzuca zamówienie przed płatnością). |
-| `answer_widget` | `answer_widget_query` | `WidgetQuery` lub `SharedWidgetQuery` | Odpowiada na zapytanie z widżetu lub wspólnego widżetu (opcjonalnie z danymi dla widżetu). |
+| `answer_widget` | `answer_widget_query` | `WidgetQuery` lub `SharedWidgetQuery` | Odpowiada na zapytanie z widżetu lub udostępnionego widżetu (opcjonalnie z danymi dla widżetu). |
 | `forward` | `forward_message` | `Message` lub `InaccessibleMessage` | Przekazuje wiadomość do innego czatu. |
 | `copy` | `copy_message` | `Message` lub `InaccessibleMessage` | Kopiuje wiadomość do innego czatu, bez linku do oryginału. |
 | `pin` | `pin_chat_message` | `Message` lub `InaccessibleMessage` | Przypina wiadomość w jej czacie. |
@@ -185,7 +185,7 @@ wskazówką, co zrobić (każdy inny tekst zgłasza klasę dla swojego kodu); te
 | `CantParseEntities` | `BadRequest` (400) | “can't parse entities” | Tekst nie jest poprawny dla parse_mode: w HTML escapuj &lt;, &gt; i &amp; (w MarkdownV2 znaki specjalne) i zamykaj każdy znacznik; opis podaje offset w bajtach. |
 | `QueryIsTooOld` | `BadRequest` (400) | “query is too old” | Na callback query lub inline query odpowiedziano za późno albo więcej niż raz: odpowiadaj od razu, przed jakąkolwiek powolną pracą, i tylko raz. |
 | `WrongFileIdentifier` | `BadRequest` (400) | “wrong file identifier/http url specified” | file_id jest niepoprawny lub należy do innego bota albo Telegram nie mógł pobrać adresu URL: prześlij sam plik przez InputFile. |
-| `ButtonDataInvalid` | `BadRequest` (400) | “button_data_invalid” | callback_data musi mieć 1-64 bajty w UTF-8: skróć je albo trzymaj dane gdzie indziej, a w przycisku umieść tylko klucz. |
+| `ButtonDataInvalid` | `BadRequest` (400) | “button_data_invalid” | callback_data musi mieć od 1 do 64 bajtów w UTF-8: skróć je albo trzymaj dane gdzie indziej, a w przycisku umieść tylko klucz. |
 | `NotEnoughRights` | `BadRequest` (400) | “not enough rights” | Botowi brakuje uprawnienia potrzebnego temu wywołaniu: zrób go administratorem z tym uprawnieniem albo rozszerz uprawnienia członków czatu. |
 | `PeerIdInvalid` | `BadRequest` (400) | “peer_id_invalid” | chat_id nie wskazuje czatu osiągalnego dla bota: weź go z aktualizacji, którą bot otrzymał; użytkownik musi najpierw uruchomić bota, a bot musi być członkiem grupy lub kanału. |
 | `MessageThreadNotFound` | `BadRequest` (400) | “message thread not found” | message_thread_id nie wskazuje żadnego tematu tego czatu (usuniętego lub z innego czatu): weź go z wiadomości w temacie albo pomiń go, aby wysłać do tematu General. |
@@ -205,7 +205,7 @@ wskazówką, co zrobić (każdy inny tekst zgłasza klasę dla swojego kodu); te
 | `BotKicked` | `Forbidden` (403) | “bot was kicked from” | Bot został usunięty z tego czatu: przestań tam wysyłać, dopóki nie zostanie dodany z powrotem, o czym informuje aktualizacja my_chat_member. |
 | `BotNotMember` | `Forbidden` (403) | “bot is not a member of” | Najpierw dodaj bota do czatu (jako administratora, aby publikował na kanale), potem spróbuj ponownie. |
 | `CantInitiateConversation` | `Forbidden` (403) | “bot can't initiate conversation with a user” | Boty nie mogą pisać pierwsze: użytkownik musi otworzyć bota i nacisnąć Start (wysłać /start), zanim bot będzie mógł wysyłać mu wiadomości. |
-| `UserDeactivated` | `Forbidden` (403) | “user is deactivated” | Konto użytkownika zostało usunięte: usuń go ze swoich odbiorców. |
+| `UserDeactivated` | `Forbidden` (403) | “user is deactivated” | Konto użytkownika zostało usunięte: usuń go z listy odbiorców. |
 | `CantSendToBots` | `Forbidden` (403) | “bot can't send messages to” | Boty nie mogą wysyłać wiadomości innym botom: przy wysyłaniu pomijaj id czatów botów (User.is_bot). |
 | `TerminatedByOtherGetUpdates` | `Conflict` (409) | “terminated by other getupdates request” | Inny proces używa pollingu z tym samym tokenem: uruchom dokładnie jedną instancję bota albo unieważnij token w @BotFather, jeśli nie wiesz, gdzie działa ta druga. |
 | `WebhookActive` | `Conflict` (409) | “can't use getupdates method while webhook is active” | Dla tego bota jest ustawiony webhook: wywołaj delete_webhook przed long pollingiem albo dalej odbieraj aktualizacje przez webhook. |

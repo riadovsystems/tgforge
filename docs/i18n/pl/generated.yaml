@@ -32,7 +32,7 @@ bot-options:
   max_retry_after:
     # en: A ``retry_after`` above this many seconds is raised at once instead of waited out.
     sha256: 82574c1d151e
-    text: "Przy ``retry_after`` powyżej tylu sekund wyjątek jest zgłaszany od razu, zamiast czekać, aż ten czas minie."
+    text: "Przy ``retry_after`` powyżej tylu sekund wyjątek jest zgłaszany od razu, bez czekania."
   rate_limit:
     # en: Pace message sends under Telegram's limits: 1/s per chat, 20/min per group, 30/s in all.
     sha256: 721dcf4739d5
@@ -186,7 +186,7 @@ errors:
   ButtonDataInvalid:
     # en: callback_data must be 1-64 bytes in UTF-8: shorten it, or keep the payload elsewhere and put only a key into the button.
     sha256: 9e91b61eadc7
-    text: "callback_data musi mieć 1-64 bajty w UTF-8: skróć je albo trzymaj dane gdzie indziej, a w przycisku umieść tylko klucz."
+    text: "callback_data musi mieć od 1 do 64 bajtów w UTF-8: skróć je albo trzymaj dane gdzie indziej, a w przycisku umieść tylko klucz."
   NotEnoughRights:
     # en: The bot lacks a right this call needs: make it an administrator with that right, or relax the chat's member permissions.
     sha256: 8bffc9b2aed1
@@ -266,7 +266,7 @@ errors:
   UserDeactivated:
     # en: The user's account was deleted: remove them from your recipients.
     sha256: 0e81154dea7d
-    text: "Konto użytkownika zostało usunięte: usuń go ze swoich odbiorców."
+    text: "Konto użytkownika zostało usunięte: usuń go z listy odbiorców."
   CantSendToBots:
     # en: Bots cannot message other bots: skip chat ids of bots (User.is_bot) when sending.
     sha256: e4c32baf3cab
@@ -327,7 +327,7 @@ shortcuts:
   answer_widget:
     # en: Answer a query from a widget or a shared widget (optionally with data for the widget).
     sha256: fe77170e92f0
-    text: "Odpowiada na zapytanie z widżetu lub wspólnego widżetu (opcjonalnie z danymi dla widżetu)."
+    text: "Odpowiada na zapytanie z widżetu lub udostępnionego widżetu (opcjonalnie z danymi dla widżetu)."
   forward:
     # en: Forward a message to another chat.
     sha256: 01b1d63fb447
