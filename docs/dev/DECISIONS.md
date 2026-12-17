@@ -5904,8 +5904,6 @@ it from a network failure); aborting on a failing codegen (no PR, no record of t
 
 ## DEC-147. `scripts/update_pr.py`: one runner, the bot's branch only, the PR state follows the checks — `active`
 
-→ The token also in the fetch of the error sources, a step before anything is generated: DEC-199.
-
 `python scripts/update_pr.py --outcome OUTCOME [--body FILE] [--check NAME=RESULT ...]` (DEC-143) is the GitHub side of
 the daily job, after `python -m codegen.update` (DEC-146), in the checkout on `main`. Standard library, pyright strict;
 every `git` and `gh` call goes through one injected runner (`(args, stdin) -> Completed`), so the tests record the
@@ -5957,6 +5955,8 @@ about helpers; review round 1).
 
 ## DEC-148. `update.yml` and the pins: the newest release of each action, checks as step outcomes — `active`
 
+→ The token also in the fetch of the error sources, a step before anything is generated: DEC-199.
+
 `.github/workflows/update.yml` (DEC-143) runs daily at 05:37 UTC (off the hour, when GitHub's scheduler is least
 loaded) and on `workflow_dispatch`, one job with Python 3.13 (as the `docs` job of `ci.yml`) and
 `actions/checkout` with `fetch-depth: 0` (DEC-147's branch check). `python -m codegen.update` writes the body to
@@ -5984,7 +5984,7 @@ more thing for the maintainer; the runbook can name it later).
 
 **Amendment (stage 11 audit, the token's reach).** The steps after `codegen.update` run code generated minutes ago
 from a page fetched from the internet (pytest imports it, the site build renders its docstrings), so the token lives in the last
-step only. What each step can reach:
+step only, and in the fetch of the error sources before anything is generated (DEC-199). What each step can reach:
 
 - checkout: `persist-credentials: false`, so no token is written to `.git/config` (no `http.extraheader`) for any
   later step to read; no job-level `env`, so no step but the last has `GH_TOKEN`.
@@ -5992,7 +5992,8 @@ step only. What each step can reach:
   copied before any generated code runs.
 - `codegen.update` and the four checks: no token at all; they can change the checkout (its files, `.git/config`,
   `.git/hooks`, `pyproject.toml`), which the last step does not trust.
-- the last step (`GH_TOKEN: ${{ github.token }}` in its own `env`, the only `github.token` of the file):
+- the last step (`GH_TOKEN: ${{ github.token }}` in its own `env`, the only `github.token` of the file but
+  DEC-199's fetch step, which runs before any generated code):
   `/usr/bin/python3 -I "$RUNNER_TEMP/update_pr.py"`, the runner image's system Python (root-owned, always present on
   `ubuntu-latest`; the script is standard library only and runs on 3.11+). Not `uv run --no-project`: uv still picks
   the checkout's `.venv`, made by the earlier `uv run --group dev` steps and writable by the generated code, and a
@@ -8448,7 +8449,7 @@ would ship a placeholder the docs reject, which the batches removed).
 
 ## DEC-199. The daily job's REST API calls carry its default token, in a step of their own before any generated code — `active`
 
-Amends DEC-147 (the token's reach), DEC-156 (no token) and DEC-186 (`codegen.update` fetches the sources).
+Amends DEC-148 (the token's reach), DEC-156 (no token) and DEC-186 (`codegen.update` fetches the sources).
 
 **The case.** From 2026-12-16 the daily job failed every run with `error: fetching the error sources failed: HTTP
 Error 403: rate limit exceeded` (run 50046620078). `codegen/fetch_errors.py` asked the GitHub REST API without a token:
@@ -8464,7 +8465,7 @@ header: urllib copies ordinary headers to a redirect's target, this one it drops
 never printed (an HTTP error names the URL and the reason only). Without a token nothing changes. The job's default
 token reads public repositories with 1000 calls an hour per repository; no permission is added.
 
-**Where the token goes.** Not into the `codegen.update` step: DEC-147's amendment keeps the token, which has
+**Where the token goes.** Not into the `codegen.update` step: DEC-148's amendment keeps the token, which has
 `contents: write` and more, out of every step that runs freshly generated code, and that step runs `python -m codegen`
 (the generated package imported, in child processes that inherit the environment, and a process of the same user can
 read the step's environment anyway). So the fetch is its own step, right before it and after the copy of
@@ -8481,8 +8482,8 @@ missing directory fails the run. Without the flag `codegen.update` fetches itsel
 functions (by hand, with a token if one is set).
 
 **Rejected.** `GITHUB_TOKEN` in the `codegen.update` step (the asked-for fix, but it hands a write token to the step
-DEC-147 keeps it out of); popping it from the environment before `python -m codegen` (the parent processes keep it in
+DEC-148 keeps it out of); popping it from the environment before `python -m codegen` (the parent processes keep it in
 their environment, readable by the same user); a second job with a read-only token passing the sources as an artifact
-(DEC-147's "second job", more moving parts than one step running committed standard-library code before anything is
+(DEC-148's "second job", more moving parts than one step running committed standard-library code before anything is
 generated, which trusts no more than the last step already does); retrying the 403 (the limit is an hour's, a retry
 waits it out or fails the same).

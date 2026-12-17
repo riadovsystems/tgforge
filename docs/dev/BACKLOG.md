@@ -2317,7 +2317,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     `latest_commit`, no raw download). `fetch_url` sends `GITHUB_TOKEN` / `GH_TOKEN` as a Bearer header, unredirected,
     to `api.github.com` only; a new step before any generated code, `/usr/bin/python3 -I codegen/fetch_errors.py
     --newest`, has the default token and fetches the newest sources into `$RUNNER_TEMP`, read by `codegen.update
-    --error-sources` without network or token (DEC-147's reach kept); no permission added. Verified by offline tests
+    --error-sources` without network or token (DEC-148's reach kept); no permission added. Verified by offline tests
     (header for the API, none for raw URLs or without a token, never printed; `--newest`; `--error-sources`; the
     workflow's two token steps), ruff, the full tests, pyright strict and `python -m codegen` without diff.
   - [ ] Pilot map and choices, planning only, no code (a new DEC entry): a table of every call site of the bot

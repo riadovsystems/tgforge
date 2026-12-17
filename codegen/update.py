@@ -8,7 +8,7 @@ of ``spec/error_sources.json``, the sources at that commit are fetched (:func:`c
 catalogue re-extracted (:func:`codegen.errors_catalogue.extract`). ``--error-sources DIR`` takes what
 ``codegen/fetch_errors.py --newest --output DIR`` fetched instead (:func:`read_error_sources`): the daily job fetches
 them in an earlier step, the one with the token for the GitHub REST API, so this one, which runs freshly generated
-code, has none (DEC-147, DEC-199). Every network call is made before anything is written. Three outcomes:
+code, has none (DEC-148, DEC-199). Every network call is made before anything is written. Three outcomes:
 
 - ``parser-failed``: the parser raised :class:`codegen.parser.DocsParseError` (the page layout changed); the error goes
   to the body file and nothing in the repository changes (the error sources neither);
