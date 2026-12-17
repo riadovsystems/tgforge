@@ -2339,7 +2339,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     `generated.yaml` files; the descriptions are the next three items. Verified by unit tests of the lookup (present,
     missing, stale; a row added in English), `python -m codegen` without diff twice, the full tests, the strict site
     build of every language, and the built `/uk/` pages showing the translated headers.
-  - [ ] Translated generated tables, Ukrainian (tgforge): every description cell of every generated block translated by
+  - [x] Translated generated tables, Ukrainian (tgforge): every description cell of every generated block translated by
     hand into `docs/i18n/uk/generated.yaml` (about 100 rows: bot options, switches, filters, filter kinds, the named
     errors' hints, the shortcuts), natural Ukrainian, technical terms as in the existing `docs/i18n/uk/` pages, code
     spans and identifiers untouched, never machine-translated by code or CI. Verified by `tests/test_i18n.py` listing
