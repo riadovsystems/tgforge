@@ -541,17 +541,17 @@ def translated_pages(
             f"{files}: missing; every hand-written page is translated into every language, by hand (DEC-142): start "
             f"one with python -m codegen.site --source {page} -o {I18N_DIR}/{missing[0]}"
         )
-    pages: dict[str, str] = {}
+    translated: dict[str, str] = {}
     for language in LANGUAGES:
         for name, text in hand_written.items():
             path = f"{language}/{name}"
             bodies = None if blocks is None else blocks.get(language)
             body = without_markers(_filled(path, translation_body(path, sources[path])[1], text, bodies))
             try:
-                pages[path] = _localised(name, rewrite(name, body), set(english))
+                translated[path] = _localised(name, rewrite(name, body), set(english))
             except SiteError as error:
                 raise SiteError(f"{I18N_DIR}/{path}: {error}") from None
-    return pages
+    return translated
 
 
 def translations(root: Path) -> dict[str, str]:
