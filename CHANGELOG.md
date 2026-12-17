@@ -55,6 +55,12 @@ update job; fixes, conveniences and deprecations by hand.
   subscription edits by `telegram_payment_charge_id`, Passport data errors with base64 hashes (the generated one
   passed `"example"`, which is no base64-encoded hash, as the docs ask for), and a game with its scores, set by chat
   and message or by inline message.
+- Hand-written usage examples of the 30 business account, gift, story and verification methods and of the 9 shortcuts
+  that had none (`edit_caption`, `edit_media`, `edit_reply_markup`, `answer_shipping`, `answer_pre_checkout`,
+  `answer_widget`, `pin`, `unpin`, `react`), each naming the business bot right its call needs. Fixed against the
+  docs: `gift_premium_subscription` passes 3 months for 1000 Stars (the generated one passed 1 and 1),
+  `post_story` and `repost_story` an `active_period` of 86400 seconds (it passed 1), and the profile photo and
+  story examples upload a new file (they passed a file_id, which the docs say can't be reused).
 - 5 more named errors, each with a hint saying what to do: texts whose field name the Bot API server takes from a
   default argument or passes on to a helper, `CantParseMessageIdsJsonObject`, `ParameterMediaIsRequired`,
   `ParameterChecklistIsRequired`, `ParameterPaidMediaIsRequired`, `ParameterExtendedMediaIsRequired`, a

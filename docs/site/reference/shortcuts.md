@@ -231,7 +231,9 @@ With the bot's `safe_edits` on (the default), [`MessageNotModified`](errors.md#M
 Example:
 
 ```python
-bot.edit_caption(message)
+sent = bot.send_photo(123456789, InputFile("sencha.jpg"), caption="Sencha, 100 g: 12 EUR")
+# a message the bot sent; returns the edited Message
+bot.edit_caption(sent, "Sencha, 100 g: <s>12</s> 9 EUR", parse_mode="HTML")
 ```
 
 Calls [`edit_message_caption`](bot-api-methods.md#edit_message_caption) (editMessageCaption): <https://core.telegram.org/bots/api#editmessagecaption>
@@ -272,7 +274,10 @@ With the bot's `safe_edits` on (the default), [`MessageNotModified`](errors.md#M
 Example:
 
 ```python
-bot.edit_media(message, InputMediaAnimation(media="AgACAgIAAxkBAAIBOWZ"))
+sent = bot.send_photo(123456789, InputFile("chart-may.png"), caption="Sales in May")
+# a new upload or a file_id; the caption goes with the new media
+chart = InputMediaPhoto(media=InputFile("chart-june.png"), caption="Sales in June")
+bot.edit_media(sent, chart)  # a message the bot sent; returns the edited Message
 ```
 
 Calls [`edit_message_media`](bot-api-methods.md#edit_message_media) (editMessageMedia): <https://core.telegram.org/bots/api#editmessagemedia>
@@ -310,7 +315,12 @@ With the bot's `safe_edits` on (the default), [`MessageNotModified`](errors.md#M
 Example:
 
 ```python
-bot.edit_reply_markup(message)
+from tgforge.utils import keyboards
+
+vote = keyboards.inline_keyboard([keyboards.button("Vote for Sencha", data="vote:sencha")])
+sent = bot.send_message(-1001234567890, "Tea of the month?", reply_markup=vote)
+# voting closed: without reply_markup, the inline keyboard is removed (Client.cpp sends none)
+bot.edit_reply_markup(sent)
 ```
 
 Calls [`edit_message_reply_markup`](bot-api-methods.md#edit_message_reply_markup) (editMessageReplyMarkup):
@@ -458,13 +468,16 @@ Parameters:
 Example:
 
 ```python
-bot.answer_shipping(
-    shipping_query,
-    True,
-    shipping_options=[
-        ShippingOption(id="example", title="example", prices=[LabeledPrice(label="example", amount=1)])
-    ],
-)
+# in an on_shipping_query handler; prices in the smallest units of the invoice's currency: 490 is
+# 4.90 EUR
+delivery = [LabeledPrice(label="Delivery", amount=490)]
+options = [ShippingOption(id="dhl", title="DHL, 3-5 days", prices=delivery)]
+if shipping_query.shipping_address.country_code == "DE":  # ISO 3166-1 alpha-2
+    express = [LabeledPrice(label="Express delivery", amount=1290)]
+    options.append(ShippingOption(id="express", title="Express, next day", prices=express))
+# ok=False with an error_message is refused by the current Bot API server (see the
+# ThereMustBeAtLeastOneShippingOption error)
+bot.answer_shipping(shipping_query, True, shipping_options=options)
 ```
 
 Calls [`answer_shipping_query`](bot-api-methods.md#answer_shipping_query) (answerShippingQuery):
@@ -499,7 +512,15 @@ Parameters:
 Example:
 
 ```python
-bot.answer_pre_checkout(pre_checkout_query, True)
+# in an on_pre_checkout_query handler; answer within 10 seconds
+tea = pre_checkout_query.invoice_payload.removeprefix("order:")  # the invoice's payload
+in_stock = {"sencha": 12, "gyokuro": 0}
+if in_stock.get(tea, 0) > 0:
+    bot.answer_pre_checkout(pre_checkout_query, True)
+else:
+    # required with ok=False: Telegram shows the error message to the user
+    sold_out = f"Sorry, {tea.capitalize()} has just sold out"
+    bot.answer_pre_checkout(pre_checkout_query, False, error_message=sold_out)
 ```
 
 Calls [`answer_pre_checkout_query`](bot-api-methods.md#answer_pre_checkout_query) (answerPreCheckoutQuery):
@@ -527,7 +548,14 @@ Parameters:
 Example:
 
 ```python
-bot.answer_widget(widget_query)
+import json
+
+# in an on_widget_query handler; answer within 15 seconds
+in_stock = {"sencha": 12, "gyokuro": 0}
+count = in_stock.get(widget_query.data, 0)  # the query's data, 1-64 bytes
+# 0-1024 bytes, received only by the widget that sent the query; the widget's own data is changed
+# with edit_message_widget_data or edit_shared_widget_data
+bot.answer_widget(widget_query, json.dumps({"in_stock": count}))
 ```
 
 Calls [`answer_widget_query`](bot-api-methods.md#answer_widget_query) (answerWidgetQuery): <https://core.telegram.org/bots/api#answerwidgetquery>
@@ -668,7 +696,9 @@ Parameters:
 Example:
 
 ```python
-bot.pin(message)
+sent = bot.send_message(-1001234567890, "Tasting on Sunday at 11:00. Sign up below!")
+# the bot needs the can_pin_messages right in a group, can_edit_messages in a channel
+bot.pin(sent)
 ```
 
 Calls [`pin_chat_message`](bot-api-methods.md#pin_chat_message) (pinChatMessage): <https://core.telegram.org/bots/api#pinchatmessage>
@@ -694,7 +724,11 @@ From `message`:
 Example:
 
 ```python
-bot.unpin(message)
+sent = bot.send_message(-1001234567890, "Tasting on Sunday at 11:00. Sign up below!")
+bot.pin(sent)
+# after the tasting: this message, not the most recent pinned one; the bot needs the
+# can_pin_messages right in a group, can_edit_messages in a channel
+bot.unpin(sent)
 ```
 
 Calls [`unpin_chat_message`](bot-api-methods.md#unpin_chat_message) (unpinChatMessage): <https://core.telegram.org/bots/api#unpinchatmessage>
@@ -730,7 +764,9 @@ Parameters:
 Example:
 
 ```python
-bot.react(message)
+bot.react(message, [ReactionTypeEmoji(emoji="👀")])  # bots can set up to one reaction per message
+bot.reply_to(message, "Your order #1042 is confirmed")
+bot.react(message)  # without a reaction: the bot's reaction is removed
 ```
 
 Calls [`set_message_reaction`](bot-api-methods.md#set_message_reaction) (setMessageReaction): <https://core.telegram.org/bots/api#setmessagereaction>

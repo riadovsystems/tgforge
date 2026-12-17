@@ -7912,3 +7912,282 @@ examples:
     rows = bot.get_game_high_scores(987654321, -1001234567890, game_message_id)
     table = "\n".join(f"{row.position}. {row.user.first_name}: {row.score}" for row in rows)
     bot.send_message(-1001234567890, table or "No scores yet")
+  get_business_connection: |
+    # Message.business_connection_id of a message received on behalf of a business account
+    connection = bot.get_business_connection("Bf8sAAAAAgABCDEF")
+    # rights is optional; user_chat_id: the bot's private chat with the account's owner
+    if connection.is_enabled and connection.rights is not None and connection.rights.can_reply:
+        bot.send_message(connection.user_chat_id, "I can now answer your customers for you")
+  get_available_gifts: |
+    available = bot.get_available_gifts()
+    # star_count: the Telegram Stars the bot pays to send one
+    cheapest = min(available.gifts, key=lambda gift: gift.star_count, default=None)
+    if cheapest is not None:
+        # User.id of the customer
+        bot.send_gift(cheapest.id, 987654321, text="Thank you for your 10th order!")
+  send_gift: |
+    gift_id = "5170145012310081615"  # Gift.id, from get_available_gifts
+    # the bot pays Gift.star_count Stars; text: 0-128 characters, of the entities only bold, italic,
+    # underline, strikethrough, spoiler, custom_emoji and date_time are kept
+    text = "Thank you for your <b>10th</b> order!"
+    bot.send_gift(gift_id, 987654321, text=text, text_parse_mode="HTML")  # User.id of the customer
+    # to a channel: chat_id instead of user_id; limited gifts can't be sent to channel chats
+    bot.send_gift(gift_id, chat_id="@teaclub_news")
+  gift_premium_subscription: |
+    # star_count, the Stars the bot pays, must be 1000 for 3 months, 1500 for 6 and 2500 for 12
+    stars = {3: 1000, 6: 1500, 12: 2500}
+    months = 3
+    text = "For winning the tea tasting quiz!"  # 0-128 characters
+    bot.gift_premium_subscription(987654321, months, stars[months], text=text)  # User.id of the winner
+  verify_user: |
+    # on behalf of the organization the bot represents; custom_description (0-70 characters) only if
+    # the organization is allowed to provide one
+    bot.verify_user(987654321, custom_description="Certified tea sommelier")  # User.id
+  verify_chat: |
+    # a bot, supergroup or channel; channel direct messages chats can't be verified
+    bot.verify_chat("@teaclub_news")
+    bot.reply_to(message, "@teaclub_news is verified")
+  remove_user_verification: |
+    # User.id of a user verified on behalf of the organization the bot represents
+    bot.remove_user_verification(987654321)
+  remove_chat_verification: |
+    # a chat verified on behalf of the organization the bot represents
+    bot.remove_chat_verification("@teaclub_news")
+    bot.reply_to(message, "@teaclub_news is no longer verified")
+  read_business_message: |
+    connection_id = "Bf8sAAAAAgABCDEF"  # BusinessConnection.id, from an on_business_connection handler
+    # a message received on behalf of the business account, in a chat active in the last 24 hours;
+    # needs the can_read_messages business bot right
+    bot.read_business_message(connection_id, message.chat.id, message.message_id)
+  delete_business_messages: |
+    connection_id = "Bf8sAAAAAgABCDEF"  # BusinessConnection.id, from an on_business_connection handler
+    # 1-100 Message.message_id values, all from the same chat; needs the can_delete_sent_messages
+    # business bot right for the bot's own messages, can_delete_all_messages for any
+    bot.delete_business_messages(connection_id, [4201, 4202, 4203])
+  set_business_account_name: |
+    connection_id = "Bf8sAAAAAgABCDEF"  # BusinessConnection.id, from an on_business_connection handler
+    # needs the can_edit_name business bot right; first_name 1-64, last_name 0-64 characters; a
+    # left-out last_name is sent empty and removes the account's last name (Client.cpp)
+    bot.set_business_account_name(connection_id, "Tea Club", last_name="Berlin")
+  set_business_account_username: |
+    connection_id = "Bf8sAAAAAgABCDEF"  # BusinessConnection.id, from an on_business_connection handler
+    # needs the can_edit_username business bot right; 0-32 characters, without the @
+    bot.set_business_account_username(connection_id, "teaclub_berlin")
+  set_business_account_bio: |
+    connection_id = "Bf8sAAAAAgABCDEF"  # BusinessConnection.id, from an on_business_connection handler
+    # needs the can_edit_bio business bot right; 0-140 characters
+    bio = "Loose-leaf tea from Japan and China. Orders Mon-Fri, 9-18"
+    bot.set_business_account_bio(connection_id, bio)
+  set_business_account_profile_photo: |
+    connection_id = "Bf8sAAAAAgABCDEF"  # BusinessConnection.id, from an on_business_connection handler
+    # needs the can_edit_profile_photo business bot right; a .JPG upload (profile photos can't be
+    # reused by file_id)
+    shop = InputProfilePhotoStatic(photo=InputFile("shop.jpg"))
+    bot.set_business_account_profile_photo(connection_id, shop)
+    # the public photo, visible even if the main one is hidden by the account's privacy settings
+    logo = InputProfilePhotoStatic(photo=InputFile("logo.jpg"))
+    bot.set_business_account_profile_photo(connection_id, logo, is_public=True)
+  remove_business_account_profile_photo: |
+    connection_id = "Bf8sAAAAAgABCDEF"  # BusinessConnection.id, from an on_business_connection handler
+    # needs the can_edit_profile_photo business bot right; the previous profile photo, if any,
+    # becomes the main photo
+    bot.remove_business_account_profile_photo(connection_id)
+  set_business_account_gift_settings: |
+    connection_id = "Bf8sAAAAAgABCDEF"  # BusinessConnection.id, from an on_business_connection handler
+    # needs the can_change_gift_settings business bot right; every gift type is set with each call
+    accepted = AcceptedGiftTypes(
+        unlimited_gifts=True,
+        limited_gifts=True,
+        unique_gifts=True,
+        premium_subscription=False,
+        gifts_from_channels=False,
+    )
+    # show_gift_button=True: a button for sending a gift is always shown in the input field
+    bot.set_business_account_gift_settings(connection_id, True, accepted)
+  get_business_account_star_balance: |
+    connection_id = "Bf8sAAAAAgABCDEF"  # BusinessConnection.id, from an on_business_connection handler
+    # needs the can_view_gifts_and_stars business bot right
+    balance = bot.get_business_account_star_balance(connection_id)
+    # BusinessConnection.user_chat_id: the bot's private chat with the account's owner
+    bot.send_message(123456789, f"Your business account has {balance.amount} Stars")
+  transfer_business_account_stars: |
+    connection_id = "Bf8sAAAAAgABCDEF"  # BusinessConnection.id, from an on_business_connection handler
+    # 1-10000 Stars from the business account's balance to the bot's; needs the can_transfer_stars
+    # business bot right
+    bot.transfer_business_account_stars(connection_id, 500)
+  get_business_account_gifts: |
+    connection_id = "Bf8sAAAAAgABCDEF"  # BusinessConnection.id, from an on_business_connection handler
+    # needs the can_view_gifts_and_stars business bot right; regular gifts only, page by page
+    stars = 0
+    offset = ""  # empty: the first page
+    while True:
+        page = bot.get_business_account_gifts(connection_id, exclude_unique=True, offset=offset)
+        for owned in page.gifts:
+            # convert_star_count is omitted if the gift can't be converted to Stars
+            if isinstance(owned, OwnedGiftRegular) and owned.convert_star_count is not None:
+                stars += owned.convert_star_count
+        if not page.next_offset:  # empty: no more results
+            break
+        offset = page.next_offset
+    # BusinessConnection.user_chat_id: the bot's private chat with the account's owner
+    bot.send_message(123456789, f"Your gifts can be converted to {stars} Stars")
+  get_user_gifts: |
+    owned = bot.get_user_gifts(987654321, limit=20)  # User.id; the first 20 gifts (1-100)
+    unique = [item.gift for item in owned.gifts if isinstance(item, OwnedGiftUnique)]
+    # UniqueGift.name is used in https://t.me/nft/... links
+    links = [f"https://t.me/nft/{gift.name}" for gift in unique]
+    bot.reply_to(message, "\n".join(links) or "No unique gifts among the first 20")
+  get_chat_gifts: |
+    # a channel's gifts, page by page; unsaved ones only with the can_post_messages right there
+    senders: set[str] = set()
+    offset = ""  # empty: the first page
+    while True:
+        page = bot.get_chat_gifts("@teaclub_news", offset=offset)
+        for owned in page.gifts:
+            if owned.sender_user is not None:  # set if the sender is a known user
+                senders.add(owned.sender_user.first_name)
+        if not page.next_offset:  # empty: no more results
+            break
+        offset = page.next_offset
+    if senders:
+        bot.send_message("@teaclub_news", f"Thank you for the gifts, {', '.join(sorted(senders))}!")
+  get_unique_gift: |
+    # UniqueGift.name, as in https://t.me/nft/PlushPepe-1042
+    gift = bot.get_unique_gift("PlushPepe-1042")
+    model, backdrop = gift.model.name, gift.backdrop.name
+    bot.reply_to(message, f"{gift.base_name} #{gift.number}: {model} on {backdrop}")
+  convert_gift_to_stars: |
+    connection_id = "Bf8sAAAAAgABCDEF"  # BusinessConnection.id, from an on_business_connection handler
+    # OwnedGiftRegular.owned_gift_id, from get_business_account_gifts, of a gift with convert_star_count
+    # set; needs the can_convert_gifts_to_stars business bot right
+    bot.convert_gift_to_stars(connection_id, "2817")
+  upgrade_gift: |
+    connection_id = "Bf8sAAAAAgABCDEF"  # BusinessConnection.id, from an on_business_connection handler
+    # OwnedGiftRegular.owned_gift_id, from get_business_account_gifts, of a gift with can_be_upgraded
+    # set; needs the can_transfer_and_upgrade_gifts business bot right
+    owned_gift_id = "2817"
+    # prepaid (prepaid_upgrade_star_count > 0): star_count=0; otherwise gift.upgrade_star_count, paid
+    # from the account's balance, which also needs the can_transfer_stars right
+    # keep_original_details: the upgraded gift keeps the original text, sender and receiver
+    bot.upgrade_gift(connection_id, owned_gift_id, keep_original_details=True, star_count=0)
+  transfer_gift: |
+    connection_id = "Bf8sAAAAAgABCDEF"  # BusinessConnection.id, from an on_business_connection handler
+    # OwnedGiftUnique.owned_gift_id, from get_business_account_gifts, of a gift with can_be_transferred
+    # set; needs the can_transfer_and_upgrade_gifts business bot right
+    owned_gift_id = "2818"
+    new_owner = 123456789  # Chat.id of the new owner, a chat active in the last 24 hours
+    # star_count: the gift's transfer_star_count, paid from the account's balance, which needs the
+    # can_transfer_stars right
+    bot.transfer_gift(connection_id, owned_gift_id, new_owner, star_count=25)
+  delete_business_account_gift: |
+    connection_id = "Bf8sAAAAAgABCDEF"  # BusinessConnection.id, from an on_business_connection handler
+    # OwnedGiftRegular.owned_gift_id, from get_business_account_gifts: a gift that isn't limited (its
+    # gift.total_count is omitted) and wasn't refunded; no Stars are received for it (convert_gift_to_stars
+    # gives them); needs the can_convert_gifts_to_stars business bot right
+    bot.delete_business_account_gift(connection_id, "2819")
+  post_story: |
+    connection_id = "Bf8sAAAAAgABCDEF"  # BusinessConnection.id, from an on_business_connection handler
+    # needs the can_manage_stories business bot right; a 1080x1920 photo of at most 10 MB, uploaded
+    # (a story's photo can't be reused by file_id)
+    content = InputStoryContentPhoto(photo=InputFile("harvest.jpg"))
+    position = AreaPosition(
+        x_percentage=50,
+        y_percentage=85,
+        width_percentage=60,
+        height_percentage=8,
+        rotation_angle=0,
+        corner_radius_percentage=4,
+    )
+    shop = StoryArea(position=position, type=StoryAreaTypeLink(url="https://shop.example.com/sencha"))
+    # active_period: 6 * 3600, 12 * 3600, 86400 or 2 * 86400 seconds, then the story is archived
+    caption = "The new harvest Sencha is here"
+    story = bot.post_story(connection_id, content, 86400, caption=caption, areas=[shop])
+    story_id = story.id  # with Story.chat.id, for edit_story, delete_story and repost_story
+  repost_story: |
+    connection_id = "Bf8sAAAAAgABCDEF"  # BusinessConnection.id, from an on_business_connection handler
+    # Story.chat.id and Story.id of a story the bot posted on another business account it manages
+    # (post_story); needs the can_manage_stories business bot right on both accounts
+    story = bot.repost_story(connection_id, 123456789, 17, 86400)  # archived after 86400 seconds
+    story_id = story.id  # with Story.chat.id, for edit_story and delete_story
+  edit_story: |
+    connection_id = "Bf8sAAAAAgABCDEF"  # BusinessConnection.id, from an on_business_connection handler
+    story_id = 17  # Story.id of a story the bot posted on the business account (post_story)
+    # needs the can_manage_stories business bot right; the content is uploaded again, and the caption
+    # and areas are sent with every edit: left out, they are removed (Client.cpp, StoryManager.cpp)
+    content = InputStoryContentPhoto(photo=InputFile("harvest-sold-out.jpg"))
+    position = AreaPosition(
+        x_percentage=50,
+        y_percentage=85,
+        width_percentage=60,
+        height_percentage=8,
+        rotation_angle=0,
+        corner_radius_percentage=4,
+    )
+    shop = StoryArea(position=position, type=StoryAreaTypeLink(url="https://shop.example.com/sencha"))
+    caption = "The new harvest Sencha: sold out, back in May"
+    bot.edit_story(connection_id, story_id, content, caption=caption, areas=[shop])
+  delete_story: |
+    connection_id = "Bf8sAAAAAgABCDEF"  # BusinessConnection.id, from an on_business_connection handler
+    # Story.id of a story the bot posted on the business account (post_story); needs the
+    # can_manage_stories business bot right
+    bot.delete_story(connection_id, 17)
+  edit_caption: |
+    sent = bot.send_photo(123456789, InputFile("sencha.jpg"), caption="Sencha, 100 g: 12 EUR")
+    # a message the bot sent; returns the edited Message
+    bot.edit_caption(sent, "Sencha, 100 g: <s>12</s> 9 EUR", parse_mode="HTML")
+  edit_media: |
+    sent = bot.send_photo(123456789, InputFile("chart-may.png"), caption="Sales in May")
+    # a new upload or a file_id; the caption goes with the new media
+    chart = InputMediaPhoto(media=InputFile("chart-june.png"), caption="Sales in June")
+    bot.edit_media(sent, chart)  # a message the bot sent; returns the edited Message
+  edit_reply_markup: |
+    from tgforge.utils import keyboards
+
+    vote = keyboards.inline_keyboard([keyboards.button("Vote for Sencha", data="vote:sencha")])
+    sent = bot.send_message(-1001234567890, "Tea of the month?", reply_markup=vote)
+    # voting closed: without reply_markup, the inline keyboard is removed (Client.cpp sends none)
+    bot.edit_reply_markup(sent)
+  answer_shipping: |
+    # in an on_shipping_query handler; prices in the smallest units of the invoice's currency: 490 is
+    # 4.90 EUR
+    delivery = [LabeledPrice(label="Delivery", amount=490)]
+    options = [ShippingOption(id="dhl", title="DHL, 3-5 days", prices=delivery)]
+    if shipping_query.shipping_address.country_code == "DE":  # ISO 3166-1 alpha-2
+        express = [LabeledPrice(label="Express delivery", amount=1290)]
+        options.append(ShippingOption(id="express", title="Express, next day", prices=express))
+    # ok=False with an error_message is refused by the current Bot API server (see the
+    # ThereMustBeAtLeastOneShippingOption error)
+    bot.answer_shipping(shipping_query, True, shipping_options=options)
+  answer_pre_checkout: |
+    # in an on_pre_checkout_query handler; answer within 10 seconds
+    tea = pre_checkout_query.invoice_payload.removeprefix("order:")  # the invoice's payload
+    in_stock = {"sencha": 12, "gyokuro": 0}
+    if in_stock.get(tea, 0) > 0:
+        bot.answer_pre_checkout(pre_checkout_query, True)
+    else:
+        # required with ok=False: Telegram shows the error message to the user
+        sold_out = f"Sorry, {tea.capitalize()} has just sold out"
+        bot.answer_pre_checkout(pre_checkout_query, False, error_message=sold_out)
+  answer_widget: |
+    import json
+
+    # in an on_widget_query handler; answer within 15 seconds
+    in_stock = {"sencha": 12, "gyokuro": 0}
+    count = in_stock.get(widget_query.data, 0)  # the query's data, 1-64 bytes
+    # 0-1024 bytes, received only by the widget that sent the query; the widget's own data is changed
+    # with edit_message_widget_data or edit_shared_widget_data
+    bot.answer_widget(widget_query, json.dumps({"in_stock": count}))
+  pin: |
+    sent = bot.send_message(-1001234567890, "Tasting on Sunday at 11:00. Sign up below!")
+    # the bot needs the can_pin_messages right in a group, can_edit_messages in a channel
+    bot.pin(sent)
+  unpin: |
+    sent = bot.send_message(-1001234567890, "Tasting on Sunday at 11:00. Sign up below!")
+    bot.pin(sent)
+    # after the tasting: this message, not the most recent pinned one; the bot needs the
+    # can_pin_messages right in a group, can_edit_messages in a channel
+    bot.unpin(sent)
+  react: |
+    bot.react(message, [ReactionTypeEmoji(emoji="👀")])  # bots can set up to one reaction per message
+    bot.reply_to(message, "Your order #1042 is confirmed")
+    bot.react(message)  # without a reaction: the bot's reaction is removed

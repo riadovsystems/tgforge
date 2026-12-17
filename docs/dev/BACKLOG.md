@@ -2221,8 +2221,23 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     base64 SHA-256-sized hashes (Client.cpp checks `is_base64`), named by the Passport docs' credentials fields;
     `set_game_score` addresses the game by chat and message (the `Message` returned) and by `inline_message_id`
     (`True`), `force` only named in a comment.
-  - [ ] Hand examples, batch 9 — business, gifts, stories, verification (about 31), and the 9 shortcuts without one,
+  - [x] Hand examples, batch 9 — business, gifts, stories, verification (about 31), and the 9 shortcuts without one,
     as batch 1. Verified the same way.
+    Done: the 30 methods without a hand example and the 9 shortcuts (`edit_caption`, `edit_media`,
+    `edit_reply_markup`, `answer_shipping`, `answer_pre_checkout`, `answer_widget`, `pin`, `unpin`, `react`); every
+    method and shortcut now has one. Each business example names the business bot right of the docs
+    (`can_read_messages`, `can_delete_sent_messages` / `can_delete_all_messages`, `can_edit_name` …,
+    `can_manage_stories`, and `can_transfer_stars` too for a paid upgrade or transfer). Ids no payload in scope
+    carries are literals with a comment naming their source: `BusinessConnection.id` (as batch 2), `Gift.id` as a
+    digit string (Client.cpp parses it as an int64), `OwnedGiftRegular.owned_gift_id` / `OwnedGiftUnique.owned_gift_id`
+    as digit strings (a business account is a user: td writes the gift's server message id,
+    `StarGiftId::get_star_gift_id`), `UniqueGift.name` as in a t.me/nft link, `Story.chat.id` / `Story.id`. The
+    shortcut examples use their own object (`shipping_query`, `pre_checkout_query`, `widget_query`) or a message the
+    bot sent; `answer_shipping` answers ok=True only (as `answer_shipping_query`). `edit_story` passes the caption and
+    the areas again: the server sends both with every edit, removing a left-out one (Client.cpp
+    `process_edit_story_query`, `EditBusinessStoryQuery` with `MEDIA_AREAS_MASK | CAPTION_MASK`);
+    `set_business_account_name` passes `last_name` (left out, it is sent empty); `edit_reply_markup` without a markup
+    removes the keyboard (Client.cpp sends none). Story and profile photos are uploaded (`InputFile`), never a file_id.
   - [ ] Hand example for every method (tgforge): the generator fails when a method or shortcut has no hand example,
     naming it; the generated default of DEC-119 kept only as a draft printer for a new method
     (`python -m codegen.examples --draft NAME`, or removed, the DEC amendment decides); DEC-119 amended; the README /

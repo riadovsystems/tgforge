@@ -5004,7 +5004,11 @@ class Methods:
 
         Example::
 
-            bot.get_business_connection("example")
+            # Message.business_connection_id of a message received on behalf of a business account
+            connection = bot.get_business_connection("Bf8sAAAAAgABCDEF")
+            # rights is optional; user_chat_id: the bot's private chat with the account's owner
+            if connection.is_enabled and connection.rights is not None and connection.rights.can_reply:
+                bot.send_message(connection.user_chat_id, "I can now answer your customers for you")
 
         https://core.telegram.org/bots/api#getbusinessconnection
         """
@@ -5484,7 +5488,12 @@ class Methods:
 
         Example::
 
-            bot.get_available_gifts()
+            available = bot.get_available_gifts()
+            # star_count: the Telegram Stars the bot pays to send one
+            cheapest = min(available.gifts, key=lambda gift: gift.star_count, default=None)
+            if cheapest is not None:
+                # User.id of the customer
+                bot.send_gift(cheapest.id, 987654321, text="Thank you for your 10th order!")
 
         https://core.telegram.org/bots/api#getavailablegifts
         """
@@ -5522,7 +5531,13 @@ class Methods:
 
         Example::
 
-            bot.send_gift("example", 987654321)
+            gift_id = "5170145012310081615"  # Gift.id, from get_available_gifts
+            # the bot pays Gift.star_count Stars; text: 0-128 characters, of the entities only bold, italic,
+            # underline, strikethrough, spoiler, custom_emoji and date_time are kept
+            text = "Thank you for your <b>10th</b> order!"
+            bot.send_gift(gift_id, 987654321, text=text, text_parse_mode="HTML")  # User.id of the customer
+            # to a channel: chat_id instead of user_id; limited gifts can't be sent to channel chats
+            bot.send_gift(gift_id, chat_id="@teaclub_news")
 
         https://core.telegram.org/bots/api#sendgift
         """
@@ -5566,7 +5581,11 @@ class Methods:
 
         Example::
 
-            bot.gift_premium_subscription(987654321, 1, 1)
+            # star_count, the Stars the bot pays, must be 1000 for 3 months, 1500 for 6 and 2500 for 12
+            stars = {3: 1000, 6: 1500, 12: 2500}
+            months = 3
+            text = "For winning the tea tasting quiz!"  # 0-128 characters
+            bot.gift_premium_subscription(987654321, months, stars[months], text=text)  # User.id of the winner
 
         https://core.telegram.org/bots/api#giftpremiumsubscription
         """
@@ -5602,7 +5621,9 @@ class Methods:
 
         Example::
 
-            bot.verify_user(987654321)
+            # on behalf of the organization the bot represents; custom_description (0-70 characters) only if
+            # the organization is allowed to provide one
+            bot.verify_user(987654321, custom_description="Certified tea sommelier")  # User.id
 
         https://core.telegram.org/bots/api#verifyuser
         """
@@ -5637,7 +5658,9 @@ class Methods:
 
         Example::
 
-            bot.verify_chat(123456789)
+            # a bot, supergroup or channel; channel direct messages chats can't be verified
+            bot.verify_chat("@teaclub_news")
+            bot.reply_to(message, "@teaclub_news is verified")
 
         https://core.telegram.org/bots/api#verifychat
         """
@@ -5658,6 +5681,7 @@ class Methods:
 
         Example::
 
+            # User.id of a user verified on behalf of the organization the bot represents
             bot.remove_user_verification(987654321)
 
         https://core.telegram.org/bots/api#removeuserverification
@@ -5675,7 +5699,9 @@ class Methods:
 
         Example::
 
-            bot.remove_chat_verification(123456789)
+            # a chat verified on behalf of the organization the bot represents
+            bot.remove_chat_verification("@teaclub_news")
+            bot.reply_to(message, "@teaclub_news is no longer verified")
 
         https://core.telegram.org/bots/api#removechatverification
         """
@@ -5694,7 +5720,10 @@ class Methods:
 
         Example::
 
-            bot.read_business_message("example", 123456789, 42)
+            connection_id = "Bf8sAAAAAgABCDEF"  # BusinessConnection.id, from an on_business_connection handler
+            # a message received on behalf of the business account, in a chat active in the last 24 hours;
+            # needs the can_read_messages business bot right
+            bot.read_business_message(connection_id, message.chat.id, message.message_id)
 
         https://core.telegram.org/bots/api#readbusinessmessage
         """
@@ -5713,7 +5742,10 @@ class Methods:
 
         Example::
 
-            bot.delete_business_messages("example", [42, 43])
+            connection_id = "Bf8sAAAAAgABCDEF"  # BusinessConnection.id, from an on_business_connection handler
+            # 1-100 Message.message_id values, all from the same chat; needs the can_delete_sent_messages
+            # business bot right for the bot's own messages, can_delete_all_messages for any
+            bot.delete_business_messages(connection_id, [4201, 4202, 4203])
 
         https://core.telegram.org/bots/api#deletebusinessmessages
         """
@@ -5733,7 +5765,10 @@ class Methods:
 
         Example::
 
-            bot.set_business_account_name("example", "example")
+            connection_id = "Bf8sAAAAAgABCDEF"  # BusinessConnection.id, from an on_business_connection handler
+            # needs the can_edit_name business bot right; first_name 1-64, last_name 0-64 characters; a
+            # left-out last_name is sent empty and removes the account's last name (Client.cpp)
+            bot.set_business_account_name(connection_id, "Tea Club", last_name="Berlin")
 
         https://core.telegram.org/bots/api#setbusinessaccountname
         """
@@ -5750,7 +5785,9 @@ class Methods:
 
         Example::
 
-            bot.set_business_account_username("example")
+            connection_id = "Bf8sAAAAAgABCDEF"  # BusinessConnection.id, from an on_business_connection handler
+            # needs the can_edit_username business bot right; 0-32 characters, without the @
+            bot.set_business_account_username(connection_id, "teaclub_berlin")
 
         https://core.telegram.org/bots/api#setbusinessaccountusername
         """
@@ -5767,7 +5804,10 @@ class Methods:
 
         Example::
 
-            bot.set_business_account_bio("example")
+            connection_id = "Bf8sAAAAAgABCDEF"  # BusinessConnection.id, from an on_business_connection handler
+            # needs the can_edit_bio business bot right; 0-140 characters
+            bio = "Loose-leaf tea from Japan and China. Orders Mon-Fri, 9-18"
+            bot.set_business_account_bio(connection_id, bio)
 
         https://core.telegram.org/bots/api#setbusinessaccountbio
         """
@@ -5788,7 +5828,14 @@ class Methods:
 
         Example::
 
-            bot.set_business_account_profile_photo("example", InputProfilePhotoStatic(photo="AgACAgIAAxkBAAIBOWZ"))
+            connection_id = "Bf8sAAAAAgABCDEF"  # BusinessConnection.id, from an on_business_connection handler
+            # needs the can_edit_profile_photo business bot right; a .JPG upload (profile photos can't be
+            # reused by file_id)
+            shop = InputProfilePhotoStatic(photo=InputFile("shop.jpg"))
+            bot.set_business_account_profile_photo(connection_id, shop)
+            # the public photo, visible even if the main one is hidden by the account's privacy settings
+            logo = InputProfilePhotoStatic(photo=InputFile("logo.jpg"))
+            bot.set_business_account_profile_photo(connection_id, logo, is_public=True)
 
         https://core.telegram.org/bots/api#setbusinessaccountprofilephoto
         """
@@ -5809,7 +5856,10 @@ class Methods:
 
         Example::
 
-            bot.remove_business_account_profile_photo("example")
+            connection_id = "Bf8sAAAAAgABCDEF"  # BusinessConnection.id, from an on_business_connection handler
+            # needs the can_edit_profile_photo business bot right; the previous profile photo, if any,
+            # becomes the main photo
+            bot.remove_business_account_profile_photo(connection_id)
 
         https://core.telegram.org/bots/api#removebusinessaccountprofilephoto
         """
@@ -5830,17 +5880,17 @@ class Methods:
 
         Example::
 
-            bot.set_business_account_gift_settings(
-                "example",
-                True,
-                AcceptedGiftTypes(
-                    unlimited_gifts=True,
-                    limited_gifts=True,
-                    unique_gifts=True,
-                    premium_subscription=True,
-                    gifts_from_channels=True,
-                ),
+            connection_id = "Bf8sAAAAAgABCDEF"  # BusinessConnection.id, from an on_business_connection handler
+            # needs the can_change_gift_settings business bot right; every gift type is set with each call
+            accepted = AcceptedGiftTypes(
+                unlimited_gifts=True,
+                limited_gifts=True,
+                unique_gifts=True,
+                premium_subscription=False,
+                gifts_from_channels=False,
             )
+            # show_gift_button=True: a button for sending a gift is always shown in the input field
+            bot.set_business_account_gift_settings(connection_id, True, accepted)
 
         https://core.telegram.org/bots/api#setbusinessaccountgiftsettings
         """
@@ -5860,7 +5910,11 @@ class Methods:
 
         Example::
 
-            bot.get_business_account_star_balance("example")
+            connection_id = "Bf8sAAAAAgABCDEF"  # BusinessConnection.id, from an on_business_connection handler
+            # needs the can_view_gifts_and_stars business bot right
+            balance = bot.get_business_account_star_balance(connection_id)
+            # BusinessConnection.user_chat_id: the bot's private chat with the account's owner
+            bot.send_message(123456789, f"Your business account has {balance.amount} Stars")
 
         https://core.telegram.org/bots/api#getbusinessaccountstarbalance
         """
@@ -5877,7 +5931,10 @@ class Methods:
 
         Example::
 
-            bot.transfer_business_account_stars("example", 1)
+            connection_id = "Bf8sAAAAAgABCDEF"  # BusinessConnection.id, from an on_business_connection handler
+            # 1-10000 Stars from the business account's balance to the bot's; needs the can_transfer_stars
+            # business bot right
+            bot.transfer_business_account_stars(connection_id, 500)
 
         https://core.telegram.org/bots/api#transferbusinessaccountstars
         """
@@ -5922,7 +5979,21 @@ class Methods:
 
         Example::
 
-            bot.get_business_account_gifts("example")
+            connection_id = "Bf8sAAAAAgABCDEF"  # BusinessConnection.id, from an on_business_connection handler
+            # needs the can_view_gifts_and_stars business bot right; regular gifts only, page by page
+            stars = 0
+            offset = ""  # empty: the first page
+            while True:
+                page = bot.get_business_account_gifts(connection_id, exclude_unique=True, offset=offset)
+                for owned in page.gifts:
+                    # convert_star_count is omitted if the gift can't be converted to Stars
+                    if isinstance(owned, OwnedGiftRegular) and owned.convert_star_count is not None:
+                        stars += owned.convert_star_count
+                if not page.next_offset:  # empty: no more results
+                    break
+                offset = page.next_offset
+            # BusinessConnection.user_chat_id: the bot's private chat with the account's owner
+            bot.send_message(123456789, f"Your gifts can be converted to {stars} Stars")
 
         https://core.telegram.org/bots/api#getbusinessaccountgifts
         """
@@ -5974,7 +6045,11 @@ class Methods:
 
         Example::
 
-            bot.get_user_gifts(987654321)
+            owned = bot.get_user_gifts(987654321, limit=20)  # User.id; the first 20 gifts (1-100)
+            unique = [item.gift for item in owned.gifts if isinstance(item, OwnedGiftUnique)]
+            # UniqueGift.name is used in https://t.me/nft/... links
+            links = [f"https://t.me/nft/{gift.name}" for gift in unique]
+            bot.reply_to(message, "\\n".join(links) or "No unique gifts among the first 20")
 
         https://core.telegram.org/bots/api#getusergifts
         """
@@ -6030,7 +6105,19 @@ class Methods:
 
         Example::
 
-            bot.get_chat_gifts(123456789)
+            # a channel's gifts, page by page; unsaved ones only with the can_post_messages right there
+            senders: set[str] = set()
+            offset = ""  # empty: the first page
+            while True:
+                page = bot.get_chat_gifts("@teaclub_news", offset=offset)
+                for owned in page.gifts:
+                    if owned.sender_user is not None:  # set if the sender is a known user
+                        senders.add(owned.sender_user.first_name)
+                if not page.next_offset:  # empty: no more results
+                    break
+                offset = page.next_offset
+            if senders:
+                bot.send_message("@teaclub_news", f"Thank you for the gifts, {', '.join(sorted(senders))}!")
 
         https://core.telegram.org/bots/api#getchatgifts
         """
@@ -6057,7 +6144,10 @@ class Methods:
 
         Example::
 
-            bot.get_unique_gift("example")
+            # UniqueGift.name, as in https://t.me/nft/PlushPepe-1042
+            gift = bot.get_unique_gift("PlushPepe-1042")
+            model, backdrop = gift.model.name, gift.backdrop.name
+            bot.reply_to(message, f"{gift.base_name} #{gift.number}: {model} on {backdrop}")
 
         https://core.telegram.org/bots/api#getuniquegift
         """
@@ -6074,7 +6164,10 @@ class Methods:
 
         Example::
 
-            bot.convert_gift_to_stars("example", "example")
+            connection_id = "Bf8sAAAAAgABCDEF"  # BusinessConnection.id, from an on_business_connection handler
+            # OwnedGiftRegular.owned_gift_id, from get_business_account_gifts, of a gift with convert_star_count
+            # set; needs the can_convert_gifts_to_stars business bot right
+            bot.convert_gift_to_stars(connection_id, "2817")
 
         https://core.telegram.org/bots/api#convertgifttostars
         """
@@ -6104,7 +6197,14 @@ class Methods:
 
         Example::
 
-            bot.upgrade_gift("example", "example")
+            connection_id = "Bf8sAAAAAgABCDEF"  # BusinessConnection.id, from an on_business_connection handler
+            # OwnedGiftRegular.owned_gift_id, from get_business_account_gifts, of a gift with can_be_upgraded
+            # set; needs the can_transfer_and_upgrade_gifts business bot right
+            owned_gift_id = "2817"
+            # prepaid (prepaid_upgrade_star_count > 0): star_count=0; otherwise gift.upgrade_star_count, paid
+            # from the account's balance, which also needs the can_transfer_stars right
+            # keep_original_details: the upgraded gift keeps the original text, sender and receiver
+            bot.upgrade_gift(connection_id, owned_gift_id, keep_original_details=True, star_count=0)
 
         https://core.telegram.org/bots/api#upgradegift
         """
@@ -6132,7 +6232,14 @@ class Methods:
 
         Example::
 
-            bot.transfer_gift("example", "example", 1)
+            connection_id = "Bf8sAAAAAgABCDEF"  # BusinessConnection.id, from an on_business_connection handler
+            # OwnedGiftUnique.owned_gift_id, from get_business_account_gifts, of a gift with can_be_transferred
+            # set; needs the can_transfer_and_upgrade_gifts business bot right
+            owned_gift_id = "2818"
+            new_owner = 123456789  # Chat.id of the new owner, a chat active in the last 24 hours
+            # star_count: the gift's transfer_star_count, paid from the account's balance, which needs the
+            # can_transfer_stars right
+            bot.transfer_gift(connection_id, owned_gift_id, new_owner, star_count=25)
 
         https://core.telegram.org/bots/api#transfergift
         """
@@ -6155,7 +6262,11 @@ class Methods:
 
         Example::
 
-            bot.delete_business_account_gift("example", "example")
+            connection_id = "Bf8sAAAAAgABCDEF"  # BusinessConnection.id, from an on_business_connection handler
+            # OwnedGiftRegular.owned_gift_id, from get_business_account_gifts: a gift that isn't limited (its
+            # gift.total_count is omitted) and wasn't refunded; no Stars are received for it (convert_gift_to_stars
+            # gives them); needs the can_convert_gifts_to_stars business bot right
+            bot.delete_business_account_gift(connection_id, "2819")
 
         https://core.telegram.org/bots/api#deletebusinessaccountgift
         """
@@ -6194,7 +6305,23 @@ class Methods:
 
         Example::
 
-            bot.post_story("example", InputStoryContentPhoto(photo="AgACAgIAAxkBAAIBOWZ"), 1)
+            connection_id = "Bf8sAAAAAgABCDEF"  # BusinessConnection.id, from an on_business_connection handler
+            # needs the can_manage_stories business bot right; a 1080x1920 photo of at most 10 MB, uploaded
+            # (a story's photo can't be reused by file_id)
+            content = InputStoryContentPhoto(photo=InputFile("harvest.jpg"))
+            position = AreaPosition(
+                x_percentage=50,
+                y_percentage=85,
+                width_percentage=60,
+                height_percentage=8,
+                rotation_angle=0,
+                corner_radius_percentage=4,
+            )
+            shop = StoryArea(position=position, type=StoryAreaTypeLink(url="https://shop.example.com/sencha"))
+            # active_period: 6 * 3600, 12 * 3600, 86400 or 2 * 86400 seconds, then the story is archived
+            caption = "The new harvest Sencha is here"
+            story = bot.post_story(connection_id, content, 86400, caption=caption, areas=[shop])
+            story_id = story.id  # with Story.chat.id, for edit_story, delete_story and repost_story
 
         https://core.telegram.org/bots/api#poststory
         """
@@ -6237,7 +6364,11 @@ class Methods:
 
         Example::
 
-            bot.repost_story("example", 123456789, 1, 1)
+            connection_id = "Bf8sAAAAAgABCDEF"  # BusinessConnection.id, from an on_business_connection handler
+            # Story.chat.id and Story.id of a story the bot posted on another business account it manages
+            # (post_story); needs the can_manage_stories business bot right on both accounts
+            story = bot.repost_story(connection_id, 123456789, 17, 86400)  # archived after 86400 seconds
+            story_id = story.id  # with Story.chat.id, for edit_story and delete_story
 
         https://core.telegram.org/bots/api#repoststory
         """
@@ -6278,7 +6409,22 @@ class Methods:
 
         Example::
 
-            bot.edit_story("example", 1, InputStoryContentPhoto(photo="AgACAgIAAxkBAAIBOWZ"))
+            connection_id = "Bf8sAAAAAgABCDEF"  # BusinessConnection.id, from an on_business_connection handler
+            story_id = 17  # Story.id of a story the bot posted on the business account (post_story)
+            # needs the can_manage_stories business bot right; the content is uploaded again, and the caption
+            # and areas are sent with every edit: left out, they are removed (Client.cpp, StoryManager.cpp)
+            content = InputStoryContentPhoto(photo=InputFile("harvest-sold-out.jpg"))
+            position = AreaPosition(
+                x_percentage=50,
+                y_percentage=85,
+                width_percentage=60,
+                height_percentage=8,
+                rotation_angle=0,
+                corner_radius_percentage=4,
+            )
+            shop = StoryArea(position=position, type=StoryAreaTypeLink(url="https://shop.example.com/sencha"))
+            caption = "The new harvest Sencha: sold out, back in May"
+            bot.edit_story(connection_id, story_id, content, caption=caption, areas=[shop])
 
         https://core.telegram.org/bots/api#editstory
         """
@@ -6303,7 +6449,10 @@ class Methods:
 
         Example::
 
-            bot.delete_story("example", 1)
+            connection_id = "Bf8sAAAAAgABCDEF"  # BusinessConnection.id, from an on_business_connection handler
+            # Story.id of a story the bot posted on the business account (post_story); needs the
+            # can_manage_stories business bot right
+            bot.delete_story(connection_id, 17)
 
         https://core.telegram.org/bots/api#deletestory
         """
@@ -8891,7 +9040,9 @@ class Methods:
 
         Example::
 
-            bot.edit_caption(message)
+            sent = bot.send_photo(123456789, InputFile("sencha.jpg"), caption="Sencha, 100 g: 12 EUR")
+            # a message the bot sent; returns the edited Message
+            bot.edit_caption(sent, "Sencha, 100 g: <s>12</s> 9 EUR", parse_mode="HTML")
 
         Calls :meth:`edit_message_caption` (editMessageCaption): https://core.telegram.org/bots/api#editmessagecaption
         """
@@ -8940,7 +9091,10 @@ class Methods:
 
         Example::
 
-            bot.edit_media(message, InputMediaAnimation(media="AgACAgIAAxkBAAIBOWZ"))
+            sent = bot.send_photo(123456789, InputFile("chart-may.png"), caption="Sales in May")
+            # a new upload or a file_id; the caption goes with the new media
+            chart = InputMediaPhoto(media=InputFile("chart-june.png"), caption="Sales in June")
+            bot.edit_media(sent, chart)  # a message the bot sent; returns the edited Message
 
         Calls :meth:`edit_message_media` (editMessageMedia): https://core.telegram.org/bots/api#editmessagemedia
         """
@@ -8980,7 +9134,12 @@ class Methods:
 
         Example::
 
-            bot.edit_reply_markup(message)
+            from tgforge.utils import keyboards
+
+            vote = keyboards.inline_keyboard([keyboards.button("Vote for Sencha", data="vote:sencha")])
+            sent = bot.send_message(-1001234567890, "Tea of the month?", reply_markup=vote)
+            # voting closed: without reply_markup, the inline keyboard is removed (Client.cpp sends none)
+            bot.edit_reply_markup(sent)
 
         Calls :meth:`edit_message_reply_markup` (editMessageReplyMarkup):
         https://core.telegram.org/bots/api#editmessagereplymarkup
@@ -9125,13 +9284,16 @@ class Methods:
 
         Example::
 
-            bot.answer_shipping(
-                shipping_query,
-                True,
-                shipping_options=[
-                    ShippingOption(id="example", title="example", prices=[LabeledPrice(label="example", amount=1)])
-                ],
-            )
+            # in an on_shipping_query handler; prices in the smallest units of the invoice's currency: 490 is
+            # 4.90 EUR
+            delivery = [LabeledPrice(label="Delivery", amount=490)]
+            options = [ShippingOption(id="dhl", title="DHL, 3-5 days", prices=delivery)]
+            if shipping_query.shipping_address.country_code == "DE":  # ISO 3166-1 alpha-2
+                express = [LabeledPrice(label="Express delivery", amount=1290)]
+                options.append(ShippingOption(id="express", title="Express, next day", prices=express))
+            # ok=False with an error_message is refused by the current Bot API server (see the
+            # ThereMustBeAtLeastOneShippingOption error)
+            bot.answer_shipping(shipping_query, True, shipping_options=options)
 
         Calls :meth:`answer_shipping_query` (answerShippingQuery):
         https://core.telegram.org/bots/api#answershippingquery
@@ -9158,7 +9320,15 @@ class Methods:
 
         Example::
 
-            bot.answer_pre_checkout(pre_checkout_query, True)
+            # in an on_pre_checkout_query handler; answer within 10 seconds
+            tea = pre_checkout_query.invoice_payload.removeprefix("order:")  # the invoice's payload
+            in_stock = {"sencha": 12, "gyokuro": 0}
+            if in_stock.get(tea, 0) > 0:
+                bot.answer_pre_checkout(pre_checkout_query, True)
+            else:
+                # required with ok=False: Telegram shows the error message to the user
+                sold_out = f"Sorry, {tea.capitalize()} has just sold out"
+                bot.answer_pre_checkout(pre_checkout_query, False, error_message=sold_out)
 
         Calls :meth:`answer_pre_checkout_query` (answerPreCheckoutQuery):
         https://core.telegram.org/bots/api#answerprecheckoutquery
@@ -9178,7 +9348,14 @@ class Methods:
 
         Example::
 
-            bot.answer_widget(widget_query)
+            import json
+
+            # in an on_widget_query handler; answer within 15 seconds
+            in_stock = {"sencha": 12, "gyokuro": 0}
+            count = in_stock.get(widget_query.data, 0)  # the query's data, 1-64 bytes
+            # 0-1024 bytes, received only by the widget that sent the query; the widget's own data is changed
+            # with edit_message_widget_data or edit_shared_widget_data
+            bot.answer_widget(widget_query, json.dumps({"in_stock": count}))
 
         Calls :meth:`answer_widget_query` (answerWidgetQuery): https://core.telegram.org/bots/api#answerwidgetquery
         """
@@ -9337,7 +9514,9 @@ class Methods:
 
         Example::
 
-            bot.pin(message)
+            sent = bot.send_message(-1001234567890, "Tasting on Sunday at 11:00. Sign up below!")
+            # the bot needs the can_pin_messages right in a group, can_edit_messages in a channel
+            bot.pin(sent)
 
         Calls :meth:`pin_chat_message` (pinChatMessage): https://core.telegram.org/bots/api#pinchatmessage
         """
@@ -9361,7 +9540,11 @@ class Methods:
 
         Example::
 
-            bot.unpin(message)
+            sent = bot.send_message(-1001234567890, "Tasting on Sunday at 11:00. Sign up below!")
+            bot.pin(sent)
+            # after the tasting: this message, not the most recent pinned one; the bot needs the
+            # can_pin_messages right in a group, can_edit_messages in a channel
+            bot.unpin(sent)
 
         Calls :meth:`unpin_chat_message` (unpinChatMessage): https://core.telegram.org/bots/api#unpinchatmessage
         """
@@ -9395,7 +9578,9 @@ class Methods:
 
         Example::
 
-            bot.react(message)
+            bot.react(message, [ReactionTypeEmoji(emoji="👀")])  # bots can set up to one reaction per message
+            bot.reply_to(message, "Your order #1042 is confirmed")
+            bot.react(message)  # without a reaction: the bot's reaction is removed
 
         Calls :meth:`set_message_reaction` (setMessageReaction): https://core.telegram.org/bots/api#setmessagereaction
         """
@@ -14095,7 +14280,11 @@ class AsyncMethods:
 
         Example::
 
-            await bot.get_business_connection("example")
+            # Message.business_connection_id of a message received on behalf of a business account
+            connection = await bot.get_business_connection("Bf8sAAAAAgABCDEF")
+            # rights is optional; user_chat_id: the bot's private chat with the account's owner
+            if connection.is_enabled and connection.rights is not None and connection.rights.can_reply:
+                await bot.send_message(connection.user_chat_id, "I can now answer your customers for you")
 
         https://core.telegram.org/bots/api#getbusinessconnection
         """
@@ -14579,7 +14768,12 @@ class AsyncMethods:
 
         Example::
 
-            await bot.get_available_gifts()
+            available = await bot.get_available_gifts()
+            # star_count: the Telegram Stars the bot pays to send one
+            cheapest = min(available.gifts, key=lambda gift: gift.star_count, default=None)
+            if cheapest is not None:
+                # User.id of the customer
+                await bot.send_gift(cheapest.id, 987654321, text="Thank you for your 10th order!")
 
         https://core.telegram.org/bots/api#getavailablegifts
         """
@@ -14617,7 +14811,13 @@ class AsyncMethods:
 
         Example::
 
-            await bot.send_gift("example", 987654321)
+            gift_id = "5170145012310081615"  # Gift.id, from get_available_gifts
+            # the bot pays Gift.star_count Stars; text: 0-128 characters, of the entities only bold, italic,
+            # underline, strikethrough, spoiler, custom_emoji and date_time are kept
+            text = "Thank you for your <b>10th</b> order!"
+            await bot.send_gift(gift_id, 987654321, text=text, text_parse_mode="HTML")  # User.id of the customer
+            # to a channel: chat_id instead of user_id; limited gifts can't be sent to channel chats
+            await bot.send_gift(gift_id, chat_id="@teaclub_news")
 
         https://core.telegram.org/bots/api#sendgift
         """
@@ -14661,7 +14861,11 @@ class AsyncMethods:
 
         Example::
 
-            await bot.gift_premium_subscription(987654321, 1, 1)
+            # star_count, the Stars the bot pays, must be 1000 for 3 months, 1500 for 6 and 2500 for 12
+            stars = {3: 1000, 6: 1500, 12: 2500}
+            months = 3
+            text = "For winning the tea tasting quiz!"  # 0-128 characters
+            await bot.gift_premium_subscription(987654321, months, stars[months], text=text)  # User.id of the winner
 
         https://core.telegram.org/bots/api#giftpremiumsubscription
         """
@@ -14697,7 +14901,9 @@ class AsyncMethods:
 
         Example::
 
-            await bot.verify_user(987654321)
+            # on behalf of the organization the bot represents; custom_description (0-70 characters) only if
+            # the organization is allowed to provide one
+            await bot.verify_user(987654321, custom_description="Certified tea sommelier")  # User.id
 
         https://core.telegram.org/bots/api#verifyuser
         """
@@ -14732,7 +14938,9 @@ class AsyncMethods:
 
         Example::
 
-            await bot.verify_chat(123456789)
+            # a bot, supergroup or channel; channel direct messages chats can't be verified
+            await bot.verify_chat("@teaclub_news")
+            await bot.reply_to(message, "@teaclub_news is verified")
 
         https://core.telegram.org/bots/api#verifychat
         """
@@ -14753,6 +14961,7 @@ class AsyncMethods:
 
         Example::
 
+            # User.id of a user verified on behalf of the organization the bot represents
             await bot.remove_user_verification(987654321)
 
         https://core.telegram.org/bots/api#removeuserverification
@@ -14770,7 +14979,9 @@ class AsyncMethods:
 
         Example::
 
-            await bot.remove_chat_verification(123456789)
+            # a chat verified on behalf of the organization the bot represents
+            await bot.remove_chat_verification("@teaclub_news")
+            await bot.reply_to(message, "@teaclub_news is no longer verified")
 
         https://core.telegram.org/bots/api#removechatverification
         """
@@ -14789,7 +15000,10 @@ class AsyncMethods:
 
         Example::
 
-            await bot.read_business_message("example", 123456789, 42)
+            connection_id = "Bf8sAAAAAgABCDEF"  # BusinessConnection.id, from an on_business_connection handler
+            # a message received on behalf of the business account, in a chat active in the last 24 hours;
+            # needs the can_read_messages business bot right
+            await bot.read_business_message(connection_id, message.chat.id, message.message_id)
 
         https://core.telegram.org/bots/api#readbusinessmessage
         """
@@ -14808,7 +15022,10 @@ class AsyncMethods:
 
         Example::
 
-            await bot.delete_business_messages("example", [42, 43])
+            connection_id = "Bf8sAAAAAgABCDEF"  # BusinessConnection.id, from an on_business_connection handler
+            # 1-100 Message.message_id values, all from the same chat; needs the can_delete_sent_messages
+            # business bot right for the bot's own messages, can_delete_all_messages for any
+            await bot.delete_business_messages(connection_id, [4201, 4202, 4203])
 
         https://core.telegram.org/bots/api#deletebusinessmessages
         """
@@ -14828,7 +15045,10 @@ class AsyncMethods:
 
         Example::
 
-            await bot.set_business_account_name("example", "example")
+            connection_id = "Bf8sAAAAAgABCDEF"  # BusinessConnection.id, from an on_business_connection handler
+            # needs the can_edit_name business bot right; first_name 1-64, last_name 0-64 characters; a
+            # left-out last_name is sent empty and removes the account's last name (Client.cpp)
+            await bot.set_business_account_name(connection_id, "Tea Club", last_name="Berlin")
 
         https://core.telegram.org/bots/api#setbusinessaccountname
         """
@@ -14847,7 +15067,9 @@ class AsyncMethods:
 
         Example::
 
-            await bot.set_business_account_username("example")
+            connection_id = "Bf8sAAAAAgABCDEF"  # BusinessConnection.id, from an on_business_connection handler
+            # needs the can_edit_username business bot right; 0-32 characters, without the @
+            await bot.set_business_account_username(connection_id, "teaclub_berlin")
 
         https://core.telegram.org/bots/api#setbusinessaccountusername
         """
@@ -14864,7 +15086,10 @@ class AsyncMethods:
 
         Example::
 
-            await bot.set_business_account_bio("example")
+            connection_id = "Bf8sAAAAAgABCDEF"  # BusinessConnection.id, from an on_business_connection handler
+            # needs the can_edit_bio business bot right; 0-140 characters
+            bio = "Loose-leaf tea from Japan and China. Orders Mon-Fri, 9-18"
+            await bot.set_business_account_bio(connection_id, bio)
 
         https://core.telegram.org/bots/api#setbusinessaccountbio
         """
@@ -14885,9 +15110,14 @@ class AsyncMethods:
 
         Example::
 
-            await bot.set_business_account_profile_photo(
-                "example", InputProfilePhotoStatic(photo="AgACAgIAAxkBAAIBOWZ")
-            )
+            connection_id = "Bf8sAAAAAgABCDEF"  # BusinessConnection.id, from an on_business_connection handler
+            # needs the can_edit_profile_photo business bot right; a .JPG upload (profile photos can't be
+            # reused by file_id)
+            shop = InputProfilePhotoStatic(photo=InputFile("shop.jpg"))
+            await bot.set_business_account_profile_photo(connection_id, shop)
+            # the public photo, visible even if the main one is hidden by the account's privacy settings
+            logo = InputProfilePhotoStatic(photo=InputFile("logo.jpg"))
+            await bot.set_business_account_profile_photo(connection_id, logo, is_public=True)
 
         https://core.telegram.org/bots/api#setbusinessaccountprofilephoto
         """
@@ -14908,7 +15138,10 @@ class AsyncMethods:
 
         Example::
 
-            await bot.remove_business_account_profile_photo("example")
+            connection_id = "Bf8sAAAAAgABCDEF"  # BusinessConnection.id, from an on_business_connection handler
+            # needs the can_edit_profile_photo business bot right; the previous profile photo, if any,
+            # becomes the main photo
+            await bot.remove_business_account_profile_photo(connection_id)
 
         https://core.telegram.org/bots/api#removebusinessaccountprofilephoto
         """
@@ -14929,17 +15162,17 @@ class AsyncMethods:
 
         Example::
 
-            await bot.set_business_account_gift_settings(
-                "example",
-                True,
-                AcceptedGiftTypes(
-                    unlimited_gifts=True,
-                    limited_gifts=True,
-                    unique_gifts=True,
-                    premium_subscription=True,
-                    gifts_from_channels=True,
-                ),
+            connection_id = "Bf8sAAAAAgABCDEF"  # BusinessConnection.id, from an on_business_connection handler
+            # needs the can_change_gift_settings business bot right; every gift type is set with each call
+            accepted = AcceptedGiftTypes(
+                unlimited_gifts=True,
+                limited_gifts=True,
+                unique_gifts=True,
+                premium_subscription=False,
+                gifts_from_channels=False,
             )
+            # show_gift_button=True: a button for sending a gift is always shown in the input field
+            await bot.set_business_account_gift_settings(connection_id, True, accepted)
 
         https://core.telegram.org/bots/api#setbusinessaccountgiftsettings
         """
@@ -14959,7 +15192,11 @@ class AsyncMethods:
 
         Example::
 
-            await bot.get_business_account_star_balance("example")
+            connection_id = "Bf8sAAAAAgABCDEF"  # BusinessConnection.id, from an on_business_connection handler
+            # needs the can_view_gifts_and_stars business bot right
+            balance = await bot.get_business_account_star_balance(connection_id)
+            # BusinessConnection.user_chat_id: the bot's private chat with the account's owner
+            await bot.send_message(123456789, f"Your business account has {balance.amount} Stars")
 
         https://core.telegram.org/bots/api#getbusinessaccountstarbalance
         """
@@ -14976,7 +15213,10 @@ class AsyncMethods:
 
         Example::
 
-            await bot.transfer_business_account_stars("example", 1)
+            connection_id = "Bf8sAAAAAgABCDEF"  # BusinessConnection.id, from an on_business_connection handler
+            # 1-10000 Stars from the business account's balance to the bot's; needs the can_transfer_stars
+            # business bot right
+            await bot.transfer_business_account_stars(connection_id, 500)
 
         https://core.telegram.org/bots/api#transferbusinessaccountstars
         """
@@ -15021,7 +15261,21 @@ class AsyncMethods:
 
         Example::
 
-            await bot.get_business_account_gifts("example")
+            connection_id = "Bf8sAAAAAgABCDEF"  # BusinessConnection.id, from an on_business_connection handler
+            # needs the can_view_gifts_and_stars business bot right; regular gifts only, page by page
+            stars = 0
+            offset = ""  # empty: the first page
+            while True:
+                page = await bot.get_business_account_gifts(connection_id, exclude_unique=True, offset=offset)
+                for owned in page.gifts:
+                    # convert_star_count is omitted if the gift can't be converted to Stars
+                    if isinstance(owned, OwnedGiftRegular) and owned.convert_star_count is not None:
+                        stars += owned.convert_star_count
+                if not page.next_offset:  # empty: no more results
+                    break
+                offset = page.next_offset
+            # BusinessConnection.user_chat_id: the bot's private chat with the account's owner
+            await bot.send_message(123456789, f"Your gifts can be converted to {stars} Stars")
 
         https://core.telegram.org/bots/api#getbusinessaccountgifts
         """
@@ -15073,7 +15327,11 @@ class AsyncMethods:
 
         Example::
 
-            await bot.get_user_gifts(987654321)
+            owned = await bot.get_user_gifts(987654321, limit=20)  # User.id; the first 20 gifts (1-100)
+            unique = [item.gift for item in owned.gifts if isinstance(item, OwnedGiftUnique)]
+            # UniqueGift.name is used in https://t.me/nft/... links
+            links = [f"https://t.me/nft/{gift.name}" for gift in unique]
+            await bot.reply_to(message, "\\n".join(links) or "No unique gifts among the first 20")
 
         https://core.telegram.org/bots/api#getusergifts
         """
@@ -15129,7 +15387,19 @@ class AsyncMethods:
 
         Example::
 
-            await bot.get_chat_gifts(123456789)
+            # a channel's gifts, page by page; unsaved ones only with the can_post_messages right there
+            senders: set[str] = set()
+            offset = ""  # empty: the first page
+            while True:
+                page = await bot.get_chat_gifts("@teaclub_news", offset=offset)
+                for owned in page.gifts:
+                    if owned.sender_user is not None:  # set if the sender is a known user
+                        senders.add(owned.sender_user.first_name)
+                if not page.next_offset:  # empty: no more results
+                    break
+                offset = page.next_offset
+            if senders:
+                await bot.send_message("@teaclub_news", f"Thank you for the gifts, {', '.join(sorted(senders))}!")
 
         https://core.telegram.org/bots/api#getchatgifts
         """
@@ -15156,7 +15426,10 @@ class AsyncMethods:
 
         Example::
 
-            await bot.get_unique_gift("example")
+            # UniqueGift.name, as in https://t.me/nft/PlushPepe-1042
+            gift = await bot.get_unique_gift("PlushPepe-1042")
+            model, backdrop = gift.model.name, gift.backdrop.name
+            await bot.reply_to(message, f"{gift.base_name} #{gift.number}: {model} on {backdrop}")
 
         https://core.telegram.org/bots/api#getuniquegift
         """
@@ -15173,7 +15446,10 @@ class AsyncMethods:
 
         Example::
 
-            await bot.convert_gift_to_stars("example", "example")
+            connection_id = "Bf8sAAAAAgABCDEF"  # BusinessConnection.id, from an on_business_connection handler
+            # OwnedGiftRegular.owned_gift_id, from get_business_account_gifts, of a gift with convert_star_count
+            # set; needs the can_convert_gifts_to_stars business bot right
+            await bot.convert_gift_to_stars(connection_id, "2817")
 
         https://core.telegram.org/bots/api#convertgifttostars
         """
@@ -15203,7 +15479,14 @@ class AsyncMethods:
 
         Example::
 
-            await bot.upgrade_gift("example", "example")
+            connection_id = "Bf8sAAAAAgABCDEF"  # BusinessConnection.id, from an on_business_connection handler
+            # OwnedGiftRegular.owned_gift_id, from get_business_account_gifts, of a gift with can_be_upgraded
+            # set; needs the can_transfer_and_upgrade_gifts business bot right
+            owned_gift_id = "2817"
+            # prepaid (prepaid_upgrade_star_count > 0): star_count=0; otherwise gift.upgrade_star_count, paid
+            # from the account's balance, which also needs the can_transfer_stars right
+            # keep_original_details: the upgraded gift keeps the original text, sender and receiver
+            await bot.upgrade_gift(connection_id, owned_gift_id, keep_original_details=True, star_count=0)
 
         https://core.telegram.org/bots/api#upgradegift
         """
@@ -15231,7 +15514,14 @@ class AsyncMethods:
 
         Example::
 
-            await bot.transfer_gift("example", "example", 1)
+            connection_id = "Bf8sAAAAAgABCDEF"  # BusinessConnection.id, from an on_business_connection handler
+            # OwnedGiftUnique.owned_gift_id, from get_business_account_gifts, of a gift with can_be_transferred
+            # set; needs the can_transfer_and_upgrade_gifts business bot right
+            owned_gift_id = "2818"
+            new_owner = 123456789  # Chat.id of the new owner, a chat active in the last 24 hours
+            # star_count: the gift's transfer_star_count, paid from the account's balance, which needs the
+            # can_transfer_stars right
+            await bot.transfer_gift(connection_id, owned_gift_id, new_owner, star_count=25)
 
         https://core.telegram.org/bots/api#transfergift
         """
@@ -15254,7 +15544,11 @@ class AsyncMethods:
 
         Example::
 
-            await bot.delete_business_account_gift("example", "example")
+            connection_id = "Bf8sAAAAAgABCDEF"  # BusinessConnection.id, from an on_business_connection handler
+            # OwnedGiftRegular.owned_gift_id, from get_business_account_gifts: a gift that isn't limited (its
+            # gift.total_count is omitted) and wasn't refunded; no Stars are received for it (convert_gift_to_stars
+            # gives them); needs the can_convert_gifts_to_stars business bot right
+            await bot.delete_business_account_gift(connection_id, "2819")
 
         https://core.telegram.org/bots/api#deletebusinessaccountgift
         """
@@ -15293,7 +15587,23 @@ class AsyncMethods:
 
         Example::
 
-            await bot.post_story("example", InputStoryContentPhoto(photo="AgACAgIAAxkBAAIBOWZ"), 1)
+            connection_id = "Bf8sAAAAAgABCDEF"  # BusinessConnection.id, from an on_business_connection handler
+            # needs the can_manage_stories business bot right; a 1080x1920 photo of at most 10 MB, uploaded
+            # (a story's photo can't be reused by file_id)
+            content = InputStoryContentPhoto(photo=InputFile("harvest.jpg"))
+            position = AreaPosition(
+                x_percentage=50,
+                y_percentage=85,
+                width_percentage=60,
+                height_percentage=8,
+                rotation_angle=0,
+                corner_radius_percentage=4,
+            )
+            shop = StoryArea(position=position, type=StoryAreaTypeLink(url="https://shop.example.com/sencha"))
+            # active_period: 6 * 3600, 12 * 3600, 86400 or 2 * 86400 seconds, then the story is archived
+            caption = "The new harvest Sencha is here"
+            story = await bot.post_story(connection_id, content, 86400, caption=caption, areas=[shop])
+            story_id = story.id  # with Story.chat.id, for edit_story, delete_story and repost_story
 
         https://core.telegram.org/bots/api#poststory
         """
@@ -15336,7 +15646,11 @@ class AsyncMethods:
 
         Example::
 
-            await bot.repost_story("example", 123456789, 1, 1)
+            connection_id = "Bf8sAAAAAgABCDEF"  # BusinessConnection.id, from an on_business_connection handler
+            # Story.chat.id and Story.id of a story the bot posted on another business account it manages
+            # (post_story); needs the can_manage_stories business bot right on both accounts
+            story = await bot.repost_story(connection_id, 123456789, 17, 86400)  # archived after 86400 seconds
+            story_id = story.id  # with Story.chat.id, for edit_story and delete_story
 
         https://core.telegram.org/bots/api#repoststory
         """
@@ -15377,7 +15691,22 @@ class AsyncMethods:
 
         Example::
 
-            await bot.edit_story("example", 1, InputStoryContentPhoto(photo="AgACAgIAAxkBAAIBOWZ"))
+            connection_id = "Bf8sAAAAAgABCDEF"  # BusinessConnection.id, from an on_business_connection handler
+            story_id = 17  # Story.id of a story the bot posted on the business account (post_story)
+            # needs the can_manage_stories business bot right; the content is uploaded again, and the caption
+            # and areas are sent with every edit: left out, they are removed (Client.cpp, StoryManager.cpp)
+            content = InputStoryContentPhoto(photo=InputFile("harvest-sold-out.jpg"))
+            position = AreaPosition(
+                x_percentage=50,
+                y_percentage=85,
+                width_percentage=60,
+                height_percentage=8,
+                rotation_angle=0,
+                corner_radius_percentage=4,
+            )
+            shop = StoryArea(position=position, type=StoryAreaTypeLink(url="https://shop.example.com/sencha"))
+            caption = "The new harvest Sencha: sold out, back in May"
+            await bot.edit_story(connection_id, story_id, content, caption=caption, areas=[shop])
 
         https://core.telegram.org/bots/api#editstory
         """
@@ -15402,7 +15731,10 @@ class AsyncMethods:
 
         Example::
 
-            await bot.delete_story("example", 1)
+            connection_id = "Bf8sAAAAAgABCDEF"  # BusinessConnection.id, from an on_business_connection handler
+            # Story.id of a story the bot posted on the business account (post_story); needs the
+            # can_manage_stories business bot right
+            await bot.delete_story(connection_id, 17)
 
         https://core.telegram.org/bots/api#deletestory
         """
@@ -17998,7 +18330,9 @@ class AsyncMethods:
 
         Example::
 
-            await bot.edit_caption(message)
+            sent = await bot.send_photo(123456789, InputFile("sencha.jpg"), caption="Sencha, 100 g: 12 EUR")
+            # a message the bot sent; returns the edited Message
+            await bot.edit_caption(sent, "Sencha, 100 g: <s>12</s> 9 EUR", parse_mode="HTML")
 
         Calls :meth:`edit_message_caption` (editMessageCaption): https://core.telegram.org/bots/api#editmessagecaption
         """
@@ -18047,7 +18381,10 @@ class AsyncMethods:
 
         Example::
 
-            await bot.edit_media(message, InputMediaAnimation(media="AgACAgIAAxkBAAIBOWZ"))
+            sent = await bot.send_photo(123456789, InputFile("chart-may.png"), caption="Sales in May")
+            # a new upload or a file_id; the caption goes with the new media
+            chart = InputMediaPhoto(media=InputFile("chart-june.png"), caption="Sales in June")
+            await bot.edit_media(sent, chart)  # a message the bot sent; returns the edited Message
 
         Calls :meth:`edit_message_media` (editMessageMedia): https://core.telegram.org/bots/api#editmessagemedia
         """
@@ -18087,7 +18424,12 @@ class AsyncMethods:
 
         Example::
 
-            await bot.edit_reply_markup(message)
+            from tgforge.utils import keyboards
+
+            vote = keyboards.inline_keyboard([keyboards.button("Vote for Sencha", data="vote:sencha")])
+            sent = await bot.send_message(-1001234567890, "Tea of the month?", reply_markup=vote)
+            # voting closed: without reply_markup, the inline keyboard is removed (Client.cpp sends none)
+            await bot.edit_reply_markup(sent)
 
         Calls :meth:`edit_message_reply_markup` (editMessageReplyMarkup):
         https://core.telegram.org/bots/api#editmessagereplymarkup
@@ -18232,13 +18574,16 @@ class AsyncMethods:
 
         Example::
 
-            await bot.answer_shipping(
-                shipping_query,
-                True,
-                shipping_options=[
-                    ShippingOption(id="example", title="example", prices=[LabeledPrice(label="example", amount=1)])
-                ],
-            )
+            # in an on_shipping_query handler; prices in the smallest units of the invoice's currency: 490 is
+            # 4.90 EUR
+            delivery = [LabeledPrice(label="Delivery", amount=490)]
+            options = [ShippingOption(id="dhl", title="DHL, 3-5 days", prices=delivery)]
+            if shipping_query.shipping_address.country_code == "DE":  # ISO 3166-1 alpha-2
+                express = [LabeledPrice(label="Express delivery", amount=1290)]
+                options.append(ShippingOption(id="express", title="Express, next day", prices=express))
+            # ok=False with an error_message is refused by the current Bot API server (see the
+            # ThereMustBeAtLeastOneShippingOption error)
+            await bot.answer_shipping(shipping_query, True, shipping_options=options)
 
         Calls :meth:`answer_shipping_query` (answerShippingQuery):
         https://core.telegram.org/bots/api#answershippingquery
@@ -18265,7 +18610,15 @@ class AsyncMethods:
 
         Example::
 
-            await bot.answer_pre_checkout(pre_checkout_query, True)
+            # in an on_pre_checkout_query handler; answer within 10 seconds
+            tea = pre_checkout_query.invoice_payload.removeprefix("order:")  # the invoice's payload
+            in_stock = {"sencha": 12, "gyokuro": 0}
+            if in_stock.get(tea, 0) > 0:
+                await bot.answer_pre_checkout(pre_checkout_query, True)
+            else:
+                # required with ok=False: Telegram shows the error message to the user
+                sold_out = f"Sorry, {tea.capitalize()} has just sold out"
+                await bot.answer_pre_checkout(pre_checkout_query, False, error_message=sold_out)
 
         Calls :meth:`answer_pre_checkout_query` (answerPreCheckoutQuery):
         https://core.telegram.org/bots/api#answerprecheckoutquery
@@ -18287,7 +18640,14 @@ class AsyncMethods:
 
         Example::
 
-            await bot.answer_widget(widget_query)
+            import json
+
+            # in an on_widget_query handler; answer within 15 seconds
+            in_stock = {"sencha": 12, "gyokuro": 0}
+            count = in_stock.get(widget_query.data, 0)  # the query's data, 1-64 bytes
+            # 0-1024 bytes, received only by the widget that sent the query; the widget's own data is changed
+            # with edit_message_widget_data or edit_shared_widget_data
+            await bot.answer_widget(widget_query, json.dumps({"in_stock": count}))
 
         Calls :meth:`answer_widget_query` (answerWidgetQuery): https://core.telegram.org/bots/api#answerwidgetquery
         """
@@ -18446,7 +18806,9 @@ class AsyncMethods:
 
         Example::
 
-            await bot.pin(message)
+            sent = await bot.send_message(-1001234567890, "Tasting on Sunday at 11:00. Sign up below!")
+            # the bot needs the can_pin_messages right in a group, can_edit_messages in a channel
+            await bot.pin(sent)
 
         Calls :meth:`pin_chat_message` (pinChatMessage): https://core.telegram.org/bots/api#pinchatmessage
         """
@@ -18470,7 +18832,11 @@ class AsyncMethods:
 
         Example::
 
-            await bot.unpin(message)
+            sent = await bot.send_message(-1001234567890, "Tasting on Sunday at 11:00. Sign up below!")
+            await bot.pin(sent)
+            # after the tasting: this message, not the most recent pinned one; the bot needs the
+            # can_pin_messages right in a group, can_edit_messages in a channel
+            await bot.unpin(sent)
 
         Calls :meth:`unpin_chat_message` (unpinChatMessage): https://core.telegram.org/bots/api#unpinchatmessage
         """
@@ -18504,7 +18870,9 @@ class AsyncMethods:
 
         Example::
 
-            await bot.react(message)
+            await bot.react(message, [ReactionTypeEmoji(emoji="👀")])  # bots can set up to one reaction per message
+            await bot.reply_to(message, "Your order #1042 is confirmed")
+            await bot.react(message)  # without a reaction: the bot's reaction is removed
 
         Calls :meth:`set_message_reaction` (setMessageReaction): https://core.telegram.org/bots/api#setmessagereaction
         """

@@ -3305,7 +3305,11 @@ Parameters:
 Example:
 
 ```python
-bot.get_business_connection("example")
+# Message.business_connection_id of a message received on behalf of a business account
+connection = bot.get_business_connection("Bf8sAAAAAgABCDEF")
+# rights is optional; user_chat_id: the bot's private chat with the account's owner
+if connection.is_enabled and connection.rights is not None and connection.rights.can_reply:
+    bot.send_message(connection.user_chat_id, "I can now answer your customers for you")
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#getbusinessconnection)
@@ -3866,7 +3870,12 @@ Returns the list of gifts that can be sent by the bot to users and channel chats
 Example:
 
 ```python
-bot.get_available_gifts()
+available = bot.get_available_gifts()
+# star_count: the Telegram Stars the bot pays to send one
+cheapest = min(available.gifts, key=lambda gift: gift.star_count, default=None)
+if cheapest is not None:
+    # User.id of the customer
+    bot.send_gift(cheapest.id, 987654321, text="Thank you for your 10th order!")
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#getavailablegifts)
@@ -3903,7 +3912,13 @@ Parameters:
 Example:
 
 ```python
-bot.send_gift("example", 987654321)
+gift_id = "5170145012310081615"  # Gift.id, from get_available_gifts
+# the bot pays Gift.star_count Stars; text: 0-128 characters, of the entities only bold, italic,
+# underline, strikethrough, spoiler, custom_emoji and date_time are kept
+text = "Thank you for your <b>10th</b> order!"
+bot.send_gift(gift_id, 987654321, text=text, text_parse_mode="HTML")  # User.id of the customer
+# to a channel: chat_id instead of user_id; limited gifts can't be sent to channel chats
+bot.send_gift(gift_id, chat_id="@teaclub_news")
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#sendgift)
@@ -3938,7 +3953,11 @@ Parameters:
 Example:
 
 ```python
-bot.gift_premium_subscription(987654321, 1, 1)
+# star_count, the Stars the bot pays, must be 1000 for 3 months, 1500 for 6 and 2500 for 12
+stars = {3: 1000, 6: 1500, 12: 2500}
+months = 3
+text = "For winning the tea tasting quiz!"  # 0-128 characters
+bot.gift_premium_subscription(987654321, months, stars[months], text=text)  # User.id of the winner
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#giftpremiumsubscription)
@@ -3969,7 +3988,9 @@ Parameters:
 Example:
 
 ```python
-bot.verify_user(987654321)
+# on behalf of the organization the bot represents; custom_description (0-70 characters) only if
+# the organization is allowed to provide one
+bot.verify_user(987654321, custom_description="Certified tea sommelier")  # User.id
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#verifyuser)
@@ -4000,7 +4021,9 @@ Parameters:
 Example:
 
 ```python
-bot.verify_chat(123456789)
+# a bot, supergroup or channel; channel direct messages chats can't be verified
+bot.verify_chat("@teaclub_news")
+bot.reply_to(message, "@teaclub_news is verified")
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#verifychat)
@@ -4022,6 +4045,7 @@ Parameters:
 Example:
 
 ```python
+# User.id of a user verified on behalf of the organization the bot represents
 bot.remove_user_verification(987654321)
 ```
 
@@ -4044,7 +4068,9 @@ Parameters:
 Example:
 
 ```python
-bot.remove_chat_verification(123456789)
+# a chat verified on behalf of the organization the bot represents
+bot.remove_chat_verification("@teaclub_news")
+bot.reply_to(message, "@teaclub_news is no longer verified")
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#removechatverification)
@@ -4068,7 +4094,10 @@ Parameters:
 Example:
 
 ```python
-bot.read_business_message("example", 123456789, 42)
+connection_id = "Bf8sAAAAAgABCDEF"  # BusinessConnection.id, from an on_business_connection handler
+# a message received on behalf of the business account, in a chat active in the last 24 hours;
+# needs the can_read_messages business bot right
+bot.read_business_message(connection_id, message.chat.id, message.message_id)
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#readbusinessmessage)
@@ -4091,7 +4120,10 @@ Parameters:
 Example:
 
 ```python
-bot.delete_business_messages("example", [42, 43])
+connection_id = "Bf8sAAAAAgABCDEF"  # BusinessConnection.id, from an on_business_connection handler
+# 1-100 Message.message_id values, all from the same chat; needs the can_delete_sent_messages
+# business bot right for the bot's own messages, can_delete_all_messages for any
+bot.delete_business_messages(connection_id, [4201, 4202, 4203])
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#deletebusinessmessages)
@@ -4120,7 +4152,10 @@ Parameters:
 Example:
 
 ```python
-bot.set_business_account_name("example", "example")
+connection_id = "Bf8sAAAAAgABCDEF"  # BusinessConnection.id, from an on_business_connection handler
+# needs the can_edit_name business bot right; first_name 1-64, last_name 0-64 characters; a
+# left-out last_name is sent empty and removes the account's last name (Client.cpp)
+bot.set_business_account_name(connection_id, "Tea Club", last_name="Berlin")
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#setbusinessaccountname)
@@ -4143,7 +4178,9 @@ Parameters:
 Example:
 
 ```python
-bot.set_business_account_username("example")
+connection_id = "Bf8sAAAAAgABCDEF"  # BusinessConnection.id, from an on_business_connection handler
+# needs the can_edit_username business bot right; 0-32 characters, without the @
+bot.set_business_account_username(connection_id, "teaclub_berlin")
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#setbusinessaccountusername)
@@ -4166,7 +4203,10 @@ Parameters:
 Example:
 
 ```python
-bot.set_business_account_bio("example")
+connection_id = "Bf8sAAAAAgABCDEF"  # BusinessConnection.id, from an on_business_connection handler
+# needs the can_edit_bio business bot right; 0-140 characters
+bio = "Loose-leaf tea from Japan and China. Orders Mon-Fri, 9-18"
+bot.set_business_account_bio(connection_id, bio)
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#setbusinessaccountbio)
@@ -4195,7 +4235,14 @@ Parameters:
 Example:
 
 ```python
-bot.set_business_account_profile_photo("example", InputProfilePhotoStatic(photo="AgACAgIAAxkBAAIBOWZ"))
+connection_id = "Bf8sAAAAAgABCDEF"  # BusinessConnection.id, from an on_business_connection handler
+# needs the can_edit_profile_photo business bot right; a .JPG upload (profile photos can't be
+# reused by file_id)
+shop = InputProfilePhotoStatic(photo=InputFile("shop.jpg"))
+bot.set_business_account_profile_photo(connection_id, shop)
+# the public photo, visible even if the main one is hidden by the account's privacy settings
+logo = InputProfilePhotoStatic(photo=InputFile("logo.jpg"))
+bot.set_business_account_profile_photo(connection_id, logo, is_public=True)
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#setbusinessaccountprofilephoto)
@@ -4222,7 +4269,10 @@ Parameters:
 Example:
 
 ```python
-bot.remove_business_account_profile_photo("example")
+connection_id = "Bf8sAAAAAgABCDEF"  # BusinessConnection.id, from an on_business_connection handler
+# needs the can_edit_profile_photo business bot right; the previous profile photo, if any,
+# becomes the main photo
+bot.remove_business_account_profile_photo(connection_id)
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#removebusinessaccountprofilephoto)
@@ -4250,17 +4300,17 @@ Parameters:
 Example:
 
 ```python
-bot.set_business_account_gift_settings(
-    "example",
-    True,
-    AcceptedGiftTypes(
-        unlimited_gifts=True,
-        limited_gifts=True,
-        unique_gifts=True,
-        premium_subscription=True,
-        gifts_from_channels=True,
-    ),
+connection_id = "Bf8sAAAAAgABCDEF"  # BusinessConnection.id, from an on_business_connection handler
+# needs the can_change_gift_settings business bot right; every gift type is set with each call
+accepted = AcceptedGiftTypes(
+    unlimited_gifts=True,
+    limited_gifts=True,
+    unique_gifts=True,
+    premium_subscription=False,
+    gifts_from_channels=False,
 )
+# show_gift_button=True: a button for sending a gift is always shown in the input field
+bot.set_business_account_gift_settings(connection_id, True, accepted)
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#setbusinessaccountgiftsettings)
@@ -4282,7 +4332,11 @@ Parameters:
 Example:
 
 ```python
-bot.get_business_account_star_balance("example")
+connection_id = "Bf8sAAAAAgABCDEF"  # BusinessConnection.id, from an on_business_connection handler
+# needs the can_view_gifts_and_stars business bot right
+balance = bot.get_business_account_star_balance(connection_id)
+# BusinessConnection.user_chat_id: the bot's private chat with the account's owner
+bot.send_message(123456789, f"Your business account has {balance.amount} Stars")
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#getbusinessaccountstarbalance)
@@ -4305,7 +4359,10 @@ Parameters:
 Example:
 
 ```python
-bot.transfer_business_account_stars("example", 1)
+connection_id = "Bf8sAAAAAgABCDEF"  # BusinessConnection.id, from an on_business_connection handler
+# 1-10000 Stars from the business account's balance to the bot's; needs the can_transfer_stars
+# business bot right
+bot.transfer_business_account_stars(connection_id, 500)
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#transferbusinessaccountstars)
@@ -4350,7 +4407,21 @@ Parameters:
 Example:
 
 ```python
-bot.get_business_account_gifts("example")
+connection_id = "Bf8sAAAAAgABCDEF"  # BusinessConnection.id, from an on_business_connection handler
+# needs the can_view_gifts_and_stars business bot right; regular gifts only, page by page
+stars = 0
+offset = ""  # empty: the first page
+while True:
+    page = bot.get_business_account_gifts(connection_id, exclude_unique=True, offset=offset)
+    for owned in page.gifts:
+        # convert_star_count is omitted if the gift can't be converted to Stars
+        if isinstance(owned, OwnedGiftRegular) and owned.convert_star_count is not None:
+            stars += owned.convert_star_count
+    if not page.next_offset:  # empty: no more results
+        break
+    offset = page.next_offset
+# BusinessConnection.user_chat_id: the bot's private chat with the account's owner
+bot.send_message(123456789, f"Your gifts can be converted to {stars} Stars")
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#getbusinessaccountgifts)
@@ -4391,7 +4462,11 @@ Parameters:
 Example:
 
 ```python
-bot.get_user_gifts(987654321)
+owned = bot.get_user_gifts(987654321, limit=20)  # User.id; the first 20 gifts (1-100)
+unique = [item.gift for item in owned.gifts if isinstance(item, OwnedGiftUnique)]
+# UniqueGift.name is used in https://t.me/nft/... links
+links = [f"https://t.me/nft/{gift.name}" for gift in unique]
+bot.reply_to(message, "\n".join(links) or "No unique gifts among the first 20")
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#getusergifts)
@@ -4436,7 +4511,19 @@ Parameters:
 Example:
 
 ```python
-bot.get_chat_gifts(123456789)
+# a channel's gifts, page by page; unsaved ones only with the can_post_messages right there
+senders: set[str] = set()
+offset = ""  # empty: the first page
+while True:
+    page = bot.get_chat_gifts("@teaclub_news", offset=offset)
+    for owned in page.gifts:
+        if owned.sender_user is not None:  # set if the sender is a known user
+            senders.add(owned.sender_user.first_name)
+    if not page.next_offset:  # empty: no more results
+        break
+    offset = page.next_offset
+if senders:
+    bot.send_message("@teaclub_news", f"Thank you for the gifts, {', '.join(sorted(senders))}!")
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#getchatgifts)
@@ -4458,7 +4545,10 @@ Parameters:
 Example:
 
 ```python
-bot.get_unique_gift("example")
+# UniqueGift.name, as in https://t.me/nft/PlushPepe-1042
+gift = bot.get_unique_gift("PlushPepe-1042")
+model, backdrop = gift.model.name, gift.backdrop.name
+bot.reply_to(message, f"{gift.base_name} #{gift.number}: {model} on {backdrop}")
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#getuniquegift)
@@ -4481,7 +4571,10 @@ Parameters:
 Example:
 
 ```python
-bot.convert_gift_to_stars("example", "example")
+connection_id = "Bf8sAAAAAgABCDEF"  # BusinessConnection.id, from an on_business_connection handler
+# OwnedGiftRegular.owned_gift_id, from get_business_account_gifts, of a gift with convert_star_count
+# set; needs the can_convert_gifts_to_stars business bot right
+bot.convert_gift_to_stars(connection_id, "2817")
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#convertgifttostars)
@@ -4512,7 +4605,14 @@ Parameters:
 Example:
 
 ```python
-bot.upgrade_gift("example", "example")
+connection_id = "Bf8sAAAAAgABCDEF"  # BusinessConnection.id, from an on_business_connection handler
+# OwnedGiftRegular.owned_gift_id, from get_business_account_gifts, of a gift with can_be_upgraded
+# set; needs the can_transfer_and_upgrade_gifts business bot right
+owned_gift_id = "2817"
+# prepaid (prepaid_upgrade_star_count > 0): star_count=0; otherwise gift.upgrade_star_count, paid
+# from the account's balance, which also needs the can_transfer_stars right
+# keep_original_details: the upgraded gift keeps the original text, sender and receiver
+bot.upgrade_gift(connection_id, owned_gift_id, keep_original_details=True, star_count=0)
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#upgradegift)
@@ -4543,7 +4643,14 @@ Parameters:
 Example:
 
 ```python
-bot.transfer_gift("example", "example", 1)
+connection_id = "Bf8sAAAAAgABCDEF"  # BusinessConnection.id, from an on_business_connection handler
+# OwnedGiftUnique.owned_gift_id, from get_business_account_gifts, of a gift with can_be_transferred
+# set; needs the can_transfer_and_upgrade_gifts business bot right
+owned_gift_id = "2818"
+new_owner = 123456789  # Chat.id of the new owner, a chat active in the last 24 hours
+# star_count: the gift's transfer_star_count, paid from the account's balance, which needs the
+# can_transfer_stars right
+bot.transfer_gift(connection_id, owned_gift_id, new_owner, star_count=25)
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#transfergift)
@@ -4566,7 +4673,11 @@ Parameters:
 Example:
 
 ```python
-bot.delete_business_account_gift("example", "example")
+connection_id = "Bf8sAAAAAgABCDEF"  # BusinessConnection.id, from an on_business_connection handler
+# OwnedGiftRegular.owned_gift_id, from get_business_account_gifts: a gift that isn't limited (its
+# gift.total_count is omitted) and wasn't refunded; no Stars are received for it (convert_gift_to_stars
+# gives them); needs the can_convert_gifts_to_stars business bot right
+bot.delete_business_account_gift(connection_id, "2819")
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#deletebusinessaccountgift)
@@ -4607,7 +4718,23 @@ Parameters:
 Example:
 
 ```python
-bot.post_story("example", InputStoryContentPhoto(photo="AgACAgIAAxkBAAIBOWZ"), 1)
+connection_id = "Bf8sAAAAAgABCDEF"  # BusinessConnection.id, from an on_business_connection handler
+# needs the can_manage_stories business bot right; a 1080x1920 photo of at most 10 MB, uploaded
+# (a story's photo can't be reused by file_id)
+content = InputStoryContentPhoto(photo=InputFile("harvest.jpg"))
+position = AreaPosition(
+    x_percentage=50,
+    y_percentage=85,
+    width_percentage=60,
+    height_percentage=8,
+    rotation_angle=0,
+    corner_radius_percentage=4,
+)
+shop = StoryArea(position=position, type=StoryAreaTypeLink(url="https://shop.example.com/sencha"))
+# active_period: 6 * 3600, 12 * 3600, 86400 or 2 * 86400 seconds, then the story is archived
+caption = "The new harvest Sencha is here"
+story = bot.post_story(connection_id, content, 86400, caption=caption, areas=[shop])
+story_id = story.id  # with Story.chat.id, for edit_story, delete_story and repost_story
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#poststory)
@@ -4642,7 +4769,11 @@ Parameters:
 Example:
 
 ```python
-bot.repost_story("example", 123456789, 1, 1)
+connection_id = "Bf8sAAAAAgABCDEF"  # BusinessConnection.id, from an on_business_connection handler
+# Story.chat.id and Story.id of a story the bot posted on another business account it manages
+# (post_story); needs the can_manage_stories business bot right on both accounts
+story = bot.repost_story(connection_id, 123456789, 17, 86400)  # archived after 86400 seconds
+story_id = story.id  # with Story.chat.id, for edit_story and delete_story
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#repoststory)
@@ -4679,7 +4810,22 @@ Parameters:
 Example:
 
 ```python
-bot.edit_story("example", 1, InputStoryContentPhoto(photo="AgACAgIAAxkBAAIBOWZ"))
+connection_id = "Bf8sAAAAAgABCDEF"  # BusinessConnection.id, from an on_business_connection handler
+story_id = 17  # Story.id of a story the bot posted on the business account (post_story)
+# needs the can_manage_stories business bot right; the content is uploaded again, and the caption
+# and areas are sent with every edit: left out, they are removed (Client.cpp, StoryManager.cpp)
+content = InputStoryContentPhoto(photo=InputFile("harvest-sold-out.jpg"))
+position = AreaPosition(
+    x_percentage=50,
+    y_percentage=85,
+    width_percentage=60,
+    height_percentage=8,
+    rotation_angle=0,
+    corner_radius_percentage=4,
+)
+shop = StoryArea(position=position, type=StoryAreaTypeLink(url="https://shop.example.com/sencha"))
+caption = "The new harvest Sencha: sold out, back in May"
+bot.edit_story(connection_id, story_id, content, caption=caption, areas=[shop])
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#editstory)
@@ -4702,7 +4848,10 @@ Parameters:
 Example:
 
 ```python
-bot.delete_story("example", 1)
+connection_id = "Bf8sAAAAAgABCDEF"  # BusinessConnection.id, from an on_business_connection handler
+# Story.id of a story the bot posted on the business account (post_story); needs the
+# can_manage_stories business bot right
+bot.delete_story(connection_id, 17)
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#deletestory)
