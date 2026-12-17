@@ -1,18 +1,107 @@
 {#-
-  The remembered site language (DEC-154), hand-written: the theme's main.html with one small inline script at the end
-  of the head's first block, before any stylesheet, so a redirect happens before the page is drawn. A click on a link
-  of the language switcher (partials/alternate.html) stores its language in localStorage, English removes it; on an
-  English page that every language has (not extra.english_only; not the 404 page, the one page with no canonical URL)
-  a stored language other than English replaces the location with the same page in that language, the switcher's own
-  per-page link (DEC-142). Nothing happens without a stored choice, a translated page never redirects (so no loop),
-  and nothing is sent anywhere: no URL, no cookie, no request. The one script of the theme override (DEC-139). Shared
-  by every language config (theme.custom_dir).
+  The head of every page, hand-written, shared by every language config (theme.custom_dir).
+
+  The page's metadata (DEC-200): the theme's site_meta block (zensical_ui base.html) written out here instead of
+  extended, since the theme's hreflang links are relative and name each language's home; here they are absolute and
+  name this page in each language (the switcher's own per-page links, DEC-142), the page itself and x-default
+  (English), only on a page every language has and that has a canonical URL (not the 404 page). The theme's RSS and
+  llms.txt plugin links are left out: the site has no plugin (DEC-139). Then OpenGraph and one JSON-LD block: an
+  Organization (the publisher, extra.publisher), the WebSite and, on the home page, the package as SoftwareSourceCode
+  with the date of its newest release (extra.released). Every absolute URL starts with the origin of site_url. The
+  JSON-LD is data, not a script the browser runs, and nothing here makes the browser fetch anything (DEC-139).
+
+  The remembered site language (DEC-154): one small inline script at the end of the block, before any stylesheet, so a
+  redirect happens before the page is drawn. A click on a link of the language switcher (partials/alternate.html)
+  stores its language in localStorage, English removes it; on an English page that every language has (not
+  extra.english_only; not the 404 page, the one page with no canonical URL) a stored language other than English
+  replaces the location with the same page in that language, the switcher's own per-page link (DEC-142). Nothing
+  happens without a stored choice, a translated page never redirects (so no loop), and nothing is sent anywhere: no
+  URL, no cookie, no request. The one script of the theme override (DEC-139).
 -#}
 {% extends "base.html" %}
 {% block site_meta %}
-  {{ super() }}
   {% set here = page.url if page and page.url else "" %}
   {% set english_only = (here | split("/") | first) in config.extra.english_only %}
+  {% set home = page and page.canonical_url and here == "" %}
+  {% set origin = (config.site_url | split("/"))[:3] | join("/") %}
+  {% set publisher = config.extra.publisher %}
+  {% set package = config.extra.package %}
+  {% set description = page.meta.description if page and page.meta and page.meta.description else config.site_description %}
+  {% if home or not (page and page.title) %}
+    {% set title = config.site_name %}
+  {% else %}
+    {% set title = (page.meta.title if page.meta and page.meta.title else page.title | striptags) ~ " - " ~ config.site_name %}
+  {% endif %}
+  {% set locales = {"en": "en_US", "uk": "uk_UA", "ru": "ru_RU", "pl": "pl_PL"} %}
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="{{ description | e }}">
+  <meta name="author" content="{{ publisher.name | e }}">
+  {% if page and page.canonical_url %}
+    <link rel="canonical" href="{{ page.canonical_url }}">
+    {% if not english_only %}
+      {% for alt in config.extra.alternate %}
+        <link rel="alternate" hreflang="{{ alt.lang }}" href="{{ origin ~ alt.link ~ here }}">
+      {% endfor %}
+      <link rel="alternate" hreflang="x-default" href="{{ origin ~ '/' ~ here }}">
+    {% endif %}
+  {% endif %}
+  {% if page and page.previous_page %}
+    <link rel="prev" href="{{ page.previous_page.url | url }}">
+  {% endif %}
+  {% if page and page.next_page %}
+    <link rel="next" href="{{ page.next_page.url | url }}">
+  {% endif %}
+  <link rel="icon" href="{{ config.theme.favicon | url }}">
+  <meta name="generator" content="{{ generator }}">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="{{ config.site_name }}">
+  <meta property="og:title" content="{{ title | e }}">
+  <meta property="og:description" content="{{ description | e }}">
+  {% if page and page.canonical_url %}
+    <meta property="og:url" content="{{ page.canonical_url }}">
+  {% endif %}
+  <meta property="og:locale" content="{{ locales[config.theme.language] }}">
+  <meta property="og:image" content="{{ origin }}/assets/images/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="{{ config.site_name }}">
+  <meta name="twitter:card" content="summary_large_image">
+  {% set organization = {
+    "@type": "Organization",
+    "@id": origin ~ "/#organization",
+    "name": publisher.name,
+    "url": publisher.url,
+    "logo": origin ~ "/assets/images/logo.png",
+    "sameAs": publisher.same_as
+  } %}
+  {% set website = {
+    "@type": "WebSite",
+    "@id": origin ~ "/#website",
+    "name": config.site_name,
+    "url": origin ~ "/",
+    "description": config.site_description,
+    "inLanguage": config.extra.alternate | map(attribute="lang") | list,
+    "publisher": {"@id": origin ~ "/#organization"}
+  } %}
+  {% set graph = [organization, website] %}
+  {% if home %}
+    {% set graph = graph + [{
+      "@type": "SoftwareSourceCode",
+      "@id": origin ~ "/#software",
+      "name": config.site_name,
+      "description": config.site_description,
+      "url": origin ~ "/",
+      "codeRepository": package.repository,
+      "programmingLanguage": "Python",
+      "license": package.license,
+      "sameAs": [package.pypi],
+      "author": {"@id": origin ~ "/#organization"},
+      "publisher": {"@id": origin ~ "/#organization"},
+      "dateModified": config.extra.released
+    }] %}
+  {% endif %}
+  <script type="application/ld+json">{{ {"@context": "https://schema.org", "@graph": graph} | tojson }}</script>
   {% set redirects = config.theme.language == "en" and page and page.canonical_url and not english_only %}
   <script>(function () {
     var key = "tgforge.language";
@@ -33,4 +122,13 @@
       } catch (error) {}
     });
   })();</script>
+{% endblock %}
+{% block htmltitle %}
+  {% if page and page.canonical_url and page.url == "" or not (page and page.title) %}
+    <title>{{ config.site_name }}</title>
+  {% elif page.meta and page.meta.title %}
+    <title>{{ page.meta.title }} - {{ config.site_name }}</title>
+  {% else %}
+    <title>{{ page.title | striptags }} - {{ config.site_name }}</title>
+  {% endif %}
 {% endblock %}

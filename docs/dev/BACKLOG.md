@@ -2348,7 +2348,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     existing `docs/i18n/ru/` pages. Verified the same way. → Done 2026-12-17.
   - [x] Translated generated tables, Polish (tgforge): the same for `docs/i18n/pl/generated.yaml`, terms as in the
     existing `docs/i18n/pl/` pages. Verified the same way.
-  - [ ] Site metadata for search engines and AI agents (tgforge; maintainer 2026-12-17, from a SagBot scan): every
+  - [x] Site metadata for search engines and AI agents (tgforge; maintainer 2026-12-17, from a SagBot scan): every
     page of every language gets, through `docs/overrides/` and `codegen/site.py` (derived, nothing in `docs/site/` by
     hand), (a) one JSON-LD block in `<head>`: an `Organization` `@id` `https://tgforge.riadov.app/#org`, name
     `Riadov Systems`, url `https://riadov.systems/`, a logo (the site's own image, absolute URL), `sameAs` its official
@@ -2368,7 +2368,11 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     a data block, not a script the browser runs. A new DEC records the choices (publisher `Riadov Systems`, AI
     training allowed). Verified by tests of the generated `<head>` of a built page per language (valid JSON parsed,
     every URL absolute, hreflang complete and self-referencing), of `robots.txt`, `python -m codegen` without diff,
-    the strict site build of every language, the full tests.
+    the strict site build of every language, the full tests. Done (DEC-200): `sameAs` also `https://riadov.app/` (the
+    maintainer's); the date is `extra.released` of `mkdocs.yml`, set by `python -m codegen.changelog release`; the
+    footer's `<time>` is `partials/copyright.html`; the images `og.png` and `logo.png` (the favicon's book) in
+    `docs/overrides/assets/images/`; checked on every built page of the one build command (JSON-LD, hreflang,
+    OpenGraph, title, `<time>`), `robots.txt`, the 404 page without hreflang.
   - [ ] Markdown for agents (tgforge + stack nginx; maintainer 2026-12-17): `scripts/build_site.py` writes next to
     every built `<dir>/index.html` of every language its page's Markdown as `<dir>/index.md` (the page's source from
     `docs/site/`, the root `index.md` for `/`), the contract the stack's sites already follow (`riadov-agents.conf`

@@ -182,7 +182,8 @@ open PR uses it).
 A release `X.Y.Z` (DEC-002: `X.Y` the spec's Bot API version, `Z` `0` for a new Bot API version, else the previous
 `Z` + 1) is prepared on `main` by one commit "Release X.Y.Z prepared", after the `## Unreleased` lines of
 `CHANGELOG.md` are checked against what landed (one line per user-visible change, DEC-145):
-`python -m codegen.changelog release X.Y.Z` (which also sets `__version__` in `src/tgforge/__init__.py`, DEC-150) and
+`python -m codegen.changelog release X.Y.Z` (which also sets `__version__` in `src/tgforge/__init__.py`, DEC-150,
+and the site's release date, `extra.released` of the site configuration, DEC-200) and
 `uv lock`. Nothing is published yet. (The first release, `10.5.0`, was prepared by the commit "Stage 10.8: first
 release 10.5.0 prepared"; this section was "First release" until 10.5.1.) The maintainer's checklist, in order:
 

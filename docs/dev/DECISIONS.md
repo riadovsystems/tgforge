@@ -8537,3 +8537,39 @@ and a language's completeness harder to see); failing on a missing entry (the da
 the full sha256 (12 hex digits tell texts apart here and keep the file readable); separate `switches` entries (the
 same text translated twice, free to drift).
 
+## DEC-200. The site's metadata: JSON-LD of the publisher, OpenGraph, absolute hreflang, robots.txt — `active`
+
+Amends DEC-139 (the theme override requests nothing: it still does, with one more data block), DEC-142 (the hreflang
+links) and DEC-143 (the release command sets one more file).
+
+**The case.** A scan of tgforge.riadov.app by an AI-readiness checker (SagBot, 2026-12-17, the maintainer's) found no
+JSON-LD, no author or date, no OpenGraph, relative hreflang links (the theme's, to each language's home, without the
+page itself or `x-default`) and a `robots.txt` without any rule: the site has none, so Cloudflare, in front of the
+VPS, serves its own text of comments only. The front page's title was `Home - tgforge`.
+
+**Decision.** `docs/overrides/main.html` writes out the theme's `site_meta` block instead of extending it, so the
+theme's relative hreflang links are gone, and adds: `<meta name="author">` (the publisher); on a page every language
+has and that has a canonical URL, `<link rel="alternate" hreflang>` for each language to the same page (the switcher's
+per-page links), absolute, with `x-default` → English; OpenGraph (`og:title` = the `<title>`, `og:description`,
+`og:site_name` `tgforge`, `og:url` the canonical URL, `og:locale`, `og:image` one 1200×630 PNG) and
+`twitter:card`; one JSON-LD block (`{{ … | tojson }}`, which escapes `<`, `>`, `&`): an `Organization` (the publisher:
+`Riadov Systems`, `https://riadov.systems/`, a 512×512 PNG logo, `sameAs` its own profiles `https://riadov.app/` and
+`https://github.com/riadovsystems`), the `WebSite` (`publisher` → the organization by `@id`) and, on each language's
+home page, the package as `SoftwareSourceCode` (repository, PyPI as `sameAs`, MIT, `dateModified`). The front page's
+title is `tgforge`, the entity's one name. These values are `extra.publisher`, `extra.package` and `extra.released` of
+`mkdocs.yml`; every absolute URL starts with the origin of `site_url`. `extra.released`, the date of the newest
+release, is set by `python -m codegen.changelog release X.Y.Z` (with the changelog, `project.version` and
+`__version__`), so it is never edited by hand; a test keeps it equal to `CHANGELOG.md`. The footer shows it as
+`<time datetime>` (`partials/copyright.html`, the theme's partial without the engine's credit, which was off). The
+images are hand-written files of `docs/overrides/assets/images/` (`og.png`, `logo.png`: the favicon's book, drawn by a
+browser once; a new design replaces the files). `codegen/site.py` writes `robots.txt` at the site root: every crawler
+may read every page, `Content-Signal: search=yes, ai-input=yes, ai-train=yes` (the maintainer's choice: the better
+models know tgforge, the better the bots they write with it), and the English sitemap.
+
+**Rejected.** Extending `site_meta` with `super()` and adding absolute links (the theme's relative ones stay beside
+them, which is what was flagged); an `Organization` named `tgforge` (the package is not an organization; the publisher
+is the one of the footer and the about page, DEC-155); the release date read from an environment variable set by
+`scripts/build_site.py` (`!ENV` in `mkdocs.yml`: a plain build would show none, and the configuration no longer loads
+as YAML in the tests); the date as front matter of the generated home pages (the pages' text, its anchors and link
+checks change for a value of the template); Zensical's social cards (an image per page, needing Cairo on every build
+machine); `ai-train=no` (the maintainer allowed training).

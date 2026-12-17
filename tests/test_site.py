@@ -27,6 +27,7 @@ import tomllib
 import zipfile
 from collections import Counter
 from dataclasses import replace
+from html import unescape
 from pathlib import Path
 from types import ModuleType
 from typing import Any
@@ -56,6 +57,7 @@ from codegen.site import (
     LLMS_FILES,
     PAGES_DIR,
     REFERENCE_DIR,
+    ROBOTS,
     SITE_DIR,
     SiteError,
     anchors,
@@ -67,6 +69,7 @@ from codegen.site import (
     reference_pages,
     render,
     render_pages,
+    robots_txt,
     site_pages,
     slugify,
     source_pages,
@@ -387,7 +390,7 @@ def hand_written_pages() -> dict[str, str]:
     return {
         name: text
         for name, text in render(ROOT).items()
-        if not name.startswith((*other, f"{LLMS_DIR}/")) and name not in LLMS_FILES
+        if not name.startswith((*other, f"{LLMS_DIR}/")) and name not in (*LLMS_FILES, ROBOTS)
     }
 
 
@@ -578,6 +581,7 @@ def test_main_writes_the_pages(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) 
         "llms.txt": "# llms.txt\n",
         "llms-full.txt": "# llms-full.txt\n",
         f"{LLMS_DIR}/topic.md": f"# {LLMS_DIR}/topic.md\n",
+        ROBOTS: robots_txt(),
     }
     blocks = site.translated_blocks({language: {} for language in LANGUAGES})  # the blocks in each language
     translated = translated_pages(
@@ -1247,9 +1251,12 @@ def test_language_configs() -> None:
         "assets",
         "assets/images",
         "assets/images/favicon.svg",
+        "assets/images/logo.png",
+        "assets/images/og.png",
         "main.html",
         "partials",
         "partials/alternate.html",
+        "partials/copyright.html",
         "partials/logo.html",
     ]
     switcher = (OVERRIDES / "partials" / "alternate.html").read_text(encoding="utf-8")
@@ -1279,12 +1286,17 @@ def test_language_configs() -> None:
 
 def test_the_override_requests_nothing() -> None:
     """No file of the theme override makes the browser fetch anything (DEC-139): no URL, ``url(`` or ``@import`` but
-    a ``data:`` one, no script but the one inline script of ``main.html`` (DEC-154)."""
+    a ``data:`` one, no script but the one inline script of ``main.html`` (DEC-154) and its JSON-LD block, data the
+    browser never runs (DEC-200)."""
     for path in OVERRIDES.rglob("*.html"):
         text = path.read_text(encoding="utf-8")
         if path == OVERRIDES / "main.html":
-            assert text.count("<script") == 1 and "<script>(function () {" in text
+            assert text.count("<script") == 2 and "<script>(function () {" in text
             text = text.replace("<script>", "")
+            (data,) = re.findall(r'^ *<script type="application/ld\+json">.*</script>\n', text, re.M)
+            assert data.strip() == JSON_LD
+            text = text.replace(data, "")
+            text = re.sub(r'"https://schema\.org"|og:url', "", text)
         assert not re.search(r"https?:|//|@import|<script|\bsrc=\"(?!\{\{)", text), path
         assert re.findall(r"url\(\s*['\"]?(?!data:)", text) == [], path
 
@@ -1309,8 +1321,8 @@ def test_the_remembered_language() -> None:
     URL, no request, no use of the browser's language."""
     text = (OVERRIDES / "main.html").read_text(encoding="utf-8")
     assert '{% extends "base.html" %}' in text
-    assert re.findall(r"\{% block (\w+) %\}", text) == ["site_meta"]
-    assert text.index("{{ super() }}") < text.index("<script>")
+    assert re.findall(r"\{% block (\w+) %\}", text) == ["site_meta", "htmltitle"]
+    assert "{{ super() }}" not in text  # the theme's site_meta written out, its relative hreflang links left out
     script = text.split("<script>", 1)[1].split("</script>", 1)[0]
     assert f'var key = "{LANGUAGE_KEY}";' in script
     assert "a.md-select__link[hreflang]" in script  # a click on the switcher, nothing else
@@ -1375,6 +1387,71 @@ def test_site_settings() -> None:
     assert "analytics" not in MKDOCS["extra"]
     assert [entry["link"] for entry in MKDOCS["extra"]["social"]] == [REPOSITORY]
     assert "build/" in (ROOT / ".gitignore").read_text(encoding="utf-8").splitlines()
+
+
+JSON_LD = (
+    '<script type="application/ld+json">{{ {"@context": "https://schema.org", "@graph": graph} | tojson }}</script>'
+)
+"""The one JSON-LD block of ``main.html`` (DEC-200): ``tojson`` escapes ``<``, ``>`` and ``&``, so no text of a config
+value can close the script element."""
+
+
+def newest_release_date() -> str:
+    """The date of the newest release of ``CHANGELOG.md`` (``## X.Y.Z — YYYY-MM-DD``)."""
+    changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+    return re.findall(r"^## \S+ — (\d{4}-\d{2}-\d{2})$", changelog, re.M)[0]
+
+
+def test_the_metadata_settings() -> None:
+    """``extra`` of ``mkdocs.yml`` for the page metadata (DEC-200): the publisher Riadov Systems with its own profiles,
+    the package's links, and the date of the newest release, which ``codegen.changelog release`` keeps equal."""
+    extra = MKDOCS["extra"]
+    assert extra["publisher"] == {
+        "name": "Riadov Systems",
+        "url": "https://riadov.systems/",
+        "same_as": ["https://riadov.app/", "https://github.com/riadovsystems"],
+    }
+    assert extra["package"]["repository"] == REPOSITORY
+    assert extra["package"]["pypi"] == "https://pypi.org/project/tgforge/"
+    assert extra["released"] == newest_release_date()
+    assert MKDOCS["copyright"].startswith(f"© {extra['publisher']['name']} ")
+    for path, size in (
+        (OVERRIDES / "assets" / "images" / "og.png", (1200, 630)),
+        (OVERRIDES / "assets" / "images" / "logo.png", (512, 512)),
+    ):
+        data = path.read_bytes()
+        assert data[:8] == b"\x89PNG\r\n\x1a\n" and data[12:16] == b"IHDR", path
+        assert (int.from_bytes(data[16:20], "big"), int.from_bytes(data[20:24], "big")) == size, path
+    copyright_partial = (OVERRIDES / "partials" / "copyright.html").read_text(encoding="utf-8")
+    assert '<time datetime="{{ config.extra.released }}">' in copyright_partial
+
+
+def test_robots_txt() -> None:
+    """``robots.txt`` at the site root (DEC-200): one group for every crawler, the Content Signals (AI training
+    allowed, the maintainer's choice) and the English sitemap."""
+    assert render(ROOT)[ROBOTS] == robots_txt()
+    lines = robots_txt().splitlines()
+    assert lines[:3] == ["User-agent: *", "Content-Signal: search=yes, ai-input=yes, ai-train=yes", "Allow: /"]
+    assert lines[-1] == f"Sitemap: {MKDOCS['site_url']}sitemap.xml"
+    assert "Disallow" not in robots_txt()
+
+
+def page_metadata(html: str) -> tuple[dict[str, str], list[tuple[str, str]], list[dict[str, Any]]]:
+    """A built page's OpenGraph properties, its hreflang links (language, URL) and the nodes of its JSON-LD."""
+    og = dict(re.findall(r'<meta property="(og:[a-z:_]+)" content="([^"]*)">', html))
+    hreflang = re.findall(r'<link rel="alternate" hreflang="([^"]+)" href="([^"]+)">', html)
+    (data,) = re.findall(r'<script type="application/ld\+json">(.*?)</script>', html)
+    document = json.loads(data)
+    assert document["@context"] == "https://schema.org"
+    return og, hreflang, document["@graph"]
+
+
+def json_strings(value: Any) -> list[str]:
+    if isinstance(value, dict):
+        return [text for item in value.values() for text in json_strings(item)]
+    if isinstance(value, list):
+        return [text for item in value for text in json_strings(item)]
+    return [value] if isinstance(value, str) else []
 
 
 def test_zensical_is_pinned_in_its_own_group() -> None:
@@ -1695,8 +1772,41 @@ def test_the_one_build_command_builds_every_language(project: Path) -> None:
         assert redirect_targets(html) == ({lang: link for link, lang in links[1:]} if shared else {}), relative
         logo = html.split(LOGO, 1)[1].split("</svg>", 1)[0]
         assert "<svg" not in logo and logo.count("<path") == 2, relative
+        # The metadata (DEC-200): absolute hreflang links to this page in every language, itself and x-default on a
+        # page every language has, none on a page only English has; OpenGraph; the JSON-LD of the publisher.
+        here = relative.removesuffix("index.html")
+        canonical = f"{SITE_URL}/{here}"
+        assert re.findall(r'<link rel="canonical" href="([^"]*)">', html) == [canonical], relative
+        og, hreflang, graph = page_metadata(html)
+        own = here.removeprefix(f"{language}/") if language != "en" else here  # the page's path in every language
+        english_only = own.split("/", 1)[0] in MKDOCS["extra"]["english_only"]
+        expected = [(lang, f"{SITE_URL}{link}") for link, lang in links] + [("x-default", f"{SITE_URL}/{own}")]
+        assert hreflang == ([] if english_only else expected), relative
+        assert og["og:url"] == canonical and og["og:site_name"] == "tgforge", relative
+        assert og["og:image"] == f"{SITE_URL}/assets/images/og.png", relative
+        home = here in ("", f"{language}/")
+        title = re.findall(r"<title>([^<]*)</title>", html)
+        assert title == [unescape(og["og:title"])] and (title == ["tgforge"]) == home, relative
+        types = [node["@type"] for node in graph]
+        assert types == (["Organization", "WebSite", "SoftwareSourceCode"] if home else ["Organization", "WebSite"])
+        organization = graph[0]
+        assert organization["name"] == MKDOCS["extra"]["publisher"]["name"]
+        assert organization["sameAs"] == MKDOCS["extra"]["publisher"]["same_as"]
+        assert graph[1]["publisher"] == {"@id": organization["@id"]}
+        if home:
+            assert graph[2]["dateModified"] == MKDOCS["extra"]["released"] == newest_release_date()
+            assert graph[2]["codeRepository"] == REPOSITORY
+        assert all(
+            text.startswith("https://") for node in graph for key, text in node.items() if key in {"@id", "url", "logo"}
+        )
+        assert all(not text.startswith(("/", "./", "../")) for text in json_strings(graph)), relative
+        assert f'<time datetime="{MKDOCS["extra"]["released"]}">' in html, relative
     for built in (output, *(output / language for language in LANGUAGES)):
         assert (built / "assets" / "images" / "favicon.svg").read_bytes() == FAVICON.read_bytes()
+    assert (output / "assets" / "images" / "og.png").is_file() and (output / "assets" / "images" / "logo.png").is_file()
+    assert (output / ROBOTS).read_text(encoding="utf-8") == robots_txt()
+    not_found = (output / "404.html").read_text(encoding="utf-8")
+    assert "canonical" not in not_found and page_metadata(not_found)[1] == []
     for language in LANGUAGES:
         built = output / language
         assert sorted(page.relative_to(built).as_posix() for page in built_pages(built)) == hand_written

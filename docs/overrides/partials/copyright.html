@@ -1,0 +1,12 @@
+{#-
+  The footer line (DEC-155, DEC-200), hand-written: the theme's partials/copyright.html with the date of the newest
+  release (extra.released, set by python -m codegen.changelog release) as a <time> after the copyright line of each
+  language config. The engine's credit is off (extra.generator). Shared by every language config (theme.custom_dir).
+-#}
+<div class="md-copyright">
+  {% if config.copyright %}
+    <div class="md-copyright__highlight">
+      {{ config.copyright }} · <time datetime="{{ config.extra.released }}">{{ config.extra.released }}</time>
+    </div>
+  {% endif %}
+</div>

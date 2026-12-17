@@ -109,6 +109,7 @@ __all__ = [
     "LANGUAGES",
     "LLMS_FILES",
     "PAGES_DIR",
+    "ROBOTS",
     "SITE_DIR",
     "SiteError",
     "anchors",
@@ -130,6 +131,7 @@ __all__ = [
     "reference_pages",
     "render",
     "render_pages",
+    "robots_txt",
     "site_pages",
     "slugify",
     "source_pages",
@@ -162,6 +164,10 @@ LLMS_FILES = ("llms.txt", "llms-full.txt")
 :data:`codegen.llms.LLMS_DIR` (DEC-163)."""
 
 BOT_API = "https://core.telegram.org/bots/api"
+
+ROBOTS = "robots.txt"
+"""The site's crawler rules (DEC-200), written by :func:`robots_txt` at the site root, so the CDN in front of the VPS
+serves it instead of its own file without rules."""
 
 LANGUAGES = ("uk", "ru", "pl")
 """The translated languages (DEC-142), in the switcher's order after English: pages under ``docs/site/<lang>/``,
@@ -912,12 +918,26 @@ def llms_files(root: Path) -> dict[str, str]:
     return files
 
 
+def robots_txt() -> str:
+    """``robots.txt`` (DEC-200, RFC 9309): every crawler may read every page; the Content Signals say the pages may be
+    indexed for search, used as the input of AI answers and used to train AI models (the maintainer's choice); and the
+    engine's sitemap of the English site."""
+    return (
+        "User-agent: *\n"
+        "Content-Signal: search=yes, ai-input=yes, ai-train=yes\n"
+        "Allow: /\n"
+        "\n"
+        f"Sitemap: {SITE_URL}/sitemap.xml\n"
+    )
+
+
 def render(root: Path = ROOT) -> dict[str, str]:
     """Path relative to :data:`SITE_DIR` → its text, for every file of the site."""
     readme = (root / README).read_bytes().decode("utf-8")
     guide = (root / GUIDE).read_bytes().decode("utf-8")
     own = site_pages(root)
     others = {**reference_pages(reference_sections(root)), **example_pages(root), **llms_files(root)}
+    others[ROBOTS] = robots_txt()
     extra = frozenset(others)
     english = render_pages(readme, guide, extra=extra, pages=own)
     blocks = translated_blocks(generated_translations(root))

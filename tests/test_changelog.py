@@ -15,6 +15,7 @@ from codegen.changelog import (
     release_notes,
     set_package_version,
     set_project_version,
+    set_site_release,
     spec_diff,
     type_text,
 )
@@ -228,6 +229,7 @@ EMPTY = PREAMBLE + "## Unreleased\n\n## 0.0.1 — 2026-12-07\n\nThe placeholder.
 BLOCK = "### Bot API changes\n\nBot API 10.5 → 10.6 (2027-01-15)\n"
 PYPROJECT = '[project]\nname = "tgforge"\nversion = "0.0.1"\n\n[tool.x]\ntarget-version = "py311"\n'
 INIT = '"""Docs: __version__ = "x"."""\n\n__all__ = ["__version__"]\n\n__version__ = "0.0.1"\n'
+MKDOCS = 'site_name: x\nextra:\n  released: "2026-12-07"  # the date\n'
 
 
 def test_add_unreleased_to_an_empty_section() -> None:
@@ -253,6 +255,7 @@ def _files(tmp_path: Path, changelog: str, spec_version: str = "10.5") -> tuple[
     spec.write_bytes(encode(msgspec.structs.replace(decode(SPEC.read_bytes()), version=spec_version)))
     project.write_bytes(PYPROJECT.encode())
     (tmp_path / "__init__.py").write_bytes(INIT.encode())
+    (tmp_path / "mkdocs.yml").write_bytes(MKDOCS.encode())
     return log, spec, project
 
 
@@ -304,7 +307,7 @@ def _release(tmp_path: Path, version: str, date: str, spec_version: str = "10.5"
     log, spec, project = tmp_path / "CHANGELOG.md", tmp_path / "bot_api.json", tmp_path / "pyproject.toml"
     spec.write_bytes(encode(msgspec.structs.replace(decode(SPEC.read_bytes()), version=spec_version)))
     args = ["--changelog", str(log), "--spec", str(spec), "--pyproject", str(project), "--date", date]
-    args += ["--init", str(tmp_path / "__init__.py")]
+    args += ["--init", str(tmp_path / "__init__.py"), "--mkdocs", str(tmp_path / "mkdocs.yml")]
     return main(["release", version, *args])
 
 
@@ -318,6 +321,7 @@ def test_release_sequence(tmp_path: Path, capsys: pytest.CaptureFixture[str]) ->
     )
     assert project.read_bytes().decode() == PYPROJECT.replace('"0.0.1"', '"10.5.0"')
     assert (tmp_path / "__init__.py").read_bytes().decode() == INIT.replace('"0.0.1"', '"10.5.0"')
+    assert (tmp_path / "mkdocs.yml").read_bytes().decode() == MKDOCS.replace("2026-12-07", "2027-01-02")
 
     log.write_bytes(add_unreleased(log.read_bytes().decode(), "- Another fix.").encode())
     assert _release(tmp_path, "10.5.1", "2027-01-05") == 0
@@ -380,8 +384,9 @@ def test_release_writes_no_file_when_a_write_fails(
     assert log.read_bytes().decode() == FILLED
     assert project.read_bytes().decode() == PYPROJECT
     assert (tmp_path / "__init__.py").read_bytes().decode() == INIT
+    assert (tmp_path / "mkdocs.yml").read_bytes().decode() == MKDOCS
     names = sorted(path.name for path in tmp_path.iterdir())
-    assert names == ["CHANGELOG.md", "__init__.py", "bot_api.json", "pyproject.toml"]
+    assert names == ["CHANGELOG.md", "__init__.py", "bot_api.json", "mkdocs.yml", "pyproject.toml"]
 
 
 def test_set_project_version_needs_one_line() -> None:
@@ -399,6 +404,15 @@ def test_set_package_version_needs_one_line() -> None:
         set_package_version('"""Docs."""\n', "10.5.0")
     with pytest.raises(ChangelogError, match="has 2"):
         set_package_version(INIT + '__version__ = "1"\n', "10.5.0")
+
+
+def test_set_site_release_needs_one_line() -> None:
+    """``extra.released`` of ``mkdocs.yml`` (DEC-200): the date only, the comment kept."""
+    assert set_site_release(MKDOCS, datetime.date(2027, 1, 2)) == MKDOCS.replace("2026-12-07", "2027-01-02")
+    with pytest.raises(ChangelogError, match="has 0"):
+        set_site_release("site_name: x\n", DATE)
+    with pytest.raises(ChangelogError, match="has 2"):
+        set_site_release(MKDOCS + '  released: "1"\n', DATE)
 
 
 def test_release_function_keeps_the_rest() -> None:

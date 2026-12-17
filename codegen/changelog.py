@@ -33,6 +33,7 @@ __all__ = [
     "release_notes",
     "set_package_version",
     "set_project_version",
+    "set_site_release",
     "spec_diff",
     "type_text",
 ]
@@ -45,6 +46,7 @@ _VERSION = re.compile(rf"{_PART}\.{_PART}\.{_PART}")
 _RELEASE = re.compile(rf"{_VERSION.pattern} — (\d{{4}}-\d{{2}}-\d{{2}})")
 _PROJECT_VERSION = re.compile(r'version = "[^"]*"')
 _PACKAGE_VERSION = re.compile(r'__version__ = "[^"]*"')
+_SITE_RELEASE = re.compile(r'(  released: )"[^"]*"(.*)')
 
 _Item = TypeVar("_Item", Method, TypeDef)
 
@@ -305,6 +307,18 @@ def set_package_version(init: str, version: str) -> str:
     return "\n".join(lines)
 
 
+def set_site_release(mkdocs: str, date: datetime.date) -> str:
+    """``mkdocs`` (``mkdocs.yml``) with its one ``  released: "..."`` line (``extra.released``, the date the site's
+    JSON-LD and footer show, DEC-200) set to ``date``, its comment kept; none or several is an error."""
+    lines = mkdocs.split("\n")
+    found = [(index, match) for index, line in enumerate(lines) if (match := _SITE_RELEASE.fullmatch(line))]
+    if len(found) != 1:
+        raise ChangelogError(f"mkdocs.yml has {len(found)} '  released: \"...\"' lines, expected one")
+    index, match = found[0]
+    lines[index] = f'{match.group(1)}"{date.isoformat()}"{match.group(2)}'
+    return "\n".join(lines)
+
+
 def _write_stdout(data: bytes) -> None:
     sys.stdout.flush()
     sys.stdout.buffer.write(data)
@@ -349,9 +363,13 @@ def _release(args: argparse.Namespace) -> int:
     changelog = release(_read(args.changelog), args.version, date, _spec_version(args.spec))
     pyproject = set_project_version(_read(args.pyproject), args.version)
     init = set_package_version(_read(args.init), args.version)
+    mkdocs = set_site_release(_read(args.mkdocs), date)
     files = {Path(args.changelog): changelog, Path(args.pyproject): pyproject, Path(args.init): init}
+    files[Path(args.mkdocs)] = mkdocs
     _write_all({path: text.encode() for path, text in files.items()})
-    print(f"Released {args.version} in {args.changelog}, {args.pyproject} and {args.init}. Next: uv lock")
+    print(
+        f"Released {args.version} in {args.changelog}, {args.pyproject}, {args.init} and {args.mkdocs}. Next: uv lock"
+    )
     return 0
 
 
@@ -373,9 +391,10 @@ def _diff(args: argparse.Namespace) -> int:
 def main(argv: list[str] | None = None) -> int:
     """CLI: ``diff --old <spec> --new <spec> [-o FILE]``, ``notes VERSION``, ``release VERSION [--date D]``.
 
-    ``notes`` and ``release`` read ``CHANGELOG.md``, ``spec/bot_api.json``, ``pyproject.toml`` and
-    ``src/tgforge/__init__.py`` of the repository unless ``--changelog`` / ``--spec`` / ``--pyproject`` / ``--init``
-    name other files; a failed check prints ``error: ...`` and exits 1 with no file changed.
+    ``notes`` and ``release`` read ``CHANGELOG.md``, ``spec/bot_api.json``, ``pyproject.toml``,
+    ``src/tgforge/__init__.py`` and ``mkdocs.yml`` of the repository unless ``--changelog`` / ``--spec`` /
+    ``--pyproject`` / ``--init`` / ``--mkdocs`` name other files; a failed check prints ``error: ...`` and exits 1
+    with no file changed.
     """
     cli = argparse.ArgumentParser(prog="codegen.changelog", description="Changelog tools (DEC-143).")
     commands = cli.add_subparsers(dest="command", required=True)
@@ -387,7 +406,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     notes = commands.add_parser("notes", help="print the CHANGELOG.md section of VERSION (the release notes)")
     release_cli = commands.add_parser(
-        "release", help="turn '## Unreleased' into VERSION, set project.version and __version__"
+        "release", help="turn '## Unreleased' into VERSION, set project.version, __version__ and the site's date"
     )
     for command in (notes, release_cli):
         command.add_argument("version", metavar="VERSION", help="X.Y.Z (DEC-002)")
@@ -395,6 +414,7 @@ def main(argv: list[str] | None = None) -> int:
         command.add_argument("--spec", default=str(ROOT / "spec" / "bot_api.json"), metavar="SPEC")
     release_cli.add_argument("--pyproject", default=str(ROOT / "pyproject.toml"), metavar="FILE")
     release_cli.add_argument("--init", default=str(ROOT / "src" / "tgforge" / "__init__.py"), metavar="FILE")
+    release_cli.add_argument("--mkdocs", default=str(ROOT / "mkdocs.yml"), metavar="FILE")
     release_cli.add_argument("--date", metavar="YYYY-MM-DD", help="the release date (default: today)")
     args = cli.parse_args(argv)
     if args.command == "diff":

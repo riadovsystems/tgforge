@@ -64,6 +64,22 @@ extra:
     - icon: fontawesome/brands/github
       link: https://github.com/riadovsystems/tgforge
       name: tgforge on GitHub
+  # The metadata of every page (DEC-200), written by docs/overrides/main.html: the publisher (an Organization node of the
+  # JSON-LD, its sameAs the publisher's own profiles, the meta author), the package (a SoftwareSourceCode node on the
+  # home page) and the date of the newest release (its dateModified and the footer's <time>), which
+  # `python -m codegen.changelog release` sets, so it is never edited by hand. Every absolute URL of the site is built
+  # from site_url. The images are hand-written files of docs/overrides/assets/images/.
+  publisher:
+    name: Riadov Systems
+    url: https://riadov.systems/
+    same_as:
+      - https://riadov.app/
+      - https://github.com/riadovsystems
+  package:
+    repository: https://github.com/riadovsystems/tgforge
+    pypi: https://pypi.org/project/tgforge/
+    license: https://opensource.org/license/mit
+  released: "2026-12-17"  # set by python -m codegen.changelog release
 
 nav:
   - Home: index.md
