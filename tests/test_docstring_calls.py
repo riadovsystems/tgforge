@@ -1,4 +1,4 @@
-"""Every ``bot.<method>(...)`` call written in the hand-written docstrings, the generated examples (DEC-119), the README
+"""Every ``bot.<method>(...)`` call written in the hand-written docstrings, the method examples (DEC-198), the README
 and the topic pages of the site (DEC-163) binds to the method's real signature: right number of positional arguments,
 known keyword names. A wrong example is copied by people and agents. A call on a received object named in full
 (``message.reply_text(...)``) must name a real attribute of its type: decoded types are plain data (ROADMAP "API rules"
@@ -81,7 +81,7 @@ def _parse(snippet: str) -> ast.AST | None:
 
 def _sources() -> list[tuple[str, str]]:
     sources = list(_docstrings())
-    # The generated examples of every method and shortcut (DEC-119); their other inline spans hold no bot calls.
+    # The hand-written examples of every method and shortcut (DEC-198); their other inline spans hold no bot calls.
     sources += [(where, doc) for where, doc in _generated_docstrings() if where.startswith("_generated/methods.py")]
     for name in ("README.md", *(f"{PAGES_DIR}/{page}" for page in TOPIC_PAGES)):
         text = (ROOT / name).read_text(encoding="utf-8")
