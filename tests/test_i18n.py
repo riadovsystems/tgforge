@@ -16,6 +16,7 @@ import re
 import shutil
 import subprocess
 import sys
+import warnings
 from collections.abc import Callable
 from pathlib import Path
 
@@ -472,3 +473,194 @@ def test_a_translation_not_in_utf8_without_bom_fails(
     assert message in err
     assert "--source <page> -o <path>" in err
     assert not (tmp_path / site.SITE_DIR).exists()
+
+
+# --- The generated blocks in each language (DEC-200) ------------------------------------------------------------------
+
+ENGLISH_ROWS = {
+    "bot-options": {"token": "The token from @BotFather.", "parse_mode": "The default ``parse_mode``."},
+    "errors": {"ChatNotFound": "Check the chat_id."},
+}
+
+
+def _entry(text: str, english: str) -> site.GeneratedEntry:
+    return site.GeneratedEntry(site.generated_fingerprint(english), text)
+
+
+def test_a_description_is_looked_up_by_block_row_and_fingerprint() -> None:
+    """Present: the translation; missing, empty or stale: the English cell, never an error; a row added in English
+    is missing until translated."""
+    entries = {
+        "bot-options": {
+            "token": _entry("Токен від @BotFather.", "The token from @BotFather."),
+            "parse_mode": _entry("Типовий ``parse_mode``.", "The old default."),  # stale
+        },
+        "errors": {"ChatNotFound": _entry("", "Check the chat_id.")},  # not translated yet
+        "shortcuts": {"gone": _entry("Зникле.", "Gone.")},  # no such row any more
+    }
+    describe = site.generated_describe(entries)
+    assert describe("bot-options", "token", "The token from @BotFather.") == "Токен від @BotFather."
+    assert describe("bot-options", "parse_mode", "The default ``parse_mode``.") == "The default ``parse_mode``."
+    assert describe("errors", "ChatNotFound", "Check the chat_id.") == "Check the chat_id."
+    assert describe("bot-options", "new_option", "A new option.") == "A new option."  # added in English
+    assert describe("bot-options", "token", "The token, changed.") == "The token, changed."  # English changed
+    report = site.generated_problems("uk", entries, ENGLISH_ROWS)
+    assert report == site.GeneratedReport(
+        missing=["uk: errors: ChatNotFound"], stale=["uk: bot-options: parse_mode"], unused=["uk: shortcuts: gone"]
+    )
+    added = {**ENGLISH_ROWS, "bot-options": {**ENGLISH_ROWS["bot-options"], "new_option": "A new option."}}
+    assert site.generated_problems("uk", entries, added).missing == [
+        "uk: bot-options: new_option",
+        "uk: errors: ChatNotFound",
+    ]
+    assert site.generated_fingerprint("x") == "2d711642b726"  # sha256, the first 12 hex digits
+
+
+def test_the_stub_lists_the_entries_to_translate_and_round_trips() -> None:
+    entries = {"bot-options": {"token": _entry("Токен.", "The token from @BotFather.")}}
+    assert site.generated_stub("uk", {}, {}) == ""
+    stub = site.generated_stub("uk", entries, ENGLISH_ROWS)
+    assert stub.startswith("# For docs/i18n/uk/generated.yaml: translate each text by hand")
+    fingerprint = site.generated_fingerprint("The default ``parse_mode``.")
+    assert f'  parse_mode:\n    # en: The default ``parse_mode``.\n    sha256: {fingerprint}\n    text: ""\n' in stub
+    assert "token" not in stub  # current
+    stale = {"bot-options": {"token": _entry("Старий текст.", "The old token text.")}}
+    assert 'text: "Старий текст."' in site.generated_stub("uk", stale, ENGLISH_ROWS)  # the old one, to update
+    filled = stub.replace('text: ""', 'text: "Переклад: з двокрапкою."')
+    parsed = site.generated_entries("uk/generated.yaml", filled)
+    assert site.generated_problems(
+        "uk", {**parsed, "bot-options": {**parsed["bot-options"], **entries["bot-options"]}}, ENGLISH_ROWS
+    ) == site.GeneratedReport([], [], [])
+    assert parsed["errors"]["ChatNotFound"].text == "Переклад: з двокрапкою."
+    odd = site.generated_stub("uk", {}, {"filters": {"on": "A word YAML 1.1 reads as true."}})
+    assert '  "on":' in odd
+    assert list(site.generated_entries("uk/generated.yaml", odd)["filters"]) == ["on"]
+
+
+@pytest.mark.parametrize(
+    ("text", "message"),
+    [
+        ("- a list\n", "a mapping of block names is expected"),
+        ("bot-options: text\n", "bot-options: a mapping of row keys is expected"),
+        ("bot-options:\n  token:\n    text: T\n", "bot-options: token: an entry is a mapping of sha256 and text"),
+        ("bot-options:\n  token:\n    sha256: 0123\n    text: T\n", "sha256 must be 12 hex digits"),
+        ("bot-options:\n  token:\n    sha256: 0123456789ab\n    text: [T]\n", "sha256 must be 12 hex digits"),
+        (
+            "bot-options:\n  token:\n    sha256: 0123456789ab\n    text: A\n  token:\n    sha256: 0123456789ab\n"
+            "    text: B\n",
+            "the key 'token' twice",
+        ),
+        ("bot-options: [\n", "not valid YAML"),
+    ],
+    ids=["not-a-mapping", "rows-not-a-mapping", "no-sha256", "short-sha256", "text-not-a-string", "twice", "syntax"],
+)
+def test_a_malformed_generated_file_fails(text: str, message: str) -> None:
+    with pytest.raises(SiteError, match=re.escape(message)) as error:
+        site.generated_entries("uk/generated.yaml", text)
+    assert str(error.value).startswith(f"{I18N_DIR}/uk/generated.yaml: ")
+
+
+def test_an_empty_generated_file_has_no_entries() -> None:
+    assert site.generated_entries("uk/generated.yaml", "") == {}
+    assert site.generated_entries("uk/generated.yaml", "# Only a comment.\n") == {}
+
+
+def test_every_language_has_its_generated_file(tmp_path: Path) -> None:
+    for language in LANGUAGES:
+        (tmp_path / I18N_DIR / language).mkdir(parents=True)
+        (tmp_path / I18N_DIR / language / site.GENERATED).write_bytes(b"# Empty.\n")
+    assert site.generated_translations(tmp_path) == {language: {} for language in LANGUAGES}
+    assert translations(tmp_path) == {}  # not a page
+    (tmp_path / I18N_DIR / "ru" / site.GENERATED).write_bytes(b"\xef\xbb\xbf# Empty.\n")
+    with pytest.raises(SiteError, match=re.escape(f"{I18N_DIR}/ru/generated.yaml: not UTF-8 without a BOM")):
+        site.generated_translations(tmp_path)
+    (tmp_path / I18N_DIR / "ru" / site.GENERATED).unlink()
+    with pytest.raises(SiteError, match=re.escape("ru/generated.yaml: missing; every language has one")):
+        site.generated_translations(tmp_path)
+
+
+def test_the_block_texts_cover_every_language_and_block() -> None:
+    """The fixed words of the blocks are written for every translated language (DEC-200): a header per table, as
+    many cells as the English one, the pointer line with its count and link."""
+    from codegen.docs import BLOCK_TEXTS, ENGLISH
+
+    assert set(BLOCK_TEXTS) == set(LANGUAGES)
+    for texts in BLOCK_TEXTS.values():
+        assert set(texts.headers) == set(ENGLISH.headers)
+        assert all(len(texts.headers[name]) == len(header) for name, header in ENGLISH.headers.items())
+        assert all(cell and "|" not in cell for header in texts.headers.values() for cell in header)
+        assert "{count}" in texts.errors_pointer
+        assert "]({link})" in texts.errors_pointer
+        assert texts.required
+        assert texts.or_
+
+
+def test_a_block_is_rendered_in_a_language() -> None:
+    """The headers and fixed words of the language, the translated descriptions escaped like the English ones;
+    names, defaults and Telegram's texts as they are; a language without a header fails."""
+    from codegen.docs import BLOCK_TEXTS, ENGLISH, DocsError, english, render_block
+
+    entries = {
+        "bot-options": {"token": _entry("Токен | від @BotFather.", "The token from @BotFather.")},
+        "errors": {},
+    }
+    options = render_block("bot-options", BLOCK_TEXTS["uk"], site.generated_describe(entries))
+    assert options.startswith("| Параметр | Типово | Що робить |\n|---|---|---|\n")
+    assert "| `token` | обов'язковий | Токен \\| від @BotFather. |" in options
+    assert "| `parse_mode` | `None` |" in options
+    switches = render_block("switches", BLOCK_TEXTS["ru"], site.generated_describe(entries))
+    assert switches.startswith("| Переключатель | По умолчанию | Чтобы отключить | Что делает |\n")
+    errors = render_block("errors", BLOCK_TEXTS["pl"], english)
+    assert errors.startswith("| Błąd | Klasa bazowa | Co mówi Telegram | Co zrobić |\n")
+    assert "“chat not found”" in errors
+    assert "[dokumentacji\nbłędów](https://tgforge.riadov.app/reference/errors/)" in errors
+    assert render_block("filters", BLOCK_TEXTS["uk"], english) == render_block("filters", ENGLISH, english)
+    no_header = BLOCK_TEXTS["uk"]._replace(headers={**BLOCK_TEXTS["uk"].headers, "errors": ("Помилка",)})
+    with pytest.raises(DocsError, match="a header of 4 cells for 'errors'"):
+        render_block("bot-options", no_header, english)
+
+
+def test_a_translation_is_placed_with_its_blocks_in_its_language() -> None:
+    sources = every_translation({"uk/calling-the-api.md": translation("calling-the-api.md", TRANSLATION)})
+    blocks = {"uk": {"errors": "| Помилка |\n|---|\n| `BotBlocked` |"}}
+    placed = translated_pages(README_TEXT, GUIDE_TEXT, sources, extra=EXTRA, pages=PAGES_TEXT, blocks=blocks)
+    assert placed["uk/calling-the-api.md"].endswith("```\n\n| Помилка |\n|---|\n| `BotBlocked` |\n")
+    assert placed["ru/calling-the-api.md"].endswith("- `BotBlocked`: the user blocked the bot.\n")  # English
+    assert placed["uk/guide.md"].count("A list.") == 1  # a block not given: English
+
+
+def test_the_committed_generated_translations() -> None:
+    """``docs/i18n/<lang>/generated.yaml`` against the current English cells (DEC-200): a stale entry (its English
+    changed) fails; a missing entry or an unused one is only listed, as a warning, since it shows the English cell
+    and the daily auto-update must stay translation-free."""
+    from codegen.docs import descriptions
+
+    english = descriptions()
+    stale: list[str] = []
+    listed: list[str] = []
+    for language, entries in site.generated_translations(ROOT).items():
+        report = site.generated_problems(language, entries, english)
+        stale += report.stale
+        listed += [f"missing: {row}" for row in report.missing] + [f"unused: {row}" for row in report.unused]
+    if listed:
+        warnings.warn(
+            f"{len(listed)} generated-block descriptions shown in English or unused (python -m codegen.site "
+            "--generated-stub <lang>):\n" + "\n".join(listed),
+            stacklevel=1,
+        )
+    assert stale == [], "stale, the English changed: translate the change and take the new sha256 from the stub"
+
+
+def test_the_committed_translated_pages_show_translated_headers() -> None:
+    """The committed ``docs/site/<lang>/`` pages hold the blocks in their language (DEC-200)."""
+    from codegen.docs import BLOCK_TEXTS
+
+    for language in LANGUAGES:
+        headers = BLOCK_TEXTS[language].headers
+        conveniences = (ROOT / SITE_DIR / language / "conveniences.md").read_bytes().decode("utf-8")
+        guide = (ROOT / SITE_DIR / language / "guide.md").read_bytes().decode("utf-8")
+        for name in ("bot-options", "switches"):
+            assert "| " + " | ".join(headers[name]) + " |" in conveniences
+        for name in headers:
+            assert "| " + " | ".join(headers[name]) + " |" in guide
+        assert "| Option | Default |" not in conveniences + guide

@@ -2320,7 +2320,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     --error-sources` without network or token (DEC-148's reach kept); no permission added. Verified by offline tests
     (header for the API, none for raw URLs or without a token, never printed; `--newest`; `--error-sources`; the
     workflow's two token steps), ruff, the full tests, pyright strict and `python -m codegen` without diff.
-  - [ ] Translated generated tables, the mechanism (tgforge; maintainer 2026-12-17): on the translated site the
+  - [x] Translated generated tables, the mechanism (tgforge; maintainer 2026-12-17): on the translated site the
     `<!-- generated -->` blocks (bot-options, switches, filters, filter-kinds, errors, shortcuts, in the README, the
     guide and the topic pages) are placed in English (DEC-142), so a Ukrainian page shows English column headers and
     descriptions. A new DEC (amending DEC-142/153): a translated page renders each generated block in its language.

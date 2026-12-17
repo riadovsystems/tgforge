@@ -37,9 +37,9 @@ store_bot.send_message(CHAT_ID, "Write <b> for bold", parse_mode="")  # this one
 Все параметры `Bot(...)`; `AsyncBot(...)` принимает те же (`client=` — `httpx.AsyncClient`, `transport=` —
 `httpx.AsyncBaseTransport`, `storage=` — `AsyncStorage` или синхронное `Storage`):
 
-| Option | Default | What it does |
+| Параметр | По умолчанию | Что делает |
 |---|---|---|
-| `token` | required | The token from @BotFather. |
+| `token` | обязательный | The token from @BotFather. |
 | `base_url` | `"https://api.telegram.org"` | The Bot API server: a local Bot API server if you run one. |
 | `client` | `None` | Your own `httpx.Client` (proxies, limits, timeouts); you close it. |
 | `transport` | `None` | An `httpx.BaseTransport` for the bot's own client (`httpx.MockTransport` in tests). |
@@ -64,7 +64,7 @@ store_bot.send_message(CHAT_ID, "Write <b> for bold", parse_mode="")  # this one
 
 Эти автоматические удобства по умолчанию включены:
 
-| Switch | Default | Off | What it does |
+| Переключатель | По умолчанию | Чтобы отключить | Что делает |
 |---|---|---|---|
 | `safe_edits` | `True` | `False` | The `edit_*` shortcuts treat `MessageNotModified` (nothing changed) as success. |
 | `auto_answer_callbacks` | `True` | `False` | Answer a callback query that a matched handler left unanswered. |

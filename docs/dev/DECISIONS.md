@@ -5506,6 +5506,8 @@ or an LLM, and nothing touches the network. The fingerprint leaves out the bodie
 (translations take those blocks from English when placed), so a regenerated list does not make a translation stale.
 The daily auto-update (stage 10) changes only the spec, the generated code and the English reference (and at most
 generated blocks), so it never invalidates a translation and never needs one.
+Amended by DEC-200: a translated page shows each generated block in its language (headers from `BLOCK_TEXTS` of
+`codegen/docs.py`, descriptions from `docs/i18n/<lang>/generated.yaml`, English where an entry is missing or stale).
 
 **Placement.** `python -m codegen` (`codegen/site.py`) places the translations into `docs/site/uk/…` and
 `docs/site/ru/…` with the same link rewriting as English; they are derived like the rest of `docs/site/` (DEC-139).
@@ -8487,3 +8489,51 @@ their environment, readable by the same user); a second job with a read-only tok
 (DEC-148's "second job", more moving parts than one step running committed standard-library code before anything is
 generated, which trusts no more than the last step already does); retrying the 403 (the limit is an hour's, a retry
 waits it out or fails the same).
+
+## DEC-200. A translated page shows the generated blocks in its language: fixed words in code, descriptions by hand — `active`
+
+Stage 11 item "Translated generated tables, the mechanism" (the maintainer's request 2026-12-17). Amends DEC-142 and
+DEC-153 ("translations take those blocks from English when placed"); keeps their fingerprint of a page (which still
+leaves the blocks' bodies out), the hand-translation rule and DEC-143's translation-free daily update.
+
+**The case.** The `<!-- generated -->` blocks (bot-options, switches, filters, filter-kinds, errors, shortcuts) were
+placed in English on `/uk/`, `/ru/` and `/pl/`, so a translated page showed English headers and descriptions.
+
+**Decision.** `codegen.site` renders each block again for each language (`codegen.docs.render_block`), with two
+inputs:
+- **The fixed words**, `BLOCK_TEXTS` of `codegen/docs.py`: per language the header of every table, the default cell
+  of a required option ("required"), the word joining alternatives ("or", in the errors' texts and the shortcuts'
+  types) and the errors' pointer line (`{count}`, `{link}`; the count in brackets, so no plural agreement is needed).
+  Few, stable, written once by hand in code beside the English ones (`ENGLISH`); a language of `LANGUAGES` without
+  them fails `python -m codegen`, a header with another number of cells fails too. These strings join DEC-142's
+  exceptions to DEC-004 (the one non-English text in code), as the item asked for a table in the code.
+- **The description cells**, `docs/i18n/<lang>/generated.yaml`, hand-written, one per language (required, may be
+  empty): block → row key (the option, filter, error class or shortcut name) → `sha256` (the first 12 hex digits of
+  the sha256 of the English text as written in the code, before Markdown escaping) and `text`. A translation is
+  escaped like the English cell (`_markdown` or, for the hints, `_plain`), so it is written in the English cell's
+  form. The switches share the `bot-options` entries (the same English text, translated once). The file is read with
+  PyYAML's `BaseLoader` (every scalar a string: a key `on` stays `on`), a key twice is an error (pasting a stub entry
+  beside its old one would otherwise silently keep the last).
+
+**Missing and stale never fail the build.** No entry, an empty `text` or a fingerprint of another English text shows
+the English cell. So a new row (a new filter kind, a new shortcut) needs no translation to build, and the daily job
+stays translation-free: the descriptions are all hand-written in tgforge (the filters in the generator, the options in
+`Bot`'s docstring, the hints and shortcuts in `spec/overrides.yaml`), never Bot API text. `tests/test_i18n.py` lists
+every missing or unused entry by language, block and row as a warning, and fails on a stale one: whoever changes an
+English description updates its entry in every language, as for a page. Identifiers, defaults, Telegram's error texts
+and code spans stay as they are.
+
+**The stub.** `python -m codegen.site --generated-stub <lang>` prints the entries a language lacks or has stale, as
+YAML: the English as a comment, the current fingerprint, and the text to write (empty, or the old translation of a
+stale entry to bring up to date), so a translator never computes a hash.
+
+**Unchanged.** `llms*`, the guide as shipped (`src/tgforge/AGENTS.md`) and the English `docs/site/` keep the English
+blocks; the English block of a page is still the one `python -m codegen.docs` writes. `translations()` skips the
+`generated.yaml` files (not pages).
+
+**Rejected.** Translating the blocks inside each translated page (the bodies would go stale with every regeneration,
+and the fingerprint deliberately leaves them out); one file for all languages (three translators' edits in one file,
+and a language's completeness harder to see); failing on a missing entry (the daily update would need a translation);
+the full sha256 (12 hex digits tell texts apart here and keep the file readable); separate `switches` entries (the
+same text translated twice, free to drift).
+

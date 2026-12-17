@@ -64,7 +64,7 @@ def ban(message: Message) -> None:
 (`chat_type="privat"`, порожній список) — це помилка вже тоді, коли виконується декоратор, а не коли надходить
 оновлення.
 
-| Decorators | Filters |
+| Декоратори | Фільтри |
 |---|---|
 | `on_message`, `on_edited_message`, `on_channel_post`, `on_edited_channel_post`, `on_business_message`, `on_edited_business_message`, `on_guest_message` | `chat_type=`, `content=`, `commands=`, `text=`, `regexp=`, `state=`, `admin_only=`, `func=`, `throttle=` |
 | `on_business_connection`, `on_chosen_inline_result`, `on_shared_widget_query`, `on_shipping_query`, `on_pre_checkout_query`, `on_purchased_paid_media`, `on_poll_answer`, `on_managed_bot`, `on_subscription` | `state=`, `func=`, `throttle=` |
@@ -78,25 +78,25 @@ def ban(message: Message) -> None:
 імена в `Bot` і `AsyncBot` та викликають один згенерований метод (`reply_to` → `send_message`), тому решта параметрів
 цього методу теж доступна: позиційна частина скорочення — це те, що позиційна частина методу лишає після отриманого об'єкта (`bot.reply_to(message, "Hi")`, `bot.answer_callback(callback_query, "Done")` з необов'язковим текстом), решта — лише за іменем. Усі скорочення:
 
-| Shortcut | Calls | Takes | What it does |
+| Скорочення | Викликає | Приймає | Що робить |
 |---|---|---|---|
 | `reply_to` | `send_message` | `Message` | Send a text message into the chat (and topic) of a message, as a reply to it. |
 | `answer_to` | `send_message` | `Message` | Send a text message into the chat (and topic) of a message, without replying to it. |
-| `edit_text` | `edit_message_text` | `Message` or `InaccessibleMessage` | Edit the text of a message. |
-| `edit_caption` | `edit_message_caption` | `Message` or `InaccessibleMessage` | Edit the caption of a message. |
-| `edit_media` | `edit_message_media` | `Message` or `InaccessibleMessage` | Replace the media of a message (or turn a text message into a media one). |
-| `edit_reply_markup` | `edit_message_reply_markup` | `Message` or `InaccessibleMessage` | Edit the inline keyboard of a message. |
-| `delete` | `delete_message` | `Message` or `InaccessibleMessage` | Delete a message. |
+| `edit_text` | `edit_message_text` | `Message` або `InaccessibleMessage` | Edit the text of a message. |
+| `edit_caption` | `edit_message_caption` | `Message` або `InaccessibleMessage` | Edit the caption of a message. |
+| `edit_media` | `edit_message_media` | `Message` або `InaccessibleMessage` | Replace the media of a message (or turn a text message into a media one). |
+| `edit_reply_markup` | `edit_message_reply_markup` | `Message` або `InaccessibleMessage` | Edit the inline keyboard of a message. |
+| `delete` | `delete_message` | `Message` або `InaccessibleMessage` | Delete a message. |
 | `answer_callback` | `answer_callback_query` | `CallbackQuery` | Answer a callback query (a pressed inline keyboard button). |
 | `answer_inline` | `answer_inline_query` | `InlineQuery` | Answer an inline query with a list of results. |
 | `answer_shipping` | `answer_shipping_query` | `ShippingQuery` | Answer a shipping query (a flexible-price invoice asked for shipping options). |
 | `answer_pre_checkout` | `answer_pre_checkout_query` | `PreCheckoutQuery` | Answer a pre-checkout query (confirm or reject the order before payment). |
-| `answer_widget` | `answer_widget_query` | `WidgetQuery` or `SharedWidgetQuery` | Answer a query from a widget or a shared widget (optionally with data for the widget). |
-| `forward` | `forward_message` | `Message` or `InaccessibleMessage` | Forward a message to another chat. |
-| `copy` | `copy_message` | `Message` or `InaccessibleMessage` | Copy a message to another chat, without a link to the original. |
-| `pin` | `pin_chat_message` | `Message` or `InaccessibleMessage` | Pin a message in its chat. |
-| `unpin` | `unpin_chat_message` | `Message` or `InaccessibleMessage` | Unpin a message in its chat. |
-| `react` | `set_message_reaction` | `Message` or `InaccessibleMessage` | Set (or, with no reaction, remove) the bot's reaction on a message. |
+| `answer_widget` | `answer_widget_query` | `WidgetQuery` або `SharedWidgetQuery` | Answer a query from a widget or a shared widget (optionally with data for the widget). |
+| `forward` | `forward_message` | `Message` або `InaccessibleMessage` | Forward a message to another chat. |
+| `copy` | `copy_message` | `Message` або `InaccessibleMessage` | Copy a message to another chat, without a link to the original. |
+| `pin` | `pin_chat_message` | `Message` або `InaccessibleMessage` | Pin a message in its chat. |
+| `unpin` | `unpin_chat_message` | `Message` або `InaccessibleMessage` | Unpin a message in its chat. |
+| `react` | `set_message_reaction` | `Message` або `InaccessibleMessage` | Set (or, with no reaction, remove) the bot's reaction on a message. |
 
 ## Роутери { #routers }
 
@@ -168,7 +168,7 @@ def on_error(error: Exception, update: Update | None) -> None:
 Кожен текст помилки, знайдений у сирцях сервера Bot API, має власний клас, і його повідомлення закінчується порадою, що
 робити (будь-який інший текст стає класом за кодом); ті, які боти отримують найчастіше:
 
-| Error | Base | Telegram says | What to do |
+| Помилка | Базовий клас | Що каже Telegram | Що робити |
 |---|---|---|---|
 | `ChatNotFound` | `BadRequest` (400) | “chat not found” | The chat_id is wrong, or the bot is not in that chat (never added or removed); a user must start the bot before it can write to them. |
 | `UserNotFound` | `BadRequest` (400) | “user not found” | The user_id is wrong or unknown to the bot: take ids from updates the bot received, not from other bots or clients. |
@@ -193,7 +193,7 @@ def on_error(error: Exception, update: Update | None) -> None:
 | `ChatAdminRequired` | `BadRequest` (400) | “chat_admin_required” | This call needs the bot to be an administrator of the chat: promote it with the right the method's docs name. |
 | `UserIsAdministrator` | `BadRequest` (400) | “user is an administrator of the chat” | Administrators cannot be restricted or banned: demote the user first (a bot can demote only administrators it promoted). |
 | `MethodForSupergroupsOnly` | `BadRequest` (400) | “method is available only in supergroups” | This method works in supergroups only, not in basic groups: upgrade the group to a supergroup and use its new chat id. |
-| `ButtonUrlInvalid` | `BadRequest` (400) | “inline keyboard button url” or “button_url_invalid” | An inline button's url is not a valid link: use an absolute http://, https:// or tg:// URL without spaces. |
+| `ButtonUrlInvalid` | `BadRequest` (400) | “inline keyboard button url” або “button_url_invalid” | An inline button's url is not a valid link: use an absolute http://, https:// or tg:// URL without spaces. |
 | `MessageIdInvalid` | `BadRequest` (400) | “message_id_invalid” | The message_id is not a message of this chat: take message ids from updates of that same chat. |
 | `MessageCantBeForwarded` | `BadRequest` (400) | “can't be forwarded” | forward_message can't forward the message: it has protected content (has_protected_content of the chat or the message; the chat-wide case says so in the text), is a service message or self-destructing media, or is content the bot may not send to chat_id (photos, polls, ... without that right there). forward_messages and copy_messages answer "Messages can't be forwarded" when none of the messages can be sent. A bot may still copy protected content with copy_message (MessageCantBeCopied lists what can't be copied); otherwise send the content anew with the matching send_\* method where one exists, or give the bot that right in chat_id. |
 | `NoTextToEdit` | `BadRequest` (400) | “there is no text in the message to edit” | The message has no text (a photo, a document, ...): edit its caption with edit_message_caption, or its media with edit_message_media. |
@@ -209,8 +209,8 @@ def on_error(error: Exception, update: Update | None) -> None:
 | `TerminatedByOtherGetUpdates` | `Conflict` (409) | “terminated by other getupdates request” | Another process is polling with the same token: run exactly one instance of the bot, or revoke the token in @BotFather if you do not know where the other one runs. |
 | `WebhookActive` | `Conflict` (409) | “can't use getupdates method while webhook is active” | A webhook is set for this bot: call delete_webhook before long polling, or keep receiving updates through the webhook. |
 
-The other 945 named errors, from Telegram's error catalogue, are in the [errors
-reference](/reference/errors/), each with what to do.
+Решта іменованих помилок (945) з каталогу помилок Telegram — у [довіднику
+помилок](/reference/errors/), кожна з порадою, що робити.
 
 Розрізняйте невдачі виклику за класом: `TelegramError` — Telegram відмовив, нічого не зроблено; `NetworkError` /
 `TimedOut` (`TransportError`) — відповідь не надійшла, виклик міг бути виконаний; `BadResponse` (`TransportError`) —

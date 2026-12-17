@@ -47,8 +47,12 @@ the package and printed by `python -m tgforge agents` (DEC-117).
   --source <page> -o <scratch file>`; `tests/test_i18n.py` fails on a stale fingerprint and names the new line. A new
   hand-written page (a new file of `docs/pages/`) gets every translation, started with `--source <page> -o
   docs/i18n/<lang>/<page>`, and its `nav` entry in every language config; `python -m codegen` fails while one is
-  missing. Only a regenerated `<!-- generated -->` block never needs a translation
-  update.
+  missing. A generated block is rendered in each language (DEC-200): its headers from `BLOCK_TEXTS` of
+  `codegen/docs.py`, its description cells from `docs/i18n/<lang>/generated.yaml` (hand-written; the entries to fill,
+  with the English and the fingerprints, from `uv run --group dev python -m codegen.site --generated-stub <lang>`). A
+  new or changed English row shows in English until translated; changing the English text of a translated row (a
+  `Bot(...)` option, a filter, a named error's hint, a shortcut) makes its entry stale, which `tests/test_i18n.py`
+  fails on until every language's entry is updated.
 - The site is deployed by the maintainer only, by hand on his VPS with `scripts/deploy_site.py` (`docs/dev/DEPLOY.md`,
   DEC-138). Agents may change and test the script offline, never run it against the VPS, and never deploy, except the
   post-release deploy in `docs/dev/UPDATING.md` after the maintainer's explicit OK for that release (DEC-143).
@@ -66,7 +70,8 @@ the package and printed by `python -m tgforge agents` (DEC-117).
   notes. Never edit a released `## X.Y.Z` section or the daily job's `### Bot API changes` block, and never rename
   `## Unreleased` by hand (`python -m codegen.changelog release X.Y.Z` does it, in the maintainer's release commit).
 - English everywhere in the repository (DEC-004), except `docs/i18n/`, the one place not in English (with the
-  translated labels of the language configs; DEC-142).
+  translated labels of the language configs, DEC-142, and the blocks' fixed words in `BLOCK_TEXTS` of
+  `codegen/docs.py`, DEC-200).
 - Never publish releases or push tags; releases are made by the maintainer. The one exception: in the
   `docs/dev/UPDATING.md` review session the release tag is pushed only after the maintainer's explicit OK (DEC-143).
 - The daily Bot API update PR, the parser issue and the release steps: `docs/dev/UPDATING.md` (DEC-143), whose gates

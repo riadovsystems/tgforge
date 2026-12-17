@@ -14,6 +14,12 @@ docstrings, the named errors by hand from ``tgforge.errors`` (one row each; one 
 the classes from the catalogue), the shortcuts from ``spec/overrides.yaml``.
 
 A new derived list is one entry in :data:`BLOCKS`; a new document with blocks is one entry in :data:`DOCUMENTS`.
+
+The translated site renders every block in its page's language (DEC-200): the fixed words of a block (its table's
+headers, "required", "or", the errors' pointer line) come from :data:`BLOCK_TEXTS`, one :class:`BlockTexts` per
+language, required for each; each description cell is passed through a ``describe(block, key, english)`` callback
+(:data:`Describe`), which ``codegen.site`` backs with ``docs/i18n/<lang>/generated.yaml``. :func:`descriptions` lists
+every translatable cell by block and row; names, defaults, Telegram's texts and code spans stay as they are.
 """
 
 from __future__ import annotations
@@ -25,12 +31,29 @@ import sys
 import textwrap
 from collections.abc import Callable, Mapping
 from pathlib import Path
+from typing import NamedTuple
 
 from codegen.generator import LINE_LENGTH, python_name
-from codegen.overrides import OverridesError, targets
+from codegen.overrides import OverridesError, Shortcut, targets
 from codegen.overrides import load as load_overrides
 
-__all__ = ["BLOCKS", "DOCUMENTS", "PAGES_DIR", "TOPIC_PAGES", "DocsError", "bot_options", "fill", "main"]
+__all__ = [
+    "BLOCKS",
+    "BLOCK_TEXTS",
+    "DOCUMENTS",
+    "ENGLISH",
+    "PAGES_DIR",
+    "TOPIC_PAGES",
+    "BlockTexts",
+    "Describe",
+    "DocsError",
+    "bot_options",
+    "descriptions",
+    "english",
+    "fill",
+    "main",
+    "render_block",
+]
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -64,6 +87,90 @@ _ARGS_ENTRY = re.compile(r"^([a-z_]+): (.*)$")
 
 class DocsError(ValueError):
     """A document's markers are wrong, or a block cannot be rendered."""
+
+
+class BlockTexts(NamedTuple):
+    """The fixed words of the generated blocks in one language (DEC-200)."""
+
+    headers: Mapping[str, tuple[str, ...]]
+    """Block name → the header of its table, one cell per column (every block that is a table)."""
+    required: str
+    """The default cell of a required option."""
+    or_: str
+    """The word joining alternatives: the errors' texts, the shortcuts' types."""
+    errors_pointer: str
+    """The line after the errors' table, with ``{count}`` (the other named errors) and ``{link}`` (the errors
+    reference)."""
+
+
+Describe = Callable[[str, str, str], str]
+"""A description cell in a language: ``describe(block, key, english)`` → the text to show, from the block name, the
+row's key (:func:`descriptions`) and the English text."""
+
+
+def english(block: str, key: str, text: str) -> str:  # noqa: ARG001 - the shape of Describe
+    """The English description as it is: the :data:`Describe` of the English pages."""
+    return text
+
+
+ENGLISH = BlockTexts(
+    headers={
+        "bot-options": ("Option", "Default", "What it does"),
+        "switches": ("Switch", "Default", "Off", "What it does"),
+        "filter-kinds": ("Decorators", "Filters"),
+        "errors": ("Error", "Base", "Telegram says", "What to do"),
+        "shortcuts": ("Shortcut", "Calls", "Takes", "What it does"),
+    },
+    required="required",
+    or_="or",
+    errors_pointer="The other {count} named errors, from Telegram's error catalogue, are in the "
+    "[errors reference]({link}), each with what to do.",
+)
+"""The fixed words of the English blocks."""
+
+BLOCK_TEXTS: dict[str, BlockTexts] = {
+    "uk": BlockTexts(
+        headers={
+            "bot-options": ("Параметр", "Типово", "Що робить"),
+            "switches": ("Перемикач", "Типово", "Щоб вимкнути", "Що робить"),
+            "filter-kinds": ("Декоратори", "Фільтри"),
+            "errors": ("Помилка", "Базовий клас", "Що каже Telegram", "Що робити"),
+            "shortcuts": ("Скорочення", "Викликає", "Приймає", "Що робить"),
+        },
+        required="обов'язковий",
+        or_="або",
+        errors_pointer="Решта іменованих помилок ({count}) з каталогу помилок Telegram — у "
+        "[довіднику помилок]({link}), кожна з порадою, що робити.",
+    ),
+    "ru": BlockTexts(
+        headers={
+            "bot-options": ("Параметр", "По умолчанию", "Что делает"),
+            "switches": ("Переключатель", "По умолчанию", "Чтобы отключить", "Что делает"),
+            "filter-kinds": ("Декораторы", "Фильтры"),
+            "errors": ("Ошибка", "Базовый класс", "Что говорит Telegram", "Что делать"),
+            "shortcuts": ("Сокращение", "Вызывает", "Принимает", "Что делает"),
+        },
+        required="обязательный",
+        or_="или",
+        errors_pointer="Остальные именованные ошибки ({count}) из каталога ошибок Telegram — в [справочнике ошибок]"
+        "({link}), каждая с советом, что делать.",
+    ),
+    "pl": BlockTexts(
+        headers={
+            "bot-options": ("Opcja", "Domyślnie", "Co robi"),
+            "switches": ("Przełącznik", "Domyślnie", "Aby wyłączyć", "Co robi"),
+            "filter-kinds": ("Dekoratory", "Filtry"),
+            "errors": ("Błąd", "Klasa bazowa", "Co mówi Telegram", "Co zrobić"),
+            "shortcuts": ("Skrót", "Wywołuje", "Przyjmuje", "Co robi"),
+        },
+        required="wymagana",
+        or_="lub",
+        errors_pointer="Pozostałe nazwane błędy ({count}) z katalogu błędów Telegrama są w [dokumentacji błędów]"
+        "({link}), każdy ze wskazówką, co zrobić.",
+    ),
+}
+"""Language → the fixed words of its blocks (DEC-200), written by hand; every translated language of the site has
+one (``codegen.site`` fails without it), with a header for every table of :data:`ENGLISH`, as many cells each."""
 
 
 def _markdown(text: str) -> str:
@@ -131,7 +238,7 @@ def _options(cls: type) -> dict[str, inspect.Parameter]:
 
 def _default(parameter: inspect.Parameter) -> str:
     if parameter.default is inspect.Parameter.empty:
-        return "required"
+        return ENGLISH.required
     return f"`{_literal(parameter.default)}`"
 
 
@@ -157,20 +264,29 @@ def _table(header: tuple[str, ...], rows: list[tuple[str, ...]]) -> str:
     return "\n".join(lines)
 
 
-def _render_bot_options() -> str:
-    rows = [(f"`{name}`", default, _markdown(text)) for name, (default, text) in bot_options().items()]
-    return _table(("Option", "Default", "What it does"), rows)
+def _shown_default(default: str, texts: BlockTexts) -> str:
+    return texts.required if default == ENGLISH.required else default
 
 
-def _render_switches() -> str:
+def _render_bot_options(texts: BlockTexts = ENGLISH, describe: Describe = english) -> str:
+    rows = [
+        (f"`{name}`", _shown_default(default, texts), _markdown(describe("bot-options", name, text)))
+        for name, (default, text) in bot_options().items()
+    ]
+    return _table(texts.headers["bot-options"], rows)
+
+
+def _render_switches(texts: BlockTexts = ENGLISH, describe: Describe = english) -> str:
+    """The switches share the descriptions of ``bot-options`` (the same English text, translated once)."""
     from tgforge.bot import _OFF_SWITCHES
 
     options = bot_options()
     rows = []
     for name, off in _OFF_SWITCHES.items():
         default, text = options[name]
-        rows.append((f"`{name}`", default, f"`{_literal(off)}`", _markdown(text)))
-    return _table(("Switch", "Default", "Off", "What it does"), rows)
+        cell = _markdown(describe("bot-options", name, text))
+        rows.append((f"`{name}`", _shown_default(default, texts), f"`{_literal(off)}`", cell))
+    return _table(texts.headers["switches"], rows)
 
 
 def kind_filter_descriptions() -> dict[str, dict[str, str]]:
@@ -219,8 +335,10 @@ def filter_descriptions() -> dict[str, str]:
     return found
 
 
-def _render_filters() -> str:
-    items = (f"- `{name}=` — {_markdown(text)}" for name, text in filter_descriptions().items())
+def _render_filters(texts: BlockTexts = ENGLISH, describe: Describe = english) -> str:  # noqa: ARG001 - no fixed words
+    items = (
+        f"- `{name}=` — {_markdown(describe('filters', name, text))}" for name, text in filter_descriptions().items()
+    )
     return "\n".join(_wrap(item, "  ") for item in items)
 
 
@@ -229,14 +347,14 @@ def _wrap(text: str, indent: str) -> str:
     return textwrap.fill(text, LINE_LENGTH, subsequent_indent=indent, break_long_words=False, break_on_hyphens=False)
 
 
-def _render_filter_kinds() -> str:
+def _render_filter_kinds(texts: BlockTexts = ENGLISH, describe: Describe = english) -> str:  # noqa: ARG001
     from tgforge._generated.handlers import KIND_FILTERS
 
     groups: dict[tuple[str, ...], list[str]] = {}
     for kind, names in KIND_FILTERS.items():
         groups.setdefault(names, []).append(f"`on_{kind}`")
     rows = [(", ".join(kinds), ", ".join(f"`{name}=`" for name in names)) for names, kinds in groups.items()]
-    return _table(("Decorators", "Filters"), rows)
+    return _table(texts.headers["filter-kinds"], rows)
 
 
 def _hand_named() -> frozenset[str]:
@@ -249,10 +367,9 @@ def _hand_named() -> frozenset[str]:
     return frozenset(error.name for error in errors if not error.entry)
 
 
-def _render_errors() -> str:
-    """One row per named error by hand, in ``errors.py``'s order, its patterns joined by "or"; then a line pointing to
-    the errors reference for the classes from the catalogue, which would outgrow DEC-177's cap here (DEC-188)."""
-    from tgforge.__main__ import _site_link
+def _hand_named_errors() -> tuple[list[tuple[type, list[str], int]], int]:
+    """The named errors by hand, in ``errors.py``'s order, each with its patterns and code; and how many other named
+    errors there are (those from the catalogue)."""
     from tgforge._generated import errors
 
     hand = _hand_named()
@@ -261,43 +378,69 @@ def _render_errors() -> str:
     for code, pattern, cls in errors.NAMED_ERRORS:
         patterns.setdefault(cls, []).append(pattern)
         codes[cls] = code
-    rows = []
+    found = []
     others = 0
     for cls in (value for value in vars(errors).values() if isinstance(value, type) and value in patterns):
-        if cls.__name__ not in hand:
+        if cls.__name__ in hand:
+            found.append((cls, patterns[cls], codes[cls]))
+        else:
             others += 1
-            continue
-        says = " or ".join(f"“{_plain(pattern)}”" for pattern in patterns[cls])
-        base = f"`{cls.__mro__[1].__name__}` ({codes[cls]})"
-        rows.append((f"`{cls.__name__}`", base, says, _plain(getattr(cls, "hint", ""))))
-    table = _table(("Error", "Base", "Telegram says", "What to do"), rows)
+    return found, others
+
+
+def _render_errors(texts: BlockTexts = ENGLISH, describe: Describe = english) -> str:
+    """One row per named error by hand, in ``errors.py``'s order, its patterns joined by "or"; then a line pointing to
+    the errors reference for the classes from the catalogue, which would outgrow DEC-177's cap here (DEC-188)."""
+    from tgforge.__main__ import _site_link
+
+    found, others = _hand_named_errors()
+    rows = []
+    for cls, patterns, code in found:
+        says = f" {texts.or_} ".join(f"“{_plain(pattern)}”" for pattern in patterns)
+        base = f"`{cls.__mro__[1].__name__}` ({code})"
+        hint = _plain(describe("errors", cls.__name__, getattr(cls, "hint", "")))
+        rows.append((f"`{cls.__name__}`", base, says, hint))
+    table = _table(texts.headers["errors"], rows)
     if not others:
         return table
-    pointer = (
-        f"The other {others} named errors, from Telegram's error catalogue, are in the "
-        f"[errors reference]({_site_link('reference/errors.md')}), each with what to do."
-    )
+    pointer = texts.errors_pointer.format(count=others, link=_site_link("reference/errors.md"))
     return f"{table}\n\n{_wrap(pointer, '')}"
 
 
-def _render_shortcuts() -> str:
+def _shortcuts() -> tuple[Shortcut, ...]:
     try:
-        shortcuts = load_overrides(ROOT / "spec" / "overrides.yaml").shortcuts
+        return load_overrides(ROOT / "spec" / "overrides.yaml").shortcuts
     except (OSError, OverridesError) as error:
         raise DocsError(str(error)) from error
+
+
+def _render_shortcuts(texts: BlockTexts = ENGLISH, describe: Describe = english) -> str:
     rows = [
         (
             f"`{shortcut.name}`",
             f"`{python_name(shortcut.method)}`",
-            " or ".join(f"`{target}`" for target in targets(shortcut)),
-            _markdown(shortcut.doc),
+            f" {texts.or_} ".join(f"`{target}`" for target in targets(shortcut)),
+            _markdown(describe("shortcuts", shortcut.name, shortcut.doc)),
         )
-        for shortcut in shortcuts
+        for shortcut in _shortcuts()
     ]
-    return _table(("Shortcut", "Calls", "Takes", "What it does"), rows)
+    return _table(texts.headers["shortcuts"], rows)
 
 
-BLOCKS: dict[str, Callable[[], str]] = {
+def descriptions() -> dict[str, dict[str, str]]:
+    """Block name → row key → the English text of its description cell, for every block with such cells, in the
+    order the blocks show them (DEC-200): the options of ``Bot(...)`` (the switches share them), the filters, the
+    named errors by hand (their hints) and the shortcuts. The texts are as written in the code, before Markdown
+    escaping; a translation is escaped the same way."""
+    return {
+        "bot-options": {name: text for name, (_, text) in bot_options().items()},
+        "filters": filter_descriptions(),
+        "errors": {cls.__name__: getattr(cls, "hint", "") for cls, _, _ in _hand_named_errors()[0]},
+        "shortcuts": {shortcut.name: shortcut.doc for shortcut in _shortcuts()},
+    }
+
+
+BLOCKS: dict[str, Callable[..., str]] = {
     "bot-options": _render_bot_options,
     "switches": _render_switches,
     "filters": _render_filters,
@@ -305,7 +448,16 @@ BLOCKS: dict[str, Callable[[], str]] = {
     "errors": _render_errors,
     "shortcuts": _render_shortcuts,
 }
-"""Block name → a function rendering its Markdown (no surrounding blank lines)."""
+"""Block name → a function rendering its Markdown (no surrounding blank lines): in English when called without
+arguments, else with ``(texts, describe)`` (:func:`render_block`)."""
+
+
+def render_block(name: str, texts: BlockTexts, describe: Describe) -> str:
+    """The Markdown of block ``name`` with the fixed words ``texts`` and the descriptions ``describe`` (DEC-200)."""
+    missing = [block for block in ENGLISH.headers if len(texts.headers.get(block, ())) != len(ENGLISH.headers[block])]
+    if missing:
+        raise DocsError(f"the block texts lack a header of {len(ENGLISH.headers[missing[0]])} cells for {missing[0]!r}")
+    return BLOCKS[name](texts, describe)
 
 
 def fill(text: str, where: str = "<text>", blocks: Mapping[str, Callable[[], str]] | None = None) -> str:

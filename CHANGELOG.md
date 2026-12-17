@@ -6,6 +6,10 @@ update job; fixes, conveniences and deprecations by hand.
 
 ## Unreleased
 
+- The translated site (Ukrainian, Russian, Polish) shows the generated tables (the `Bot(...)` options, the
+  switches, the filters, the named errors, the shortcuts) with headers in its language; their descriptions follow,
+  English until translated.
+
 ## 10.5.1 — 2026-12-17
 
 - **Breaking:** the argument order of every Bot API method and shortcut is now the target, then the content (in the

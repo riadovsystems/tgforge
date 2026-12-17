@@ -120,7 +120,7 @@ if __name__ == "__main__":
 
 Каждый декоратор принимает только те фильтры, которые имеют смысл для его типа:
 
-| Decorators | Filters |
+| Декораторы | Фильтры |
 |---|---|
 | `on_message`, `on_edited_message`, `on_channel_post`, `on_edited_channel_post`, `on_business_message`, `on_edited_business_message`, `on_guest_message` | `chat_type=`, `content=`, `commands=`, `text=`, `regexp=`, `state=`, `admin_only=`, `func=`, `throttle=` |
 | `on_business_connection`, `on_chosen_inline_result`, `on_shared_widget_query`, `on_shipping_query`, `on_pre_checkout_query`, `on_purchased_paid_media`, `on_poll_answer`, `on_managed_bot`, `on_subscription` | `state=`, `func=`, `throttle=` |
@@ -222,7 +222,7 @@ def register_errors(bot: Bot) -> None:
         log.error("update %s failed", update.update_id if update else None, exc_info=error)
 ```
 
-| Error | Base | Telegram says | What to do |
+| Ошибка | Базовый класс | Что говорит Telegram | Что делать |
 |---|---|---|---|
 | `ChatNotFound` | `BadRequest` (400) | “chat not found” | The chat_id is wrong, or the bot is not in that chat (never added or removed); a user must start the bot before it can write to them. |
 | `UserNotFound` | `BadRequest` (400) | “user not found” | The user_id is wrong or unknown to the bot: take ids from updates the bot received, not from other bots or clients. |
@@ -247,7 +247,7 @@ def register_errors(bot: Bot) -> None:
 | `ChatAdminRequired` | `BadRequest` (400) | “chat_admin_required” | This call needs the bot to be an administrator of the chat: promote it with the right the method's docs name. |
 | `UserIsAdministrator` | `BadRequest` (400) | “user is an administrator of the chat” | Administrators cannot be restricted or banned: demote the user first (a bot can demote only administrators it promoted). |
 | `MethodForSupergroupsOnly` | `BadRequest` (400) | “method is available only in supergroups” | This method works in supergroups only, not in basic groups: upgrade the group to a supergroup and use its new chat id. |
-| `ButtonUrlInvalid` | `BadRequest` (400) | “inline keyboard button url” or “button_url_invalid” | An inline button's url is not a valid link: use an absolute http://, https:// or tg:// URL without spaces. |
+| `ButtonUrlInvalid` | `BadRequest` (400) | “inline keyboard button url” или “button_url_invalid” | An inline button's url is not a valid link: use an absolute http://, https:// or tg:// URL without spaces. |
 | `MessageIdInvalid` | `BadRequest` (400) | “message_id_invalid” | The message_id is not a message of this chat: take message ids from updates of that same chat. |
 | `MessageCantBeForwarded` | `BadRequest` (400) | “can't be forwarded” | forward_message can't forward the message: it has protected content (has_protected_content of the chat or the message; the chat-wide case says so in the text), is a service message or self-destructing media, or is content the bot may not send to chat_id (photos, polls, ... without that right there). forward_messages and copy_messages answer "Messages can't be forwarded" when none of the messages can be sent. A bot may still copy protected content with copy_message (MessageCantBeCopied lists what can't be copied); otherwise send the content anew with the matching send_\* method where one exists, or give the bot that right in chat_id. |
 | `NoTextToEdit` | `BadRequest` (400) | “there is no text in the message to edit” | The message has no text (a photo, a document, ...): edit its caption with edit_message_caption, or its media with edit_message_media. |
@@ -263,8 +263,8 @@ def register_errors(bot: Bot) -> None:
 | `TerminatedByOtherGetUpdates` | `Conflict` (409) | “terminated by other getupdates request” | Another process is polling with the same token: run exactly one instance of the bot, or revoke the token in @BotFather if you do not know where the other one runs. |
 | `WebhookActive` | `Conflict` (409) | “can't use getupdates method while webhook is active” | A webhook is set for this bot: call delete_webhook before long polling, or keep receiving updates through the webhook. |
 
-The other 945 named errors, from Telegram's error catalogue, are in the [errors
-reference](/reference/errors/), each with what to do.
+Остальные именованные ошибки (945) из каталога ошибок Telegram — в [справочнике
+ошибок](/reference/errors/), каждая с советом, что делать.
 
 Различайте неудачи вызова по классу: `TelegramError` — Telegram отказал, ничего не сделано; `NetworkError` / `TimedOut`
 (`TransportError`) — ответ не пришёл, вызов мог быть выполнен; `BadResponse` (`TransportError`) — ответил не Bot API, а
@@ -276,25 +276,25 @@ reference](/reference/errors/), each with what to do.
 
 Методы бота, которые принимают полученный объект; остальные их параметры — те же, что у метода, который они вызывают.
 
-| Shortcut | Calls | Takes | What it does |
+| Сокращение | Вызывает | Принимает | Что делает |
 |---|---|---|---|
 | `reply_to` | `send_message` | `Message` | Send a text message into the chat (and topic) of a message, as a reply to it. |
 | `answer_to` | `send_message` | `Message` | Send a text message into the chat (and topic) of a message, without replying to it. |
-| `edit_text` | `edit_message_text` | `Message` or `InaccessibleMessage` | Edit the text of a message. |
-| `edit_caption` | `edit_message_caption` | `Message` or `InaccessibleMessage` | Edit the caption of a message. |
-| `edit_media` | `edit_message_media` | `Message` or `InaccessibleMessage` | Replace the media of a message (or turn a text message into a media one). |
-| `edit_reply_markup` | `edit_message_reply_markup` | `Message` or `InaccessibleMessage` | Edit the inline keyboard of a message. |
-| `delete` | `delete_message` | `Message` or `InaccessibleMessage` | Delete a message. |
+| `edit_text` | `edit_message_text` | `Message` или `InaccessibleMessage` | Edit the text of a message. |
+| `edit_caption` | `edit_message_caption` | `Message` или `InaccessibleMessage` | Edit the caption of a message. |
+| `edit_media` | `edit_message_media` | `Message` или `InaccessibleMessage` | Replace the media of a message (or turn a text message into a media one). |
+| `edit_reply_markup` | `edit_message_reply_markup` | `Message` или `InaccessibleMessage` | Edit the inline keyboard of a message. |
+| `delete` | `delete_message` | `Message` или `InaccessibleMessage` | Delete a message. |
 | `answer_callback` | `answer_callback_query` | `CallbackQuery` | Answer a callback query (a pressed inline keyboard button). |
 | `answer_inline` | `answer_inline_query` | `InlineQuery` | Answer an inline query with a list of results. |
 | `answer_shipping` | `answer_shipping_query` | `ShippingQuery` | Answer a shipping query (a flexible-price invoice asked for shipping options). |
 | `answer_pre_checkout` | `answer_pre_checkout_query` | `PreCheckoutQuery` | Answer a pre-checkout query (confirm or reject the order before payment). |
-| `answer_widget` | `answer_widget_query` | `WidgetQuery` or `SharedWidgetQuery` | Answer a query from a widget or a shared widget (optionally with data for the widget). |
-| `forward` | `forward_message` | `Message` or `InaccessibleMessage` | Forward a message to another chat. |
-| `copy` | `copy_message` | `Message` or `InaccessibleMessage` | Copy a message to another chat, without a link to the original. |
-| `pin` | `pin_chat_message` | `Message` or `InaccessibleMessage` | Pin a message in its chat. |
-| `unpin` | `unpin_chat_message` | `Message` or `InaccessibleMessage` | Unpin a message in its chat. |
-| `react` | `set_message_reaction` | `Message` or `InaccessibleMessage` | Set (or, with no reaction, remove) the bot's reaction on a message. |
+| `answer_widget` | `answer_widget_query` | `WidgetQuery` или `SharedWidgetQuery` | Answer a query from a widget or a shared widget (optionally with data for the widget). |
+| `forward` | `forward_message` | `Message` или `InaccessibleMessage` | Forward a message to another chat. |
+| `copy` | `copy_message` | `Message` или `InaccessibleMessage` | Copy a message to another chat, without a link to the original. |
+| `pin` | `pin_chat_message` | `Message` или `InaccessibleMessage` | Pin a message in its chat. |
+| `unpin` | `unpin_chat_message` | `Message` или `InaccessibleMessage` | Unpin a message in its chat. |
+| `react` | `set_message_reaction` | `Message` или `InaccessibleMessage` | Set (or, with no reaction, remove) the bot's reaction on a message. |
 
 ## Длинные тексты, рассылки, альбомы, ограничение частоты { #long-texts-mass-sends-albums-throttling }
 
@@ -351,9 +351,9 @@ def register_more(bot: Bot) -> None:
 Передаются один раз в `Bot(...)` / `AsyncBot(...)`; значения по умолчанию, такие как `parse_mode`, подставляются в
 каждый вызов, где они не указаны, а явно переданный аргумент имеет приоритет.
 
-| Option | Default | What it does |
+| Параметр | По умолчанию | Что делает |
 |---|---|---|
-| `token` | required | The token from @BotFather. |
+| `token` | обязательный | The token from @BotFather. |
 | `base_url` | `"https://api.telegram.org"` | The Bot API server: a local Bot API server if you run one. |
 | `client` | `None` | Your own `httpx.Client` (proxies, limits, timeouts); you close it. |
 | `transport` | `None` | An `httpx.BaseTransport` for the bot's own client (`httpx.MockTransport` in tests). |
@@ -376,7 +376,7 @@ def register_more(bot: Bot) -> None:
 
 Удобства, включённые по умолчанию, и как выключить каждое из них:
 
-| Switch | Default | Off | What it does |
+| Переключатель | По умолчанию | Чтобы отключить | Что делает |
 |---|---|---|---|
 | `safe_edits` | `True` | `False` | The `edit_*` shortcuts treat `MessageNotModified` (nothing changed) as success. |
 | `auto_answer_callbacks` | `True` | `False` | Answer a callback query that a matched handler left unanswered. |

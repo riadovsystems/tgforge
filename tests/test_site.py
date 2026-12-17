@@ -547,6 +547,8 @@ def _fixture_repository(root: Path, readme: str) -> None:
     for path, text in fixture_translations(readme).items():
         (root / I18N_DIR / path).parent.mkdir(parents=True, exist_ok=True)
         (root / I18N_DIR / path).write_bytes(text.encode())
+    for language in LANGUAGES:  # no description translated (DEC-200)
+        (root / I18N_DIR / language / site.GENERATED).write_bytes(b"# Empty.\n")
 
 
 def fixture_translations(readme: str = FIXTURE_README) -> dict[str, str]:
@@ -577,9 +579,11 @@ def test_main_writes_the_pages(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) 
         "llms-full.txt": "# llms-full.txt\n",
         f"{LLMS_DIR}/topic.md": f"# {LLMS_DIR}/topic.md\n",
     }
+    blocks = site.translated_blocks({language: {} for language in LANGUAGES})  # the blocks in each language
     translated = translated_pages(
-        FIXTURE_README, FIXTURE_GUIDE, fixture_translations(), extra=frozenset(others), pages=FIXTURE_OWN
+        FIXTURE_README, FIXTURE_GUIDE, fixture_translations(), extra=frozenset(others), pages=FIXTURE_OWN, blocks=blocks
     )
+    assert "| Скорочення | Викликає | Приймає | Що робить |" in translated["uk/guide.md"]
     assert site_files(tmp_path) == {**pages, **others, **translated}
     assert set(translated) == {f"{language}/{name}" for language in LANGUAGES for name in pages}
     assert set(example_pages(tmp_path)) == {"examples/index.md", "examples/echo.md"}

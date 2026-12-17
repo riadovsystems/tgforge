@@ -36,9 +36,9 @@ rozkłada swoje wywołania w czasie.
 Wszystkie opcje `Bot(...)`; `AsyncBot(...)` przyjmuje te same (`client=` to `httpx.AsyncClient`, `transport=` to
 `httpx.AsyncBaseTransport`, `storage=` to `AsyncStorage` lub synchroniczny `Storage`):
 
-| Option | Default | What it does |
+| Opcja | Domyślnie | Co robi |
 |---|---|---|
-| `token` | required | The token from @BotFather. |
+| `token` | wymagana | The token from @BotFather. |
 | `base_url` | `"https://api.telegram.org"` | The Bot API server: a local Bot API server if you run one. |
 | `client` | `None` | Your own `httpx.Client` (proxies, limits, timeouts); you close it. |
 | `transport` | `None` | An `httpx.BaseTransport` for the bot's own client (`httpx.MockTransport` in tests). |
@@ -63,7 +63,7 @@ Wszystkie opcje `Bot(...)`; `AsyncBot(...)` przyjmuje te same (`client=` to `htt
 
 Te automatyczne udogodnienia są domyślnie włączone:
 
-| Switch | Default | Off | What it does |
+| Przełącznik | Domyślnie | Aby wyłączyć | Co robi |
 |---|---|---|---|
 | `safe_edits` | `True` | `False` | The `edit_*` shortcuts treat `MessageNotModified` (nothing changed) as success. |
 | `auto_answer_callbacks` | `True` | `False` | Answer a callback query that a matched handler left unanswered. |

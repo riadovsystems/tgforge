@@ -33,16 +33,24 @@ the build as it is. The README's and the guide's GitHub links to them point to t
 
 The site is also translated (DEC-142, DEC-153): each translated language :data:`LANGUAGES` has its pages under
 ``docs/site/<lang>/``, built by its own ``mkdocs.<lang>.yml`` into ``build/site/<lang>/``. Only the hand-written pages
-(the README, the guide and the site's own pages) are translated: a translation is ``docs/i18n/<lang>/<page>``,
-written by hand, starting with the fingerprint line of its English source (:func:`source_pages`,
-:func:`fingerprint_line`) and keeping the English ``<!-- generated -->`` markers with an empty body, which
-:func:`translated_pages` fills with the English block. Every hand-written page has a translation in every language: a
-missing one is an error naming the file and the command that starts it. A translated page gets the same link rewriting
-as English and links an English-only page by its path on the site (:func:`english_link`, ``/llms.txt`` or
+(the README, the guide and the site's own pages) are translated: a translation is ``docs/i18n/<lang>/<page>``, written
+by hand, starting with the fingerprint line of its English source (:func:`source_pages`, :func:`fingerprint_line`) and
+keeping the English ``<!-- generated -->`` markers with an empty body, which :func:`translated_pages` fills with the
+block in the page's language (below). Every hand-written page has a translation in every language: a missing one is an
+error naming the file and the command that starts it. A translated page gets the same link rewriting as English and
+links an English-only page by its path on the site (:func:`english_link`, ``/llms.txt`` or
 ``/reference/types/#Message``), the one form the strict build of a language accepts for a page outside its ``docs_dir``.
 ``python -m codegen.site --source PAGE -o PATH`` writes a page's English source with its fingerprint line (UTF-8, no
 BOM; without ``-o`` it prints them): the start of a translation. A translation file must be UTF-8 without a BOM
 (:func:`translations`).
+
+A translated page shows each generated block in its language (DEC-200): the block is rendered again
+(:func:`codegen.docs.render_block`) with the language's fixed words (:data:`codegen.docs.BLOCK_TEXTS`) and each
+description cell looked up in ``docs/i18n/<lang>/generated.yaml`` (:data:`GENERATED`, :func:`generated_translations`),
+keyed by block and row, each entry with the short fingerprint of the English text it translates
+(:func:`generated_fingerprint`); a missing entry, an empty text or a stale fingerprint shows the English cell, never an
+error, so a new or changed English row needs no translation to build. ``python -m codegen.site --generated-stub LANG``
+prints the entries a language lacks or has stale, with the English and the fingerprints (:func:`generated_stub`).
 
 Anchors follow the engine's rule (:func:`anchors`, DEC-139), so the offline link checker of ``tests/test_site.py``
 sees the same ids as the build.
@@ -56,14 +64,18 @@ import argparse
 import hashlib
 import html
 import inspect
+import json
 import posixpath
 import re
 import sys
 import unicodedata
+from collections.abc import Hashable
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any, NamedTuple
 
-from codegen.docs import PAGES_DIR, TOPIC_PAGES
+import yaml
+
+from codegen.docs import BLOCK_TEXTS, BLOCKS, PAGES_DIR, TOPIC_PAGES, Describe, DocsError, descriptions, render_block
 from codegen.llms import (
     BLOB,
     EXAMPLES,
@@ -90,6 +102,9 @@ if TYPE_CHECKING:
     from tgforge.__main__ import _Entry
 
 __all__ = [
+    "GENERATED",
+    "GeneratedEntry",
+    "GeneratedReport",
     "I18N_DIR",
     "LANGUAGES",
     "LLMS_FILES",
@@ -101,6 +116,12 @@ __all__ = [
     "example_page",
     "example_pages",
     "fingerprint_line",
+    "generated_describe",
+    "generated_entries",
+    "generated_fingerprint",
+    "generated_problems",
+    "generated_stub",
+    "generated_translations",
     "llms_files",
     "main",
     "map_links",
@@ -112,6 +133,7 @@ __all__ = [
     "site_pages",
     "slugify",
     "source_pages",
+    "translated_blocks",
     "translated_pages",
     "translation_body",
     "topic_pages",
@@ -149,6 +171,10 @@ keep a copy (stdlib scripts that cannot import this), checked equal by tests."""
 I18N_DIR = "docs/i18n"
 """The translations, relative to the repository root: ``docs/i18n/<lang>/<page>``, one file per hand-written page and
 language, written by hand (DEC-142); :func:`translated_pages` places them under ``docs/site/<lang>/``."""
+
+GENERATED = "generated.yaml"
+"""The translations of the generated blocks' descriptions, one file per language: ``docs/i18n/<lang>/generated.yaml``,
+written by hand (DEC-200), not a page."""
 
 FILE_PAGES = {
     f"{BLOB}/{GUIDE}": GUIDE_PAGE,
@@ -440,16 +466,24 @@ def translation_body(path: str, text: str) -> tuple[str, str]:
     return first, body.lstrip("\n")
 
 
-def _filled(path: str, translation: str, english: str) -> str:
+def _filled(path: str, translation: str, english: str, bodies: dict[str, str] | None = None) -> str:
     """``translation`` with each ``<!-- generated -->`` block, kept with an empty body, filled with the English one
-    (``english``: the page with its blocks), in order; other names or bodies are an error."""
+    (``english``: the page with its blocks), in order, or with its body in ``bodies`` (block name → the block in the
+    translation's language, DEC-200); other names or bodies are an error."""
     blocks = list(_BLOCK.finditer(english))
     found = list(_BLOCK.finditer(translation))
     if [block[2] for block in found] != [block[2] for block in blocks] or any(block[3] for block in found):
         names = ", ".join(block[2] for block in blocks) or "none"
         raise SiteError(f"{I18N_DIR}/{path}: the generated blocks must be the English ones with an empty body: {names}")
     filled = iter(blocks)
-    return _BLOCK.sub(lambda _: next(filled)[0], translation)
+
+    def fill(_: re.Match[str]) -> str:
+        block = next(filled)
+        if bodies is None or block[2] not in bodies:
+            return block[0]
+        return f"{block[1]}\n\n{bodies[block[2]]}\n\n{block[4]}"
+
+    return _BLOCK.sub(fill, translation)
 
 
 def _localised(page: str, text: str, translated: set[str]) -> str:
@@ -472,12 +506,14 @@ def translated_pages(
     sources: dict[str, str],
     extra: frozenset[str] = frozenset(),
     pages: dict[str, str] | None = None,
+    blocks: dict[str, dict[str, str]] | None = None,
 ) -> dict[str, str]:
     """Page path → text of every hand-written page in every language of :data:`LANGUAGES` (``uk/testing.md``).
 
     ``sources``: the translations (:func:`translations`, ``uk/testing.md`` → the file); ``pages``: the site's own
-    pages (:func:`site_pages`). A translation is placed
-    without its fingerprint line, its generated blocks filled with the English ones and the marker lines dropped,
+    pages (:func:`site_pages`); ``blocks``: language → block name → the block in that language
+    (:func:`translated_blocks`, DEC-200), the English block for any not given. A translation is placed
+    without its fingerprint line, its generated blocks filled and the marker lines dropped,
     with the links of the English page (:func:`render_pages`), English-only pages by their site path
     (:func:`_localised`). Every hand-written page must have a translation in every language (DEC-142): a missing one
     is an error naming the files and ``--source PAGE -o PATH``, the way to start one.
@@ -503,7 +539,8 @@ def translated_pages(
     for language in LANGUAGES:
         for name, text in hand_written.items():
             path = f"{language}/{name}"
-            body = without_markers(_filled(path, translation_body(path, sources[path])[1], text))
+            bodies = None if blocks is None else blocks.get(language)
+            body = without_markers(_filled(path, translation_body(path, sources[path])[1], text, bodies))
             try:
                 pages[path] = _localised(name, rewrite(name, body), set(english))
             except SiteError as error:
@@ -512,7 +549,8 @@ def translated_pages(
 
 
 def translations(root: Path) -> dict[str, str]:
-    """``uk/testing.md`` → text, for every file under :data:`I18N_DIR` of ``root`` (none when it is missing).
+    """``uk/testing.md`` → text, for every file under :data:`I18N_DIR` of ``root`` (none when it is missing) but the
+    :data:`GENERATED` file of each language.
 
     A file must be UTF-8 without a BOM: one saved by a shell redirect in PowerShell (a BOM, or UTF-16) is an error
     naming the file and ``--source PAGE -o PATH``, the way to write one."""
@@ -522,6 +560,8 @@ def translations(root: Path) -> dict[str, str]:
         if not path.is_file():
             continue
         name = path.relative_to(directory).as_posix()
+        if name.partition("/")[2] == GENERATED:
+            continue
         data = path.read_bytes()
         try:
             if data.startswith(b"\xef\xbb\xbf"):
@@ -532,6 +572,184 @@ def translations(root: Path) -> dict[str, str]:
                 f"{I18N_DIR}/{name}: not UTF-8 without a BOM (a PowerShell redirect?); write the start of a "
                 f"translation with python -m codegen.site --source <page> -o <path>"
             ) from None
+    return found
+
+
+class GeneratedEntry(NamedTuple):
+    """One entry of a :data:`GENERATED` file: the fingerprint of the English text it translates and the
+    translation (empty: not translated yet)."""
+
+    sha256: str
+    text: str
+
+
+class GeneratedReport(NamedTuple):
+    """What a language's :data:`GENERATED` file lacks, one line per row (``uk: bot-options: token``)."""
+
+    missing: list[str]
+    """Rows with no entry or an empty text: shown in English."""
+    stale: list[str]
+    """Rows whose entry translates another English text (its fingerprint differs): shown in English."""
+    unused: list[str]
+    """Entries of no current row (a row removed, a key misspelt): ignored."""
+
+
+_SHORT_SHA = re.compile(r"[0-9a-f]{12}")
+_PLAIN_KEY = re.compile(r"[A-Za-z_][A-Za-z0-9_-]*")
+_YAML_WORDS = frozenset({"y", "n", "yes", "no", "on", "off", "true", "false", "null"})
+
+
+def generated_fingerprint(text: str) -> str:
+    """The fingerprint of an English description cell: the first 12 hex digits of the sha256 of the text as UTF-8."""
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()[:12]
+
+
+class _UniqueKeys(yaml.BaseLoader):  # every scalar a string: no key read as a boolean or a number
+    def construct_mapping(self, node: yaml.MappingNode, deep: bool = False) -> dict[Hashable, Any]:  # noqa: FBT001, FBT002
+        keys = [self.construct_object(key, deep=deep) for key, _ in node.value]
+        twice = next((key for key in keys if keys.count(key) > 1), None)
+        if twice is not None:
+            raise yaml.constructor.ConstructorError(None, None, f"the key {twice!r} twice", node.start_mark)
+        return super().construct_mapping(node, deep=deep)
+
+
+def generated_entries(path: str, text: str) -> dict[str, dict[str, GeneratedEntry]]:
+    """The entries of a :data:`GENERATED` file (``path``: ``uk/generated.yaml``, for errors): block name → row key →
+    :class:`GeneratedEntry`. An empty file (comments only) has none. The file is YAML, every value a string::
+
+        bot-options:
+          token:
+            sha256: 0123456789ab
+            text: The translated description.
+
+    A malformed file (not this shape, a key twice, a fingerprint that is not 12 hex digits) is an error."""
+    where = f"{I18N_DIR}/{path}"
+    try:
+        data = yaml.load(text, Loader=_UniqueKeys)  # noqa: S506 - BaseLoader builds strings, lists and dicts only
+    except yaml.YAMLError as error:
+        raise SiteError(f"{where}: not valid YAML: {error}") from None
+    if data is None:
+        return {}
+    if not isinstance(data, dict):
+        raise SiteError(f"{where}: a mapping of block names is expected")
+    found: dict[str, dict[str, GeneratedEntry]] = {}
+    for block, rows in data.items():
+        if not isinstance(rows, dict):
+            raise SiteError(f"{where}: {block}: a mapping of row keys is expected")
+        found[block] = {}
+        for key, entry in rows.items():
+            if not isinstance(entry, dict) or set(entry) != {"sha256", "text"}:
+                raise SiteError(f"{where}: {block}: {key}: an entry is a mapping of sha256 and text")
+            if not isinstance(entry["text"], str) or not _SHORT_SHA.fullmatch(str(entry["sha256"])):
+                raise SiteError(f"{where}: {block}: {key}: sha256 must be 12 hex digits and text a string")
+            found[block][key] = GeneratedEntry(entry["sha256"], entry["text"])
+    return found
+
+
+def generated_translations(root: Path) -> dict[str, dict[str, dict[str, GeneratedEntry]]]:
+    """Language → the entries of its :data:`GENERATED` file (:func:`generated_entries`), for every language of
+    :data:`LANGUAGES`; a missing file, or one not UTF-8 without a BOM, is an error."""
+    found: dict[str, dict[str, dict[str, GeneratedEntry]]] = {}
+    for language in LANGUAGES:
+        path = f"{language}/{GENERATED}"
+        file = root / I18N_DIR / path
+        if not file.is_file():
+            raise SiteError(
+                f"{I18N_DIR}/{path}: missing; every language has one, empty or with the translated descriptions of "
+                f"the generated blocks (DEC-200): start it with python -m codegen.site --generated-stub {language}"
+            )
+        data = file.read_bytes()
+        try:
+            if data.startswith(b"\xef\xbb\xbf"):
+                raise UnicodeError
+            text = data.decode("utf-8")
+        except UnicodeError:
+            raise SiteError(f"{I18N_DIR}/{path}: not UTF-8 without a BOM") from None
+        found[language] = generated_entries(path, text)
+    return found
+
+
+def generated_describe(entries: dict[str, dict[str, GeneratedEntry]]) -> Describe:
+    """The :data:`codegen.docs.Describe` of a language: an entry's text when it is not empty and its fingerprint is
+    the English text's, else the English text."""
+
+    def describe(block: str, key: str, english: str) -> str:
+        entry = entries.get(block, {}).get(key)
+        if entry is None or not entry.text or entry.sha256 != generated_fingerprint(english):
+            return english
+        return entry.text
+
+    return describe
+
+
+def generated_problems(
+    language: str, entries: dict[str, dict[str, GeneratedEntry]], english: dict[str, dict[str, str]]
+) -> GeneratedReport:
+    """What ``entries`` (a language's :data:`GENERATED` file) lack against ``english``
+    (:func:`codegen.docs.descriptions`), in the order of the rows, then the unused entries."""
+    report = GeneratedReport([], [], [])
+    for block, rows in english.items():
+        for key, text in rows.items():
+            entry = entries.get(block, {}).get(key)
+            where = f"{language}: {block}: {key}"
+            if entry is None or not entry.text:
+                report.missing.append(where)
+            elif entry.sha256 != generated_fingerprint(text):
+                report.stale.append(where)
+    for block, rows in entries.items():
+        report.unused.extend(f"{language}: {block}: {key}" for key in rows if key not in english.get(block, {}))
+    return report
+
+
+def _yaml_key(key: str) -> str:
+    plain = _PLAIN_KEY.fullmatch(key) and key.lower() not in _YAML_WORDS
+    return key if plain else json.dumps(key, ensure_ascii=False)
+
+
+def generated_stub(
+    language: str, entries: dict[str, dict[str, GeneratedEntry]], english: dict[str, dict[str, str]]
+) -> str:
+    """The entries ``language`` lacks or has stale, as YAML to put into its :data:`GENERATED` file: each with the
+    English text as a comment, the current fingerprint, and the text to write (empty for a missing entry, the old
+    translation of a stale one, to bring up to date); nothing when every entry is current."""
+    lines: list[str] = []
+    for block, rows in english.items():
+        wanted: list[str] = []
+        for key, text in rows.items():
+            entry = entries.get(block, {}).get(key)
+            fingerprint = generated_fingerprint(text)
+            if entry is not None and entry.text and entry.sha256 == fingerprint:
+                continue
+            old = entry.text if entry is not None else ""
+            wanted += [
+                f"  {_yaml_key(key)}:",
+                f"    # en: {' '.join(text.split())}",
+                f"    sha256: {fingerprint}",
+                f"    text: {json.dumps(old, ensure_ascii=False)}",
+            ]
+        if wanted:
+            lines += [f"{_yaml_key(block)}:", *wanted]
+    if not lines:
+        return ""
+    where = f"{I18N_DIR}/{language}/{GENERATED}"
+    head = f"# For {where}: translate each text by hand (DEC-142, DEC-200); a stale entry replaces the old one."
+    return "\n".join([head, *lines]) + "\n"
+
+
+def translated_blocks(generated: dict[str, dict[str, dict[str, GeneratedEntry]]]) -> dict[str, dict[str, str]]:
+    """Language → block name → the block in that language (DEC-200): every block of :data:`codegen.docs.BLOCKS`
+    rendered with the language's :data:`codegen.docs.BLOCK_TEXTS` and its ``generated`` entries
+    (:func:`generated_translations`); a language without block texts is an error."""
+    missing = [language for language in LANGUAGES if language not in BLOCK_TEXTS]
+    if missing:
+        raise SiteError(f"codegen/docs.py: BLOCK_TEXTS has no fixed words of the blocks for {missing[0]!r} (DEC-200)")
+    found: dict[str, dict[str, str]] = {}
+    for language in LANGUAGES:
+        describe = generated_describe(generated.get(language, {}))
+        try:
+            found[language] = {name: render_block(name, BLOCK_TEXTS[language], describe) for name in BLOCKS}
+        except DocsError as error:
+            raise SiteError(f"codegen/docs.py: BLOCK_TEXTS[{language!r}]: {error}") from None
     return found
 
 
@@ -701,8 +919,10 @@ def render(root: Path = ROOT) -> dict[str, str]:
     own = site_pages(root)
     others = {**reference_pages(reference_sections(root)), **example_pages(root), **llms_files(root)}
     extra = frozenset(others)
-    translated = translated_pages(readme, guide, translations(root), extra=extra, pages=own)
-    return {**render_pages(readme, guide, extra=extra, pages=own), **others, **translated}
+    english = render_pages(readme, guide, extra=extra, pages=own)
+    blocks = translated_blocks(generated_translations(root))
+    translated = translated_pages(readme, guide, translations(root), extra=extra, pages=own, blocks=blocks)
+    return {**english, **others, **translated}
 
 
 def write(root: Path, files: dict[str, str]) -> None:
@@ -738,10 +958,24 @@ def main(argv: list[str] | None = None) -> int:
         help="with --source: write it to PATH (UTF-8, no BOM, LF) instead of printing it; use this rather than a shell "
         "redirect, which in PowerShell adds a BOM or writes UTF-16",
     )
+    cli.add_argument(
+        "--generated-stub",
+        metavar="LANG",
+        choices=LANGUAGES,
+        help="print the entries of docs/i18n/LANG/generated.yaml to translate (missing or stale), with the English and "
+        "the fingerprints (DEC-200), and write nothing else",
+    )
     args = cli.parse_args(argv)
     if args.output is not None and args.source is None:
         cli.error("-o/--output needs --source")
     try:
+        if args.generated_stub is not None:
+            language = args.generated_stub
+            entries = generated_translations(ROOT)[language]
+            sys.stdout.flush()
+            sys.stdout.buffer.write(generated_stub(language, entries, descriptions()).encode())
+            sys.stdout.flush()
+            return 0
         if args.source is not None:
             readme = (ROOT / README).read_bytes().decode("utf-8")
             sources = source_pages(readme, (ROOT / GUIDE).read_bytes().decode("utf-8"), site_pages(ROOT))
@@ -756,7 +990,7 @@ def main(argv: list[str] | None = None) -> int:
                 sys.stdout.flush()
             return 0
         write(ROOT, render(ROOT))
-    except (OSError, SiteError, LlmsError) as error:
+    except (OSError, SiteError, LlmsError, DocsError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 1
     return 0
