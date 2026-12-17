@@ -1,5 +1,15 @@
 # Errors (10)
 
+## `ReceiveEntityWithIncorrectOffset`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “receive an entity with incorrect offset”: Telegram sends “Bad Request: receive an entity with incorrect offset …” (the error catalogue).
+
+What to do: An entity of entities= has a negative offset, or one over 1000000: offsets count UTF-16 code units from the start of the text, the first character being 0.
+
+```python
+class ReceiveEntityWithIncorrectOffset(BadRequest)
+```
+
 ## `ReferenceNameMustBeEncodedInUtf8`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “reference name must be encoded in utf-8”: Telegram sends “Bad Request: reference name must be encoded in UTF-8” (the error catalogue).
@@ -838,14 +848,4 @@ What to do: See the description and the docs of the method that was called.
 
 ```python
 class TelegramError
-```
-
-## `TerminatedByOtherGetUpdates`
-
-Error (tgforge.errors). `error_code` 409 with a description containing “terminated by other getupdates request”.
-
-What to do: Another process is polling with the same token: run exactly one instance of the bot, or revoke the token in @BotFather if you do not know where the other one runs.
-
-```python
-class TerminatedByOtherGetUpdates(Conflict)
 ```

@@ -1,5 +1,15 @@
 # Errors (9)
 
+## `NewProfilePhotoMustBeNonEmpty`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “new profile photo must be non-empty”: Telegram sends “Bad Request: new profile photo must be non-empty” (the error catalogue).
+
+What to do: tdlib got no new profile photo for the bot; the Bot API server rejects a set_my_profile_photo without a photo itself ("photo isn't specified"), so a bot sees this only from a modified Bot API server; ask its operator. To remove the photo, call remove_my_profile_photo.
+
+```python
+class NewProfilePhotoMustBeNonEmpty(BadRequest)
+```
+
 ## `NoLocation`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “no location”: Telegram sends “Bad Request: no location” (the error catalogue).
@@ -898,14 +908,4 @@ What to do: An entity of entities= has a negative length, or one over 1000000: g
 
 ```python
 class ReceiveEntityWithIncorrectLength(BadRequest)
-```
-
-## `ReceiveEntityWithIncorrectOffset`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “receive an entity with incorrect offset”: Telegram sends “Bad Request: receive an entity with incorrect offset …” (the error catalogue).
-
-What to do: An entity of entities= has a negative offset, or one over 1000000: offsets count UTF-16 code units from the start of the text, the first character being 0.
-
-```python
-class ReceiveEntityWithIncorrectOffset(BadRequest)
 ```

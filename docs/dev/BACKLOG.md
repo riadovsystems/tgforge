@@ -2307,7 +2307,11 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     wrapper, only "the message can't be copied" moves (from `BadRequest`); no 10.5.0 pattern overlaps it. The line
     goes into `## 10.5.1` of CHANGELOG (not yet tagged), its count now 945 (983 in all). Verified by `python -m
     codegen` twice without diff (also on 3.11), the full tests on the default Python and 3.11, pyright strict and the
-    strict site build.
+    strict site build. Review round 1: the 10.5.0 hint of `MessageCantBeForwarded` rewritten against the sources (a
+    bot may copy protected content; self-destructing media and content the bot may not send to chat_id; its pattern
+    also takes Client.cpp's "Messages can't be forwarded" of forward_messages and copy_messages; the chat-wide
+    protected case is get_forwarded_messages' "Message has protected content and can't be forwarded"), and
+    `MessageCantBeCopied`'s fix says "where one exists"; the CHANGELOG line names the corrected hint.
   - [ ] Pilot map and choices, planning only, no code (a new DEC entry): a table of every call site of the bot
     (module, function, pyTelegramBotAPI call or type → tgforge name: `register_message_handler(commands=…,
     chat_types=…, content_types=…, func=…)` → `bot.on_message(…)(handler)` in the same order,

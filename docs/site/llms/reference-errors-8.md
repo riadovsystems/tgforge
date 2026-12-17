@@ -224,7 +224,7 @@ class MessageAutoDeleteTimeInChatCantBeChanged(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “the message can't be copied”: Telegram sends “Bad Request: the message can't be copied” (the error catalogue).
 
-What to do: copy_message found the message, but tdlib can't copy it into chat_id: service messages, giveaways, giveaway winners, paid media, invoices, widget messages, self-destructing media and a quiz whose correct answers the bot doesn't know never are, and content the bot may not send to chat_id (photos, polls, ... without that right there) gets this text instead of a "not enough rights" one. The Bot API server answers first only for a message it can't find (MessageToCopyNotFound); copy_messages skips such messages, and forward_message answers "The message can't be forwarded" (MessageCantBeForwarded). Send the content anew with the matching send_* method, or give the bot that right in chat_id.
+What to do: copy_message found the message, but tdlib can't copy it into chat_id: service messages, giveaways, giveaway winners, paid media, invoices, widget messages, self-destructing media and a quiz whose correct answers the bot doesn't know never are, and content the bot may not send to chat_id (photos, polls, ... without that right there) gets this text instead of a "not enough rights" one. The Bot API server answers first only for a message it can't find (MessageToCopyNotFound); copy_messages skips such messages, and forward_message answers "The message can't be forwarded" (MessageCantBeForwarded). Send the content anew with the matching send_* method where one exists, or give the bot that right in chat_id.
 
 ```python
 class MessageCantBeCopied(BadRequest)
@@ -254,7 +254,7 @@ class MessageCantBeEdited(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't be forwarded”.
 
-What to do: The message has protected content or is a service message, so it cannot be forwarded or copied: send its content as a new message instead.
+What to do: forward_message can't forward the message: it has protected content (has_protected_content of the chat or the message; the chat-wide case says so in the text), is a service message or self-destructing media, or is content the bot may not send to chat_id (photos, polls, ... without that right there). forward_messages and copy_messages answer "Messages can't be forwarded" when none of the messages can be sent. A bot may still copy protected content with copy_message (MessageCantBeCopied lists what can't be copied); otherwise send the content anew with the matching send_* method where one exists, or give the bot that right in chat_id.
 
 ```python
 class MessageCantBeForwarded(BadRequest)
@@ -888,14 +888,4 @@ What to do: tdlib got no permissions object for the chat; the Bot API server bui
 
 ```python
 class NewPermissionsMustBeNonEmpty(BadRequest)
-```
-
-## `NewProfilePhotoMustBeNonEmpty`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “new profile photo must be non-empty”: Telegram sends “Bad Request: new profile photo must be non-empty” (the error catalogue).
-
-What to do: tdlib got no new profile photo for the bot; the Bot API server rejects a set_my_profile_photo without a photo itself ("photo isn't specified"), so a bot sees this only from a modified Bot API server; ask its operator. To remove the photo, call remove_my_profile_photo.
-
-```python
-class NewProfilePhotoMustBeNonEmpty(BadRequest)
 ```

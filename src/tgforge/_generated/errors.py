@@ -1429,13 +1429,21 @@ class MessageIdInvalid(BadRequest):
 class MessageCantBeForwarded(BadRequest):
     """``error_code`` 400 with a description containing “can't be forwarded”.
 
-    Hint: The message has protected content or is a service message, so it cannot be forwarded or copied: send its
-    content as a new message instead.
+    Hint: forward_message can't forward the message: it has protected content (has_protected_content of the chat or the
+    message; the chat-wide case says so in the text), is a service message or self-destructing media, or is content the
+    bot may not send to chat_id (photos, polls, ... without that right there). forward_messages and copy_messages answer
+    "Messages can't be forwarded" when none of the messages can be sent. A bot may still copy protected content with
+    copy_message (MessageCantBeCopied lists what can't be copied); otherwise send the content anew with the matching
+    send_* method where one exists, or give the bot that right in chat_id.
     """
 
     hint: ClassVar[str] = (
-        "The message has protected content or is a service message, so it cannot be forwarded or copied: send its "
-        "content as a new message instead."
+        "forward_message can't forward the message: it has protected content (has_protected_content of the chat or the "
+        "message; the chat-wide case says so in the text), is a service message or self-destructing media, or is "
+        "content the bot may not send to chat_id (photos, polls, ... without that right there). forward_messages and "
+        'copy_messages answer "Messages can\'t be forwarded" when none of the messages can be sent. A bot may still '
+        "copy protected content with copy_message (MessageCantBeCopied lists what can't be copied); otherwise send the "
+        "content anew with the matching send_* method where one exists, or give the bot that right in chat_id."
     )
 
 
@@ -14255,8 +14263,8 @@ class MessageCantBeCopied(BadRequest):
     doesn't know never are, and content the bot may not send to chat_id (photos, polls, ... without that right there)
     gets this text instead of a "not enough rights" one. The Bot API server answers first only for a message it can't
     find (MessageToCopyNotFound); copy_messages skips such messages, and forward_message answers "The message can't be
-    forwarded" (MessageCantBeForwarded). Send the content anew with the matching send_* method, or give the bot that
-    right in chat_id.
+    forwarded" (MessageCantBeForwarded). Send the content anew with the matching send_* method where one exists, or give
+    the bot that right in chat_id.
     """
 
     hint: ClassVar[str] = (
@@ -14266,7 +14274,7 @@ class MessageCantBeCopied(BadRequest):
         'right there) gets this text instead of a "not enough rights" one. The Bot API server answers first only for a '
         "message it can't find (MessageToCopyNotFound); copy_messages skips such messages, and forward_message answers "
         '"The message can\'t be forwarded" (MessageCantBeForwarded). Send the content anew with the matching send_* '
-        "method, or give the bot that right in chat_id."
+        "method where one exists, or give the bot that right in chat_id."
     )
 
 

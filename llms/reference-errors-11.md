@@ -1,5 +1,15 @@
 # Errors (11)
 
+## `TerminatedByOtherGetUpdates`
+
+Error (tgforge.errors). `error_code` 409 with a description containing “terminated by other getupdates request”.
+
+What to do: Another process is polling with the same token: run exactly one instance of the bot, or revoke the token in @BotFather if you do not know where the other one runs.
+
+```python
+class TerminatedByOtherGetUpdates(Conflict)
+```
+
 ## `TerminatedByOtherSetWebhook`
 
 Error (tgforge.errors). `error_code` 409 with a description containing “terminated by other setwebhook”: Telegram sends “Conflict: terminated by other setWebhook” (the error catalogue).
@@ -858,14 +868,4 @@ What to do: tgforge encodes every str it gets as valid UTF-8 (one it can't encod
 
 ```python
 class UrlMustBeInUtf8(BadRequest)
-```
-
-## `UseDraftMessageContentInputRichMessageInsteadOf`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “use draftmessagecontentinputrichmessage instead of draftmessagecontentrichmessage”: Telegram sends “Bad Request: use draftMessageContentInputRichMessage instead of draftMessageContentRichMessage” (the error catalogue).
-
-What to do: Only saving a chat draft of a user account (tdlib's setChatDraftMessage) with a received rich message gives this, a request tdlib refuses to bots, so no Bot API method is known to cause it.
-
-```python
-class UseDraftMessageContentInputRichMessageInsteadOf(BadRequest)
 ```

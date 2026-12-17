@@ -81,7 +81,9 @@ update job; fixes, conveniences and deprecations by hand.
   the docs has one row per class, with all the descriptions it matches.
 - `copy_message` of a message tdlib can't copy (a service message, an invoice, paid media, content the bot may not send
   to the chat, …) raises the new `MessageCantBeCopied`, with its hint, instead of a bare `BadRequest`; the same failure
-  of `forward_message` ("The message can't be forwarded") raises `MessageCantBeForwarded`, as in 10.5.0.
+  of `forward_message` ("The message can't be forwarded") raises `MessageCantBeForwarded`, as in 10.5.0, whose hint
+  is corrected: a bot may copy protected content, and self-destructing media and content the bot may not send to the
+  chat can't be forwarded either.
 - An error the Bot API server reports inside a "Can't parse <X>: …" error raises a class nested under that one's, e.g.
   `TooManyEmojiSpecified` (a `CantParseEmojiList`), `StickerNotFound` (a `CantParseSticker`), also behind an inner
   "Can't parse <Y>: …" text (a bad table cell of a rich message block raises `RichBlockTableCellMustBeObject`, a

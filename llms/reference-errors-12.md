@@ -1,5 +1,15 @@
 # Errors (12)
 
+## `UseDraftMessageContentInputRichMessageInsteadOf`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “use draftmessagecontentinputrichmessage instead of draftmessagecontentrichmessage”: Telegram sends “Bad Request: use draftMessageContentInputRichMessage instead of draftMessageContentRichMessage” (the error catalogue).
+
+What to do: Only saving a chat draft of a user account (tdlib's setChatDraftMessage) with a received rich message gives this, a request tdlib refuses to bots, so no Bot API method is known to cause it.
+
+```python
+class UseDraftMessageContentInputRichMessageInsteadOf(BadRequest)
+```
+
 ## `UserBotInvalid`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “user_bot_invalid”: Telegram sends “Bad Request: USER_BOT_INVALID” (the error catalogue).

@@ -245,7 +245,7 @@ def register_errors(bot: Bot) -> None:
 | `MethodForSupergroupsOnly` | `BadRequest` (400) | “method is available only in supergroups” | This method works in supergroups only, not in basic groups: upgrade the group to a supergroup and use its new chat id. |
 | `ButtonUrlInvalid` | `BadRequest` (400) | “inline keyboard button url” or “button_url_invalid” | An inline button's url is not a valid link: use an absolute http://, https:// or tg:// URL without spaces. |
 | `MessageIdInvalid` | `BadRequest` (400) | “message_id_invalid” | The message_id is not a message of this chat: take message ids from updates of that same chat. |
-| `MessageCantBeForwarded` | `BadRequest` (400) | “can't be forwarded” | The message has protected content or is a service message, so it cannot be forwarded or copied: send its content as a new message instead. |
+| `MessageCantBeForwarded` | `BadRequest` (400) | “can't be forwarded” | forward_message can't forward the message: it has protected content (has_protected_content of the chat or the message; the chat-wide case says so in the text), is a service message or self-destructing media, or is content the bot may not send to chat_id (photos, polls, ... without that right there). forward_messages and copy_messages answer "Messages can't be forwarded" when none of the messages can be sent. A bot may still copy protected content with copy_message (MessageCantBeCopied lists what can't be copied); otherwise send the content anew with the matching send_\* method where one exists, or give the bot that right in chat_id. |
 | `NoTextToEdit` | `BadRequest` (400) | “there is no text in the message to edit” | The message has no text (a photo, a document, ...): edit its caption with edit_message_caption, or its media with edit_message_media. |
 | `CaptionIsTooLong` | `BadRequest` (400) | “message caption is too long” | A caption is limited to 1024 characters after entity parsing: shorten it, or send the rest as a separate text message. |
 | `FileIsTooBig` | `BadRequest` (400) | “file is too big” | getFile serves files up to 20 MB, so the bot cannot download this one from Telegram's servers: a local Bot API server (base_url=) has no such limit. |
@@ -890,7 +890,7 @@ text raises the class for its code); the ones bots meet most:
 | `MethodForSupergroupsOnly` | `BadRequest` (400) | “method is available only in supergroups” | This method works in supergroups only, not in basic groups: upgrade the group to a supergroup and use its new chat id. |
 | `ButtonUrlInvalid` | `BadRequest` (400) | “inline keyboard button url” or “button_url_invalid” | An inline button's url is not a valid link: use an absolute http://, https:// or tg:// URL without spaces. |
 | `MessageIdInvalid` | `BadRequest` (400) | “message_id_invalid” | The message_id is not a message of this chat: take message ids from updates of that same chat. |
-| `MessageCantBeForwarded` | `BadRequest` (400) | “can't be forwarded” | The message has protected content or is a service message, so it cannot be forwarded or copied: send its content as a new message instead. |
+| `MessageCantBeForwarded` | `BadRequest` (400) | “can't be forwarded” | forward_message can't forward the message: it has protected content (has_protected_content of the chat or the message; the chat-wide case says so in the text), is a service message or self-destructing media, or is content the bot may not send to chat_id (photos, polls, ... without that right there). forward_messages and copy_messages answer "Messages can't be forwarded" when none of the messages can be sent. A bot may still copy protected content with copy_message (MessageCantBeCopied lists what can't be copied); otherwise send the content anew with the matching send_\* method where one exists, or give the bot that right in chat_id. |
 | `NoTextToEdit` | `BadRequest` (400) | “there is no text in the message to edit” | The message has no text (a photo, a document, ...): edit its caption with edit_message_caption, or its media with edit_message_media. |
 | `CaptionIsTooLong` | `BadRequest` (400) | “message caption is too long” | A caption is limited to 1024 characters after entity parsing: shorten it, or send the rest as a separate text message. |
 | `FileIsTooBig` | `BadRequest` (400) | “file is too big” | getFile serves files up to 20 MB, so the bot cannot download this one from Telegram's servers: a local Bot API server (base_url=) has no such limit. |
@@ -17184,7 +17184,7 @@ class MessageAutoDeleteTimeInChatCantBeChanged(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “the message can't be copied”: Telegram sends “Bad Request: the message can't be copied” (the error catalogue).
 
-What to do: copy_message found the message, but tdlib can't copy it into chat_id: service messages, giveaways, giveaway winners, paid media, invoices, widget messages, self-destructing media and a quiz whose correct answers the bot doesn't know never are, and content the bot may not send to chat_id (photos, polls, ... without that right there) gets this text instead of a "not enough rights" one. The Bot API server answers first only for a message it can't find (MessageToCopyNotFound); copy_messages skips such messages, and forward_message answers "The message can't be forwarded" (MessageCantBeForwarded). Send the content anew with the matching send_* method, or give the bot that right in chat_id.
+What to do: copy_message found the message, but tdlib can't copy it into chat_id: service messages, giveaways, giveaway winners, paid media, invoices, widget messages, self-destructing media and a quiz whose correct answers the bot doesn't know never are, and content the bot may not send to chat_id (photos, polls, ... without that right there) gets this text instead of a "not enough rights" one. The Bot API server answers first only for a message it can't find (MessageToCopyNotFound); copy_messages skips such messages, and forward_message answers "The message can't be forwarded" (MessageCantBeForwarded). Send the content anew with the matching send_* method where one exists, or give the bot that right in chat_id.
 
 ```python
 class MessageCantBeCopied(BadRequest)
@@ -17214,7 +17214,7 @@ class MessageCantBeEdited(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't be forwarded”.
 
-What to do: The message has protected content or is a service message, so it cannot be forwarded or copied: send its content as a new message instead.
+What to do: forward_message can't forward the message: it has protected content (has_protected_content of the chat or the message; the chat-wide case says so in the text), is a service message or self-destructing media, or is content the bot may not send to chat_id (photos, polls, ... without that right there). forward_messages and copy_messages answer "Messages can't be forwarded" when none of the messages can be sent. A bot may still copy protected content with copy_message (MessageCantBeCopied lists what can't be copied); otherwise send the content anew with the matching send_* method where one exists, or give the bot that right in chat_id.
 
 ```python
 class MessageCantBeForwarded(BadRequest)
@@ -17850,6 +17850,8 @@ What to do: tdlib got no permissions object for the chat; the Bot API server bui
 class NewPermissionsMustBeNonEmpty(BadRequest)
 ```
 
+# Errors (9)
+
 ## `NewProfilePhotoMustBeNonEmpty`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “new profile photo must be non-empty”: Telegram sends “Bad Request: new profile photo must be non-empty” (the error catalogue).
@@ -17859,8 +17861,6 @@ What to do: tdlib got no new profile photo for the bot; the Bot API server rejec
 ```python
 class NewProfilePhotoMustBeNonEmpty(BadRequest)
 ```
-
-# Errors (9)
 
 ## `NoLocation`
 
@@ -18762,6 +18762,8 @@ What to do: An entity of entities= has a negative length, or one over 1000000: g
 class ReceiveEntityWithIncorrectLength(BadRequest)
 ```
 
+# Errors (10)
+
 ## `ReceiveEntityWithIncorrectOffset`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “receive an entity with incorrect offset”: Telegram sends “Bad Request: receive an entity with incorrect offset …” (the error catalogue).
@@ -18771,8 +18773,6 @@ What to do: An entity of entities= has a negative offset, or one over 1000000: o
 ```python
 class ReceiveEntityWithIncorrectOffset(BadRequest)
 ```
-
-# Errors (10)
 
 ## `ReferenceNameMustBeEncodedInUtf8`
 
@@ -19614,6 +19614,8 @@ What to do: See the description and the docs of the method that was called.
 class TelegramError
 ```
 
+# Errors (11)
+
 ## `TerminatedByOtherGetUpdates`
 
 Error (tgforge.errors). `error_code` 409 with a description containing “terminated by other getupdates request”.
@@ -19623,8 +19625,6 @@ What to do: Another process is polling with the same token: run exactly one inst
 ```python
 class TerminatedByOtherGetUpdates(Conflict)
 ```
-
-# Errors (11)
 
 ## `TerminatedByOtherSetWebhook`
 
@@ -20486,6 +20486,8 @@ What to do: tgforge encodes every str it gets as valid UTF-8 (one it can't encod
 class UrlMustBeInUtf8(BadRequest)
 ```
 
+# Errors (12)
+
 ## `UseDraftMessageContentInputRichMessageInsteadOf`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “use draftmessagecontentinputrichmessage instead of draftmessagecontentrichmessage”: Telegram sends “Bad Request: use draftMessageContentInputRichMessage instead of draftMessageContentRichMessage” (the error catalogue).
@@ -20495,8 +20497,6 @@ What to do: Only saving a chat draft of a user account (tdlib's setChatDraftMess
 ```python
 class UseDraftMessageContentInputRichMessageInsteadOf(BadRequest)
 ```
-
-# Errors (12)
 
 ## `UserBotInvalid`
 
