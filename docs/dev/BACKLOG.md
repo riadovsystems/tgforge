@@ -2182,9 +2182,18 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     (`Message.message_id`, `ChatShareThemeEmoji.background_backdrop_id`, `Sticker.custom_emoji_id`, `User.id`): the
     mock answers only the example's own call. Optional fields (`description`, the audios' titles) are checked
     before use, and the lists `photos` / `boosts` for emptiness; the largest photo size is picked by width, not by its place in the list.
-  - [ ] Hand examples, batch 6 — forum topics and queries: the 13 forum-topic methods, `answerWidgetQuery`,
+  - [x] Hand examples, batch 6 — forum topics and queries: the 13 forum-topic methods, `answerWidgetQuery`,
     `answerGuestQuery`, `answerInlineQuery`, `answerWebAppQuery`, `savePreparedInlineMessage`,
     `savePreparedKeyboardButton` (about 19), as batch 1. Verified the same way.
+    Done: 19 methods, none had a hand example (`answer_inline` keeps the shortcut's; `answer_inline_query` answers
+    `inline_query.id`, the payload of DEC-129, and shows the button above the results). The forum-topic examples act
+    on a forum supergroup and name the rights the docs give: `can_manage_topics` (unless the bot created the topic, for
+    the edit, close and reopen), `can_delete_messages` for the deletion, `can_pin_messages` for the unpins. Ids an
+    example can't get from the mock are literals with a comment naming where they come from
+    (`ForumTopic.message_thread_id`, `WidgetQuery.id` / `SharedWidgetQuery.id`, `Message.guest_query_id`, the
+    `query_id` of the Mini App's init data, `User.id` of the Mini App's user): no payload in scope carries them, and
+    `Message.guest_query_id` is optional, so the mock's message has none. `answer_widget_query` says to answer within
+    15 seconds; the prepared message and button go back to the Mini App as the bot's server's answer.
   - [ ] Hand examples, batch 7 — stickers (`sendSticker` … `deleteStickerSet`, 16), as batch 1. Verified the same way.
   - [ ] Hand examples, batch 8 — payments, Stars, games, passport (12), as batch 1. Verified the same way.
   - [ ] Hand examples, batch 9 — business, gifts, stories, verification (about 31), and the 9 shortcuts without one,

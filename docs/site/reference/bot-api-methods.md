@@ -2846,7 +2846,12 @@ Use this method to get custom emoji stickers, which can be used as a forum topic
 Example:
 
 ```python
-bot.get_forum_topic_icon_stickers()
+stickers = bot.get_forum_topic_icon_stickers()  # the custom emoji any user may set as a topic icon
+icons = {sticker.emoji: sticker.custom_emoji_id for sticker in stickers}
+tea = icons.get("🍵")
+if tea:
+    # a forum supergroup: the bot needs the can_manage_topics right
+    bot.create_forum_topic(-1001234567890, "Tea of the week", icon_custom_emoji_id=tea)
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#getforumtopiciconstickers)
@@ -2877,7 +2882,11 @@ Parameters:
 Example:
 
 ```python
-bot.create_forum_topic(123456789, "example")
+# a forum supergroup: the bot needs the can_manage_topics right; the name 1-128 characters, the
+# icon color one of the six the docs list
+topic = bot.create_forum_topic(-1001234567890, "Order #1042", icon_color=0x6FB9F0)
+thread_id = topic.message_thread_id
+bot.send_message(-1001234567890, "Questions about order #1042 go here", message_thread_id=thread_id)
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#createforumtopic)
@@ -2908,7 +2917,9 @@ Parameters:
 Example:
 
 ```python
-bot.edit_forum_topic(123456789, 1)
+# ForumTopic.message_thread_id that create_forum_topic returned; in a supergroup the bot needs the
+# can_manage_topics right unless it created the topic; the icon is kept (not passed)
+bot.edit_forum_topic(-1001234567890, 211, name="Order #1042: shipped")
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#editforumtopic)
@@ -2931,7 +2942,11 @@ Parameters:
 Example:
 
 ```python
-bot.close_forum_topic(123456789, 1)
+# ForumTopic.message_thread_id that create_forum_topic returned
+thread_id = 211
+bot.send_message(-1001234567890, "Delivered! Closing this topic.", message_thread_id=thread_id)
+# a forum supergroup: the bot needs the can_manage_topics right unless it created the topic
+bot.close_forum_topic(-1001234567890, thread_id)
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#closeforumtopic)
@@ -2954,7 +2969,11 @@ Parameters:
 Example:
 
 ```python
-bot.reopen_forum_topic(123456789, 1)
+# ForumTopic.message_thread_id of a topic closed with close_forum_topic
+thread_id = 211
+# a forum supergroup: the bot needs the can_manage_topics right unless it created the topic
+bot.reopen_forum_topic(-1001234567890, thread_id)
+bot.send_message(-1001234567890, "Reopened for your question", message_thread_id=thread_id)
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#reopenforumtopic)
@@ -2977,7 +2996,9 @@ Parameters:
 Example:
 
 ```python
-bot.delete_forum_topic(123456789, 1)
+# ForumTopic.message_thread_id that create_forum_topic returned; the topic goes with all its
+# messages; in a supergroup the bot needs the can_delete_messages right
+bot.delete_forum_topic(-1001234567890, 211)
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#deleteforumtopic)
@@ -3000,7 +3021,9 @@ Parameters:
 Example:
 
 ```python
-bot.unpin_all_forum_topic_messages(123456789, 1)
+# ForumTopic.message_thread_id that create_forum_topic returned; clears the topic's list of pinned
+# messages; in a supergroup the bot needs the can_pin_messages right
+bot.unpin_all_forum_topic_messages(-1001234567890, 211)
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#unpinallforumtopicmessages)
@@ -3023,7 +3046,8 @@ Parameters:
 Example:
 
 ```python
-bot.edit_general_forum_topic(123456789, "example")
+# a forum supergroup: the bot needs the can_manage_topics right; 1-128 characters
+bot.edit_general_forum_topic(-1001234567890, "Tea talk")
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#editgeneralforumtopic)
@@ -3045,7 +3069,9 @@ Parameters:
 Example:
 
 ```python
-bot.close_general_forum_topic(123456789)
+bot.send_message(-1001234567890, "General is closed during the tasting, see you in the Tasting topic")
+# a forum supergroup: the bot needs the can_manage_topics right
+bot.close_general_forum_topic(-1001234567890)
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#closegeneralforumtopic)
@@ -3067,7 +3093,9 @@ Parameters:
 Example:
 
 ```python
-bot.reopen_general_forum_topic(123456789)
+# a forum supergroup: the bot needs the can_manage_topics right; a hidden General topic is also
+# unhidden
+bot.reopen_general_forum_topic(-1001234567890)
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#reopengeneralforumtopic)
@@ -3089,7 +3117,9 @@ Parameters:
 Example:
 
 ```python
-bot.hide_general_forum_topic(123456789)
+# a forum supergroup: the bot needs the can_manage_topics right; an open General topic is also
+# closed
+bot.hide_general_forum_topic(-1001234567890)
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#hidegeneralforumtopic)
@@ -3111,7 +3141,8 @@ Parameters:
 Example:
 
 ```python
-bot.unhide_general_forum_topic(123456789)
+# a forum supergroup: the bot needs the can_manage_topics right
+bot.unhide_general_forum_topic(-1001234567890)
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#unhidegeneralforumtopic)
@@ -3133,7 +3164,9 @@ Parameters:
 Example:
 
 ```python
-bot.unpin_all_general_forum_topic_messages(123456789)
+# a forum supergroup: clears the General topic's list of pinned messages; the bot needs the
+# can_pin_messages right
+bot.unpin_all_general_forum_topic_messages(-1001234567890)
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#unpinallgeneralforumtopicmessages)
@@ -3191,7 +3224,12 @@ Parameters:
 Example:
 
 ```python
-bot.answer_widget_query("4382bfdwdsb323b2d9")
+# WidgetQuery.id or SharedWidgetQuery.id (in an on_widget_query handler: bot.answer_widget()):
+# answer within 15 seconds
+query_id = "4382bfdwdsb323b2d9"
+# 0-1024 bytes, received only by the widget that sent the query; the widget's own data is changed
+# with edit_message_widget_data or edit_shared_widget_data
+bot.answer_widget_query(query_id, '{"in_stock": 12}')
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#answerwidgetquery)
@@ -3214,9 +3252,11 @@ Parameters:
 Example:
 
 ```python
-bot.answer_guest_query(
-    "4382bfdwdsb323b2d9", InlineQueryResultCachedAudio(id="example", audio_file_id="example")
-)
+# Message.guest_query_id of a guest message (an on_guest_message handler)
+guest_query_id = "4382bfdwdsb323b2d9"
+card = InputTextMessageContent(message_text="<b>Sencha</b>: 75 °C, 2 minutes", parse_mode="HTML")
+article = InlineQueryResultArticle(id="sencha", title="Sencha", input_message_content=card)
+bot.answer_guest_query(guest_query_id, article)
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#answerguestquery)
@@ -4685,9 +4725,12 @@ Parameters:
 Example:
 
 ```python
-bot.answer_web_app_query(
-    "4382bfdwdsb323b2d9", InlineQueryResultCachedAudio(id="example", audio_file_id="example")
-)
+# query_id of the Mini App's init data, which the Mini App sends to the bot's server (no update
+# brings it); the message is sent on behalf of the user to the chat the query came from
+query_id = "AAHdF6IQAAAAAN0XohDhrOrc"
+card = InputTextMessageContent(message_text="I ordered Sencha, 100 g")
+article = InlineQueryResultArticle(id="order-1042", title="Order #1042", input_message_content=card)
+bot.answer_web_app_query(query_id, article)
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#answerwebappquery)
@@ -4722,9 +4765,14 @@ Parameters:
 Example:
 
 ```python
-bot.save_prepared_inline_message(
-    987654321, InlineQueryResultCachedAudio(id="example", audio_file_id="example")
+card = InputTextMessageContent(message_text="I brewed Sencha with @teaclub_bot. Try it!")
+article = InlineQueryResultArticle(id="share-sencha", title="Share Sencha", input_message_content=card)
+# User.id of the Mini App's user; it may be sent to private chats with users and to groups
+prepared = bot.save_prepared_inline_message(
+    987654321, article, allow_user_chats=True, allow_group_chats=True
 )
+# for the Mini App, as the answer of the bot's server; usable until prepared.expiration_date
+answer = {"prepared_message_id": prepared.id}
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#savepreparedinlinemessage)
@@ -4747,7 +4795,12 @@ Parameters:
 Example:
 
 ```python
-bot.save_prepared_keyboard_button(987654321, KeyboardButton(text="Hello"))
+# up to 3 users who are not bots, with their first and last names
+friends = KeyboardButtonRequestUsers(request_id=1, user_is_bot=False, max_quantity=3, request_name=True)
+# a request_users, request_chat or request_managed_bot button only
+button = KeyboardButton(text="Invite friends", request_users=friends)
+prepared = bot.save_prepared_keyboard_button(987654321, button)  # User.id of the Mini App's user
+answer = {"prepared_button_id": prepared.id}  # for the Mini App, as the answer of the bot's server
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#savepreparedkeyboardbutton)
@@ -6070,9 +6123,17 @@ Parameters:
 Example:
 
 ```python
-bot.answer_inline_query(
-    "4382bfdwdsb323b2d9", [InlineQueryResultCachedAudio(id="example", audio_file_id="example")]
+card = InputTextMessageContent(message_text="<b>Sencha</b>: 75 °C, 2 minutes", parse_mode="HTML")
+sencha = InlineQueryResultArticle(
+    id="sencha",  # 1-64 bytes, unique within the answer
+    title="Sencha",
+    description="Steamed green tea from Japan",
+    input_message_content=card,
 )
+# above the results: opens the private chat with the bot, which gets /start inline_help
+help_button = InlineQueryResultsButton(text="How does this work?", start_parameter="inline_help")
+# at most 50 results; in an on_inline_query handler, bot.answer_inline(inline_query, ...) does the same
+bot.answer_inline_query(inline_query.id, [sencha], button=help_button)
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#answerinlinequery)

@@ -37,6 +37,13 @@ update job; fixes, conveniences and deprecations by hand.
   change and leave a supergroup (the generated ones changed the photo, title, description and sticker set of a
   private chat and left one, where the docs name a group, a supergroup or a channel, and a supergroup for the sticker
   set).
+- Hand-written usage examples of 19 forum-topic and query methods: the 13 forum-topic methods, `answer_widget_query`,
+  `answer_guest_query`, `answer_inline_query`, `answer_web_app_query`, `save_prepared_inline_message` and
+  `save_prepared_keyboard_button`. The examples name the administrator rights their calls need and close, reopen and
+  hide topics of a forum supergroup (the generated ones used a private chat, where the docs name a forum supergroup);
+  `edit_forum_topic` now passes a new name (the generated one changed nothing) and `save_prepared_keyboard_button` a
+  `request_users` button (the generated one saved a text button, where the docs allow only `request_users`,
+  `request_chat` or `request_managed_bot`).
 - 5 more named errors, each with a hint saying what to do: texts whose field name the Bot API server takes from a
   default argument or passes on to a helper, `CantParseMessageIdsJsonObject`, `ParameterMediaIsRequired`,
   `ParameterChecklistIsRequired`, `ParameterPaidMediaIsRequired`, `ParameterExtendedMediaIsRequired`, a
