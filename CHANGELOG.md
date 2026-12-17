@@ -264,6 +264,11 @@ update job; fixes, conveniences and deprecations by hand.
   own class (a name made from the text or its MTProto code, `ChatIsNotAForum`, `BoostsRequired`) once it has a
   hand-written hint; the 38 named errors of 10.5.0 keep their names and what they catch. The table of named errors in
   the docs has one row per class, with all the descriptions it matches.
+- Error hints corrected after a check against the Bot API server's sources (telegram-bot-api and tdlib at the
+  commits pinned for Bot API 10.5): the causes, the methods named and the limits now follow the code; a text the
+  server checks first says it comes only from a modified Bot API server, one tdlib checks only for user accounts
+  says no Bot API method is known to cause it, and the "must be encoded in UTF-8" hints of fields inside object
+  parameters name JSON text written outside tgforge (a str made with json.dumps) as the other cause.
 
 ## 10.5.0 — 2026-12-10
 

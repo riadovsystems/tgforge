@@ -2246,7 +2246,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     the parenthesis "(and, once 'Hand example for every method' is done, the example)", the example now enforced too. Verified by a
     generator test (a method without an example → the failure naming it), `python -m codegen` without diff, the full
     tests, `tests/test_i18n.py`.
-  - [ ] Error hints checked against the sources (tgforge; maintainer 2026-12-16): the hints were written without the
+  - [x] Error hints checked against the sources (tgforge; maintainer 2026-12-16): the hints were written without the
     server sources, so a fresh Opus executor clones telegram-bot-api (`Client.cpp`) and tdlib at the commits pinned for
     the current Bot API version into a scratch folder (never into the repository) and checks every `errors:` hint of
     `spec/overrides.yaml` against them: the cause, the methods named, the limits, and whether the Bot API server checks
@@ -2270,6 +2270,10 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     KeyboardButtonText, CommandDescription, Command, MenuButtonText, MenuButtonUrl and Language (each
     `…MustBeEncodedInUtf8`); those of a method's own parameters only (DiceEmoji, GameShortName,
     InvoiceBotStartParameter, PayloadMustBeEncodedInUtf8) keep their wording.
+    Done in two halves, each in its own commit, against telegram-bot-api 5df614c91dab8662cfbb24a501ec89949fdcfebb and
+    tdlib f10611ee1f03f91ddae8185483a1ccfd3d664668 (read-only audits, every finding verified in the sources by the
+    executor before it was applied, the rejected ones listed in the report): part A the hints 0-493 of `errors:`,
+    part B the hints 494-986. Verified by `python -m codegen` without diff and the full tests on 3.12 and 3.11.
   - [ ] Release 10.5.1 prepared (tgforge): the `## Unreleased` lines checked against the items above (one per
     user-visible change, DEC-145), then `uv run --group dev python -m codegen.changelog release 10.5.1` and `uv lock`
     in one commit "Release 10.5.1 prepared" (if the daily job has meanwhile brought a new Bot API version, the

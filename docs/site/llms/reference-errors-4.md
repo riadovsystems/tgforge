@@ -1,5 +1,55 @@
 # Errors (4)
 
+## `ChatForwardsRestricted`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “chat_forwards_restricted”: Telegram sends “Bad Request: CHAT_FORWARDS_RESTRICTED” (the error catalogue).
+
+What to do: Telegram's servers refused the request as the source chat protects its content (CHAT_FORWARDS_RESTRICTED): its messages can't be forwarded or copied, so send the content as a new message instead.
+
+```python
+class ChatForwardsRestricted(BadRequest)
+```
+
+## `ChatGuestSendForbidden`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “chat_guest_send_forbidden”: Telegram sends “Bad Request: CHAT_GUEST_SEND_FORBIDDEN” (the error catalogue).
+
+What to do: Telegram's servers refused the message as the sender is not a member of this group (CHAT_GUEST_SEND_FORBIDDEN), where only members may write (ChatFullInfo.join_to_send_messages): add the bot to the group first.
+
+```python
+class ChatGuestSendForbidden(BadRequest)
+```
+
+## `ChatHistoryCantBeDeleted`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “chat history can't be deleted”: Telegram sends “Bad Request: chat history can't be deleted” (the error catalogue).
+
+What to do: tdlib was asked to delete the history of a chat whose history can't be deleted; only user accounts delete a chat's history (tdlib refuses a bot's request for it first; delete_messages deletes the messages given), so the Bot API never returns it.
+
+```python
+class ChatHistoryCantBeDeleted(BadRequest)
+```
+
+## `ChatIdIsEmpty`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “chat_id is empty”: Telegram sends “Bad Request: chat_id is empty” (the error catalogue).
+
+What to do: The request had no chat_id, or an empty one: pass the chat's id as an int, or "@username" for a public channel or supergroup.
+
+```python
+class ChatIdIsEmpty(BadRequest)
+```
+
+## `ChatIdentifierIsEmpty`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “chat identifier is empty”: Telegram sends “Bad Request: chat identifier is empty” (the error catalogue).
+
+What to do: chat_id is missing or an empty str while business_connection_id is set (a method sent on behalf of a business account: a send or edit_message_… method, stop_poll, pin_chat_message, unpin_chat_message, send_chat_action, read_business_message), or new_owner_chat_id of transfer_gift is missing or empty: pass the chat's int id, such as the chat.id of the business message.
+
+```python
+class ChatIdentifierIsEmpty(BadRequest)
+```
+
 ## `ChatIdentifierMustBeValidInteger`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “chat identifier must be a valid integer”: Telegram sends “Bad Request: chat identifier must be a valid Integer” (the error catalogue).
@@ -64,7 +114,7 @@ class ChatIsNotAdministeredChannelDirectMessagesChat(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “chat is not in the chat list”: Telegram sends “Bad Request: chat is not in the chat list” (the error catalogue).
 
-What to do: tdlib got a chat for a chat list (main, archive or a folder) that does not hold it; chat lists are a user account's, never named by the Bot API's methods, so a bot sees this only from a modified Bot API server; ask its operator.
+What to do: tdlib got a chat for a chat list (main, archive or a folder) that does not hold it; chat lists belong to user accounts and tdlib refuses their requests to bots first, so no Bot API method is known to cause it.
 
 ```python
 class ChatIsNotInChatList(BadRequest)
@@ -84,7 +134,7 @@ class ChatIsNotSavedMessagesChat(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “the chat is not a supergroup forum”: Telegram sends “Bad Request: the chat is not a supergroup forum” (the error catalogue).
 
-What to do: chat_id of the forum topic method is not a forum supergroup (it is a basic group, a channel, or a private chat where this method does not apply): pass the chat_id of a supergroup with Chat.is_forum set.
+What to do: close_forum_topic, reopen_forum_topic, close_general_forum_topic, reopen_general_forum_topic, hide_general_forum_topic or unhide_general_forum_topic got a private chat with the bot's topics on: those methods work only in forum supergroups (Chat.is_forum set); leave private chats out of them.
 
 ```python
 class ChatIsNotSupergroupForum(BadRequest)
@@ -94,7 +144,7 @@ class ChatIsNotSupergroupForum(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “chat list not found”: Telegram sends “Bad Request: chat list not found” (the error catalogue).
 
-What to do: tdlib got a chat list (main, archive or a folder) it does not have; chat lists belong to user accounts and the Bot API's methods never name one: seen from a bot, the Bot API server in use is a modified one; ask its operator.
+What to do: tdlib got a chat list (main, archive or a folder) it does not have; chat lists belong to user accounts and tdlib refuses their requests to bots first, so no Bot API method is known to cause it.
 
 ```python
 class ChatListNotFound(BadRequest)
@@ -174,7 +224,7 @@ class ChatStickerSetCanBeSetOnlyForSupergroups(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “chat to copy message from not found”: Telegram sends “Bad Request: chat to copy message from not found” (the error catalogue).
 
-What to do: The from_chat_id of copy_message names a chat tdlib does not know: pass the chat_id of the update that brought the message, not an id made by hand or taken from another bot.
+What to do: The from_chat_id of a copy_message sent as an ephemeral message (ephemeral_message_parameters with receiver_user_id, only through bot.call()) names a chat tdlib does not know: pass the chat_id of the update that brought the message. An ordinary copy_message gives ChatToForwardMessagesFromNotFound instead.
 
 ```python
 class ChatToCopyMessageFromNotFound(BadRequest)
@@ -184,7 +234,7 @@ class ChatToCopyMessageFromNotFound(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “chat to forward messages from not found”: Telegram sends “Bad Request: chat to forward messages from not found” (the error catalogue).
 
-What to do: The from_chat_id of forward_message, forward_messages or copy_messages names a chat tdlib does not know: pass the chat_id of the update that brought the messages.
+What to do: The from_chat_id of forward_message, forward_messages, copy_message or copy_messages names a chat tdlib does not know: pass the chat_id of the update that brought the messages.
 
 ```python
 class ChatToForwardMessagesFromNotFound(BadRequest)
@@ -224,7 +274,7 @@ class ChatsCantBeMembersOfBasicGroups(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “checklist must be non-empty”: Telegram sends “Bad Request: checklist must be non-empty” (the error catalogue).
 
-What to do: The checklist reached Telegram empty: pass send_checklist or edit_message_checklist an InputChecklist with a title and tasks, never None.
+What to do: tdlib got no checklist; send_checklist and edit_message_checklist always build one (a missing or non-object checklist is refused by the Bot API server first), so a bot sees this only from a modified Bot API server; ask its operator.
 
 ```python
 class ChecklistMustBeNonEmpty(BadRequest)
@@ -264,7 +314,7 @@ class ChecklistTaskIdentifierMustBePositive(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “checklist task must be non-empty”: Telegram sends “Bad Request: checklist task must be non-empty” (the error catalogue).
 
-What to do: An item of InputChecklist.tasks reached Telegram without content: give every item an InputChecklistTask with a positive id and a text of 1-100 characters.
+What to do: tdlib got a null checklist task; the Bot API server builds every item of InputChecklist.tasks (a None item is refused first), so a bot sees this only from a modified Bot API server; ask its operator.
 
 ```python
 class ChecklistTaskMustBeNonEmpty(BadRequest)
@@ -464,7 +514,7 @@ class CountryCodeMustBeEncodedInUtf8(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “custom emoji alternative text must be encoded in utf-8”: Telegram sends “Bad Request: custom emoji alternative text must be encoded in UTF-8” (the error catalogue).
 
-What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in RichTextCustomEmoji.alternative_text: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
+What to do: tgforge encodes every str it gets as valid UTF-8 (one it can't encode raises UnicodeEncodeError before any request), so the alternative_text of a RichTextCustomEmoji arrived as JSON text written outside tgforge: the rich_message of send_rich_message, send_rich_message_draft, edit_message_text or edit_ephemeral_message_text, or results of answer_inline_query (or the result of save_prepared_inline_message, answer_web_app_query or answer_guest_query) with an InputRichMessageContent, passed as a str, e.g. made with json.dumps, whose alternative_text holds a \uD800-\uDFFF escape that is not part of a pair, which the Bot API server decodes to invalid UTF-8. Pass InputRichMessage and InlineQueryResult objects, or a alternative_text of plain text.
 
 ```python
 class CustomEmojiAlternativeTextMustBeEncodedInUtf8(BadRequest)
@@ -544,7 +594,7 @@ class DiceEmojiMustBeEncodedInUtf8(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “dimensions of the photo are too big”: Telegram sends “Bad Request: dimensions of the photo are too big” (the error catalogue).
 
-What to do: The photo's width and height together are over the limit (the Bot API documents 10000 pixels in total): downscale the image, or send it with send_document.
+What to do: A video sent with a cover has width + height over 10000 (send_video, InputMediaVideo or InputPaidMediaVideo): tdlib makes the cover with the video's dimensions; pass the video's real width and height, or leave them out.
 
 ```python
 class DimensionsOfPhotoAreTooBig(BadRequest)
@@ -798,44 +848,4 @@ What to do: media of an InputRichMessage given as markdown or html (rich_message
 
 ```python
 class ExpectedArrayOfInputRichMessageMedia(BadRequest)
-```
-
-## `ExpectedArrayOfInputSticker`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “expected an array of inputsticker”: Telegram sends “Bad Request: expected an Array of InputSticker” (the error catalogue).
-
-What to do: stickers of create_new_sticker_set is JSON but no list (an object, a number, a JSON string or a boolean). tgforge sends a list as a JSON array but a str as it is, so a single InputSticker instead of a list, a str holding other JSON or a value of another type (bot.call()) was passed: pass a list of 1-50 InputSticker objects, even for one, such as [sticker].
-
-```python
-class ExpectedArrayOfInputSticker(BadRequest)
-```
-
-## `ExpectedArrayOfInputStoryArea`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “expected an array of inputstoryarea”: Telegram sends “Bad Request: expected an Array of InputStoryArea” (the error catalogue).
-
-What to do: areas of post_story or edit_story is JSON but no list (an object, a number, a JSON string or a boolean). tgforge sends a list as a JSON array but a str as it is, so a single StoryArea instead of a list, a str holding other JSON or a value of another type (bot.call()) was passed: pass a list of StoryArea objects, even for one, such as [area].
-
-```python
-class ExpectedArrayOfInputStoryArea(BadRequest)
-```
-
-## `ExpectedArrayOfKeyboardButton`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “expected an array of keyboardbutton”: Telegram sends “Bad Request: expected an Array of KeyboardButton” (the error catalogue).
-
-What to do: A row of the keyboard of a ReplyKeyboardMarkup (reply_markup) is no list: a button (a KeyboardButton or a str) put directly in keyboard instead of in a row, such as keyboard=["Yes", "No"], or other JSON. keyboard is a list of rows, each a list of buttons: ReplyKeyboardMarkup(keyboard=[[KeyboardButton(text="Yes"), KeyboardButton(text="No")]]). tgforge sends the value as it is given, so only a value of another shape than its annotation (flagged by a type checker) or bot.call() gets this. Inside "Can't parse InlineQueryResult: …" the text raises CantParseInlineQueryResult.
-
-```python
-class ExpectedArrayOfKeyboardButton(BadRequest)
-```
-
-## `ExpectedArrayOfLabeledPrice`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “expected an array of labeledprice”: Telegram sends “Bad Request: expected an Array of LabeledPrice” (the error catalogue).
-
-What to do: prices of send_invoice or create_invoice_link is JSON but no list (an object, a number, a JSON string or a boolean). tgforge sends a list as a JSON array but a str as it is, so a single LabeledPrice instead of a list, a str holding other JSON or a value of another type (bot.call()) was passed: pass a list, such as [LabeledPrice(label="Total", amount=500)]. prices of a ShippingOption or an InputInvoiceMessageContent that is no list gets "Field "prices" must be of type Array" instead.
-
-```python
-class ExpectedArrayOfLabeledPrice(BadRequest)
 ```

@@ -1,5 +1,75 @@
 # Errors (7)
 
+## `InvalidRemoteFileIdentifier`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “invalid remote file identifier”: Telegram sends “Bad Request: invalid remote file identifier” (the error catalogue).
+
+What to do: The file_id decodes, but its format version is one this Bot API server's tdlib does not know: pass a file_id this Bot API server itself gave (one from a newer server, e.g. the cloud one used with an older local server, is not taken), not cut or edited, or upload the file with InputFile.
+
+```python
+class InvalidRemoteFileIdentifier(BadRequest)
+```
+
+## `InvalidResultReceived`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “invalid result received”: Telegram sends “Bad Request: invalid result received” (the error catalogue).
+
+What to do: tdlib could not find the new topic in Telegram's answer to create_forum_topic, yet the topic may exist: before creating it again, check for its forum_topic_created service message, so as not to make it twice.
+
+```python
+class InvalidResultReceived(BadRequest)
+```
+
+## `InvalidRichMessageFileIdentifierSpecified`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “invalid rich message file identifier specified”: Telegram sends “Bad Request: invalid rich message file identifier specified” (the error catalogue).
+
+What to do: An InputRichMessageMedia.id is not usable: give each 1-64 characters of A-Z, a-z, 0-9, _ and -, the same id as in the tg://photo?id= (video, document, audio) link of the html or markdown.
+
+```python
+class InvalidRichMessageFileIdentifierSpecified(BadRequest)
+```
+
+## `InvalidRichTextSpecified`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't parse inputrichblock: …invalid rich text specified”, the text of `CantParseInputRichBlock` around “Bad Request: invalid rich text specified” (directly or inside another text it wraps), or that text alone (the error catalogue).
+
+What to do: A RichText is a number or a boolean: a RichText is a str, a list of RichText, or one of the RichText classes, such as RichTextBold(text="Note"). In a block of an InputRichMessage the text comes inside "Can't parse InputRichBlock: …", and in quote_rich_texts of the reply_parameters alone: this class both ways; in a result of answer_inline_query it raises CantParseInlineQueryResult.
+
+```python
+class InvalidRichTextSpecified(CantParseInputRichBlock)
+```
+
+## `InvalidSectionHeadingSizeSpecified`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “invalid section heading size specified”: Telegram sends “Bad Request: invalid section heading size specified” (the error catalogue).
+
+What to do: size of an InputRichBlockSectionHeading of a rich message is outside 1-6: pass 1 (the largest) to 6 (the smallest).
+
+```python
+class InvalidSectionHeadingSizeSpecified(BadRequest)
+```
+
+## `InvalidSendDateSpecified`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “invalid send date specified”: Telegram sends “Bad Request: invalid send date specified” (the error catalogue).
+
+What to do: tdlib got a scheduled send date that is not valid; the Bot API server sends every message without a schedule (a suggested post's send_date takes another path), so a bot sees this only from a modified Bot API server; ask its operator.
+
+```python
+class InvalidSendDateSpecified(BadRequest)
+```
+
+## `InvalidShareDenominatorSpecified`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “invalid share denominator specified”: Telegram sends “Bad Request: invalid share denominator specified” (the error catalogue).
+
+What to do: inline_feedback_share_denominator of set_my_settings must be 1, 10, 100 or 1000 (the bot receives one chosen inline result out of that many), or 0 to stop receiving chosen inline results.
+
+```python
+class InvalidShareDenominatorSpecified(BadRequest)
+```
+
 ## `InvalidStickerEmojis`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “invalid sticker emojis”: Telegram sends “Bad Request: invalid sticker emojis” (the error catalogue).
@@ -184,7 +254,7 @@ class InvalidUserIdentifier(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “invalid user identifier specified”: Telegram sends “Bad Request: invalid user identifier specified” (the error catalogue).
 
-What to do: A user_id of the request is not a valid user identifier (0 or out of range), as in delete_message_reaction: pass User.id as an int, as received in an update.
+What to do: A user id is not a valid user identifier: an item of added_user_ids (set_managed_bot_access_settings) is 0 or negative, or a user_id is above any user id Telegram uses (as in delete_message_reaction): pass User.id as an int, as received in an update.
 
 ```python
 class InvalidUserIdentifierSpecified(BadRequest)
@@ -284,7 +354,7 @@ class InvoiceBotStartParameterMustBeEncodedInUtf8(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “invoice currency must be encoded in utf-8”: Telegram sends “Bad Request: invoice currency must be encoded in UTF-8” (the error catalogue).
 
-What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in the currency of send_invoice, create_invoice_link or an InputInvoiceMessageContent: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
+What to do: tgforge encodes every str it gets as valid UTF-8 (one it can't encode raises UnicodeEncodeError before any request), so the currency of an invoice arrived as JSON text written outside tgforge: results of answer_inline_query (or the result of save_prepared_inline_message, answer_web_app_query or answer_guest_query), passed as a str, e.g. made with json.dumps, whose InputInvoiceMessageContent currency holds a \uD800-\uDFFF escape that is not part of a pair, which the Bot API server decodes to invalid UTF-8. Pass InlineQueryResult objects, or a currency of plain text. For the currency of send_invoice or create_invoice_link, the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
 
 ```python
 class InvoiceCurrencyMustBeEncodedInUtf8(BadRequest)
@@ -294,7 +364,7 @@ class InvoiceCurrencyMustBeEncodedInUtf8(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “invoice description must be encoded in utf-8”: Telegram sends “Bad Request: invoice description must be encoded in UTF-8” (the error catalogue).
 
-What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in the description of send_invoice, create_invoice_link or an InputInvoiceMessageContent: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
+What to do: tgforge encodes every str it gets as valid UTF-8 (one it can't encode raises UnicodeEncodeError before any request), so the description of an invoice arrived as JSON text written outside tgforge: results of answer_inline_query (or the result of save_prepared_inline_message, answer_web_app_query or answer_guest_query), passed as a str, e.g. made with json.dumps, whose InputInvoiceMessageContent description holds a \uD800-\uDFFF escape that is not part of a pair, which the Bot API server decodes to invalid UTF-8. Pass InlineQueryResult objects, or a description of plain text. For the description of send_invoice or create_invoice_link, the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
 
 ```python
 class InvoiceDescriptionMustBeEncodedInUtf8(BadRequest)
@@ -314,7 +384,7 @@ class InvoiceMustBeNonEmpty(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “invoice photo url must be encoded in utf-8”: Telegram sends “Bad Request: invoice photo URL must be encoded in UTF-8” (the error catalogue).
 
-What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in the photo_url of send_invoice, create_invoice_link or an InputInvoiceMessageContent: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
+What to do: tgforge encodes every str it gets as valid UTF-8 (one it can't encode raises UnicodeEncodeError before any request), so the photo_url of an invoice arrived as JSON text written outside tgforge: results of answer_inline_query (or the result of save_prepared_inline_message, answer_web_app_query or answer_guest_query), passed as a str, e.g. made with json.dumps, whose InputInvoiceMessageContent photo_url holds a \uD800-\uDFFF escape that is not part of a pair, which the Bot API server decodes to invalid UTF-8. Pass InlineQueryResult objects, or a photo_url of plain text. For the photo_url of send_invoice or create_invoice_link, the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
 
 ```python
 class InvoicePhotoUrlMustBeEncodedInUtf8(BadRequest)
@@ -324,7 +394,7 @@ class InvoicePhotoUrlMustBeEncodedInUtf8(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “invoice provider data must be encoded in utf-8”: Telegram sends “Bad Request: invoice provider data must be encoded in UTF-8” (the error catalogue).
 
-What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in the provider_data of send_invoice, create_invoice_link or an InputInvoiceMessageContent: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
+What to do: tgforge encodes every str it gets as valid UTF-8 (one it can't encode raises UnicodeEncodeError before any request), so the provider_data of an invoice arrived as JSON text written outside tgforge: results of answer_inline_query (or the result of save_prepared_inline_message, answer_web_app_query or answer_guest_query), passed as a str, e.g. made with json.dumps, whose InputInvoiceMessageContent provider_data holds a \uD800-\uDFFF escape that is not part of a pair, which the Bot API server decodes to invalid UTF-8. Pass InlineQueryResult objects, or a provider_data of plain text. For the provider_data of send_invoice or create_invoice_link, the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
 
 ```python
 class InvoiceProviderDataMustBeEncodedInUtf8(BadRequest)
@@ -334,7 +404,7 @@ class InvoiceProviderDataMustBeEncodedInUtf8(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “invoice provider token must be encoded in utf-8”: Telegram sends “Bad Request: invoice provider token must be encoded in UTF-8” (the error catalogue).
 
-What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in the provider_token of send_invoice, create_invoice_link or an InputInvoiceMessageContent: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
+What to do: tgforge encodes every str it gets as valid UTF-8 (one it can't encode raises UnicodeEncodeError before any request), so the provider_token of an invoice arrived as JSON text written outside tgforge: results of answer_inline_query (or the result of save_prepared_inline_message, answer_web_app_query or answer_guest_query), passed as a str, e.g. made with json.dumps, whose InputInvoiceMessageContent provider_token holds a \uD800-\uDFFF escape that is not part of a pair, which the Bot API server decodes to invalid UTF-8. Pass InlineQueryResult objects, or a provider_token of plain text. For the provider_token of send_invoice or create_invoice_link, the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
 
 ```python
 class InvoiceProviderTokenMustBeEncodedInUtf8(BadRequest)
@@ -354,7 +424,7 @@ class InvoiceTermsOfServiceUrlMustBeEncodedInUtf8(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “invoice title must be encoded in utf-8”: Telegram sends “Bad Request: invoice title must be encoded in UTF-8” (the error catalogue).
 
-What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in the title of send_invoice, create_invoice_link or an InputInvoiceMessageContent: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
+What to do: tgforge encodes every str it gets as valid UTF-8 (one it can't encode raises UnicodeEncodeError before any request), so the title of an invoice arrived as JSON text written outside tgforge: results of answer_inline_query (or the result of save_prepared_inline_message, answer_web_app_query or answer_guest_query), passed as a str, e.g. made with json.dumps, whose InputInvoiceMessageContent title holds a \uD800-\uDFFF escape that is not part of a pair, which the Bot API server decodes to invalid UTF-8. Pass InlineQueryResult objects, or a title of plain text. For the title of send_invoice or create_invoice_link, the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
 
 ```python
 class InvoiceTitleMustBeEncodedInUtf8(BadRequest)
@@ -484,7 +554,7 @@ class LanguageMustBeEncodedInUtf8(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “last name must be encoded in utf-8”: Telegram sends “Bad Request: last name must be encoded in UTF-8” (the error catalogue).
 
-What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in the last_name of a contact: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
+What to do: tgforge encodes every str it gets as valid UTF-8 (one it can't encode raises UnicodeEncodeError before any request), so the last_name of a contact arrived as JSON text written outside tgforge: results of answer_inline_query (or the result of save_prepared_inline_message, answer_web_app_query or answer_guest_query) with an InlineQueryResultContact or InputContactMessageContent, passed as a str, e.g. made with json.dumps, whose last_name holds a \uD800-\uDFFF escape that is not part of a pair, which the Bot API server decodes to invalid UTF-8. Pass InlineQueryResult and InputContactMessageContent objects, or a last_name of plain text. For send_contact's own last_name, the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
 
 ```python
 class LastNameMustBeEncodedInUtf8(BadRequest)
@@ -514,7 +584,7 @@ class LimitMustBeNonNegative(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “limit must be positive”: Telegram sends “Bad Request: limit must be positive” (the error catalogue).
 
-What to do: tdlib got a limit of 0 or less for a list of its message queries; the Bot API server sets or clamps the limits it passes there itself, so a bot sees this only from a modified Bot API server; ask its operator.
+What to do: get_user_personal_chat_messages got a limit of 0 or less (the Bot API server turns a negative one into 0): pass limit=1-20.
 
 ```python
 class LimitMustBePositive(BadRequest)
@@ -524,7 +594,7 @@ class LimitMustBePositive(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “link preview url must be encoded in utf-8”: Telegram sends “Bad Request: link preview URL must be encoded in UTF-8” (the error catalogue).
 
-What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in link_preview_options.url: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
+What to do: tgforge encodes every str it gets as valid UTF-8 (one it can't encode raises UnicodeEncodeError before any request), so link_preview_options arrived as JSON text written outside tgforge: link_preview_options passed as a str, e.g. made with json.dumps, whose url holds a \uD800-\uDFFF escape that is not part of a pair, which the Bot API server decodes to invalid UTF-8. Pass a LinkPreviewOptions object, or a url of plain text.
 
 ```python
 class LinkPreviewUrlMustBeEncodedInUtf8(BadRequest)
@@ -674,158 +744,8 @@ class MaskPositionMustBeObject(CantParseMaskPosition)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “mathematical expression must be encoded in utf-8”: Telegram sends “Bad Request: mathematical expression must be encoded in UTF-8” (the error catalogue).
 
-What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in the expression of a RichTextMathematicalExpression or an InputRichBlockMathematicalExpression: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
+What to do: tgforge encodes every str it gets as valid UTF-8 (one it can't encode raises UnicodeEncodeError before any request), so the expression of a RichTextMathematicalExpression or an InputRichBlockMathematicalExpression arrived as JSON text written outside tgforge: the rich_message of send_rich_message, send_rich_message_draft, edit_message_text or edit_ephemeral_message_text, or results of answer_inline_query (or the result of save_prepared_inline_message, answer_web_app_query or answer_guest_query) with an InputRichMessageContent, passed as a str, e.g. made with json.dumps, whose expression holds a \uD800-\uDFFF escape that is not part of a pair, which the Bot API server decodes to invalid UTF-8. Pass InputRichMessage and InlineQueryResult objects, or a expression of plain text.
 
 ```python
 class MathematicalExpressionMustBeEncodedInUtf8(BadRequest)
-```
-
-## `MediaCaptionTooLong`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “media_caption_too_long”: Telegram sends “Bad Request: MEDIA_CAPTION_TOO_LONG” (the error catalogue).
-
-What to do: Telegram's servers found the media's caption over their limit (the Bot API documents 0-1024 characters after entities parsing): shorten caption, and send the rest with send_message after the media.
-
-```python
-class MediaCaptionTooLong(BadRequest)
-```
-
-## `MediaEmpty`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “media_empty”: Telegram sends “Bad Request: MEDIA_EMPTY” (the error catalogue).
-
-What to do: Telegram's servers found the media of the request empty or unusable: upload the file with InputFile, or check the file_id or URL you passed.
-
-```python
-class MediaEmpty(BadRequest)
-```
-
-## `MediaMustBeNonEmpty`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “media must be non-empty”: Telegram sends “Bad Request: media must be non-empty” (the error catalogue).
-
-What to do: An InputRichMessageMedia reached Telegram without its media: give each one an InputMediaPhoto, InputMediaVideo, InputMediaAnimation, InputMediaAudio, InputMediaDocument or InputMediaVoiceNote.
-
-```python
-class MediaMustBeNonEmpty(BadRequest)
-```
-
-## `MemberLimitCantBeSpecifiedForLinksRequiringAdministratorApproval`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “member limit can't be specified for links requiring administrator approval”: Telegram sends “Bad Request: member limit can't be specified for links requiring administrator approval” (the error catalogue).
-
-What to do: create_chat_invite_link or edit_chat_invite_link got member_limit together with creates_join_request=True: a link that needs an administrator's approval takes no member limit, so pass one of the two.
-
-```python
-class MemberLimitCantBeSpecifiedForLinksRequiringAdministratorApproval(BadRequest)
-```
-
-## `MemberListIsInaccessible`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “member list is inaccessible”: Telegram sends “Bad Request: member list is inaccessible” (the error catalogue).
-
-What to do: The bot may not see this chat's members (in a channel only administrators can, and a supergroup may hide its members): have an administrator make the bot one, then retry.
-
-```python
-class MemberListIsInaccessible(BadRequest)
-```
-
-## `MemberNotFound`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “member not found”: Telegram sends “Bad Request: member not found” (the error catalogue).
-
-What to do: tdlib did not find the member the request names in this chat: take the user_id from an update of that member, and see their current status in a chat_member update or with get_chat_member.
-
-```python
-class MemberNotFound(BadRequest)
-```
-
-## `MenuButtonHasUnsupportedType`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “can't parse menu button: …menubutton has unsupported type”, the text of `CantParseMenuButton` around “Bad Request: menuButton has unsupported type” (directly or inside another text it wraps), or that text alone (the error catalogue).
-
-What to do: The type of menu_button of set_chat_menu_button is none of "commands", "web_app" and "default". The MenuButton classes send their type themselves, so a hand-built dict or str was sent (bot.call()): pass MenuButtonCommands(), MenuButtonWebApp or MenuButtonDefault().
-
-```python
-class MenuButtonHasUnsupportedType(CantParseMenuButton)
-```
-
-## `MenuButtonMustBeObject`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “can't parse menu button: …menubutton must be an object”, the text of `CantParseMenuButton` around “Bad Request: menuButton must be an Object” (directly or inside another text it wraps), or that text alone (the error catalogue).
-
-What to do: menu_button of set_chat_menu_button is JSON but no object (a list, a number, a JSON string or a boolean). tgforge sends a MenuButton as an object but a str as it is, so a str holding other JSON or a value of another type was passed (bot.call()): pass MenuButtonCommands(), MenuButtonWebApp or MenuButtonDefault().
-
-```python
-class MenuButtonMustBeObject(CantParseMenuButton)
-```
-
-## `MenuButtonTextMustBeEncodedInUtf8`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “menu button text must be encoded in utf-8”: Telegram sends “Bad Request: menu button text must be encoded in UTF-8” (the error catalogue).
-
-What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in the text of a MenuButtonWebApp: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
-
-```python
-class MenuButtonTextMustBeEncodedInUtf8(BadRequest)
-```
-
-## `MenuButtonTextMustBeNonEmpty`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “menu button text must be non-empty”: Telegram sends “Bad Request: menu button text must be non-empty” (the error catalogue).
-
-What to do: The MenuButtonWebApp of set_chat_menu_button has an empty text: give it the text shown on the button, or pass MenuButtonDefault or MenuButtonCommands instead.
-
-```python
-class MenuButtonTextMustBeNonEmpty(BadRequest)
-```
-
-## `MenuButtonUrlMustBeEncodedInUtf8`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “menu button url must be encoded in utf-8”: Telegram sends “Bad Request: menu button URL must be encoded in UTF-8” (the error catalogue).
-
-What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in web_app.url of a MenuButtonWebApp: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
-
-```python
-class MenuButtonUrlMustBeEncodedInUtf8(BadRequest)
-```
-
-## `MenuButtonWebAppError`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “menu button web app”: Telegram sends “Bad Request: menu button Web App …” (the error catalogue).
-
-What to do: The web_app.url of set_chat_menu_button's MenuButtonWebApp is not a valid HTTPS URL (the rest of the text says why): give the Mini App's https:// URL with a full host name.
-
-```python
-class MenuButtonWebAppError(BadRequest)
-```
-
-## `MessageAutoDeleteTimeCantBeNegative`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “message auto-delete time can't be negative”: Telegram sends “Bad Request: message auto-delete time can't be negative” (the error catalogue).
-
-What to do: Only tdlib's setChatMessageAutoDeleteTime gives this (a negative auto-delete timer), and no Bot API method sets a chat's timer: seen from a bot, the Bot API server in use is a modified one; ask its operator.
-
-```python
-class MessageAutoDeleteTimeCantBeNegative(BadRequest)
-```
-
-## `MessageAutoDeleteTimeInChatCantBeChanged`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “message auto-delete time in the chat can't be changed”: Telegram sends “Bad Request: message auto-delete time in the chat can't be changed” (the error catalogue).
-
-What to do: tdlib was asked to change the message auto-delete time of a chat where it can't be changed; no Bot API method sets it (ChatFullInfo.message_auto_delete_time only shows it), so a bot sees this only from a modified Bot API server; ask its operator.
-
-```python
-class MessageAutoDeleteTimeInChatCantBeChanged(BadRequest)
-```
-
-## `MessageCantBeDeleted`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “message can't be deleted”.
-
-What to do: The message is too old to delete (48 hours for most messages) or the bot lacks the can_delete_messages administrator right in this chat; see deleteMessage.
-
-```python
-class MessageCantBeDeleted(BadRequest)
 ```

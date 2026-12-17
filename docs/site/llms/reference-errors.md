@@ -96,7 +96,7 @@ class AdministratorListIsInaccessible(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “aggressive anti-spam checks can be enabled in supergroups only”: Telegram sends “Bad Request: aggressive anti-spam checks can be enabled in supergroups only” (the error catalogue).
 
-What to do: tdlib was asked to turn on aggressive anti-spam checks outside a supergroup; no Bot API method turns them on, so a bot sees this only from a modified Bot API server; ask its operator.
+What to do: tdlib was asked to turn on aggressive anti-spam checks outside a supergroup; only user accounts change these settings and tdlib refuses those requests to bots first, so no Bot API method is known to cause it.
 
 ```python
 class AggressiveAntiSpamChecksCanBeEnabledInSupergroups(BadRequest)
@@ -106,7 +106,7 @@ class AggressiveAntiSpamChecksCanBeEnabledInSupergroups(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “aggressive anti-spam checks can't be enabled in broadcast supergroups”: Telegram sends “Bad Request: aggressive anti-spam checks can't be enabled in broadcast supergroups” (the error catalogue).
 
-What to do: tdlib was asked to turn on aggressive anti-spam checks in a channel, which can't have them; no Bot API method turns them on, so a bot sees this only from a modified Bot API server; ask its operator.
+What to do: tdlib was asked to turn on aggressive anti-spam checks in a channel, which can't have them; only user accounts change these settings and tdlib refuses those requests to bots first, so no Bot API method is known to cause it.
 
 ```python
 class AggressiveAntiSpamChecksCantBeEnabledInBroadcast(BadRequest)
@@ -116,7 +116,7 @@ class AggressiveAntiSpamChecksCantBeEnabledInBroadcast(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “anchor name must be encoded in utf-8”: Telegram sends “Bad Request: anchor name must be encoded in UTF-8” (the error catalogue).
 
-What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in an anchor name (RichTextAnchor.name, RichTextAnchorLink.anchor_name or InputRichBlockAnchor.name): the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
+What to do: tgforge encodes every str it gets as valid UTF-8 (one it can't encode raises UnicodeEncodeError before any request), so an anchor name arrived as JSON text written outside tgforge: the rich_message of send_rich_message, send_rich_message_draft, edit_message_text or edit_ephemeral_message_text, or results of answer_inline_query (or the result of save_prepared_inline_message, answer_web_app_query or answer_guest_query) with an InputRichMessageContent, passed as a str, e.g. made with json.dumps, whose RichTextAnchor.name, RichTextAnchorLink.anchor_name or InputRichBlockAnchor.name holds a \uD800-\uDFFF escape that is not part of a pair, which the Bot API server decodes to invalid UTF-8. Pass InputRichMessage and InlineQueryResult objects, or an anchor name of plain text.
 
 ```python
 class AnchorNameMustBeEncodedInUtf8(BadRequest)
@@ -186,7 +186,7 @@ class AudioMustBeNonEmpty(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “audio performer must be encoded in utf-8”: Telegram sends “Bad Request: audio performer must be encoded in UTF-8” (the error catalogue).
 
-What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in the performer of send_audio or InputMediaAudio: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
+What to do: tgforge encodes every str it gets as valid UTF-8 (one it can't encode raises UnicodeEncodeError before any request), so the performer of an InputMediaAudio arrived as JSON text written outside tgforge: media of send_media_group, edit_message_media or another method taking an InputMediaAudio passed as a str, e.g. made with json.dumps, whose performer holds a \uD800-\uDFFF escape that is not part of a pair, which the Bot API server decodes to invalid UTF-8. Pass InputMediaAudio objects, or a performer of plain text. For send_audio's own performer, the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
 
 ```python
 class AudioPerformerMustBeEncodedInUtf8(BadRequest)
@@ -196,7 +196,7 @@ class AudioPerformerMustBeEncodedInUtf8(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “audio title must be encoded in utf-8”: Telegram sends “Bad Request: audio title must be encoded in UTF-8” (the error catalogue).
 
-What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in the title of send_audio or InputMediaAudio: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
+What to do: tgforge encodes every str it gets as valid UTF-8 (one it can't encode raises UnicodeEncodeError before any request), so the title of an InputMediaAudio arrived as JSON text written outside tgforge: media of send_media_group, edit_message_media or another method taking an InputMediaAudio passed as a str, e.g. made with json.dumps, whose title holds a \uD800-\uDFFF escape that is not part of a pair, which the Bot API server decodes to invalid UTF-8. Pass InputMediaAudio objects, or a title of plain text. For send_audio's own title, the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
 
 ```python
 class AudioTitleMustBeEncodedInUtf8(BadRequest)
@@ -226,7 +226,7 @@ class BadRequest(TelegramError)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “the basic group is too small”: Telegram sends “Bad Request: the basic group is too small” (the error catalogue).
 
-What to do: tdlib refused to hide the members of a basic group or turn on its aggressive anti-spam checks, as the group is too small for it; no Bot API method changes those settings, so a bot sees this only from a modified Bot API server; ask its operator.
+What to do: tdlib checks whether a basic group is big enough for hidden members or aggressive anti-spam checks only to fill flags of its full info and passes this error to no request, so the Bot API never returns it.
 
 ```python
 class BasicGroupIsTooSmall(BadRequest)
@@ -236,7 +236,7 @@ class BasicGroupIsTooSmall(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “basic group not found”: Telegram sends “Bad Request: basic group not found” (the error catalogue).
 
-What to do: tdlib did not know the basic group of a request about hiding members or aggressive anti-spam, settings only user accounts change; the Bot API's methods never cause it: seen from a bot, the Bot API server in use is a modified one; ask its operator.
+What to do: tdlib checks a basic group's hidden members and aggressive anti-spam settings only to fill flags of its full info and passes this error to no request, so the Bot API never returns it.
 
 ```python
 class BasicGroupNotFound(BadRequest)
@@ -246,7 +246,7 @@ class BasicGroupNotFound(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “block is not allowed”: Telegram sends “Bad Request: block is not allowed” (the error catalogue).
 
-What to do: Telegram found a block where only inline rich text may stand, e.g. a block tag such as <tg-math-block> inside a heading, a table cell, a caption or a button of the html or markdown: move it to the top level of the message or into a block that holds blocks.
+What to do: tdlib got an icon or diff rich text (richTextIcon, richTextDiff), which it takes only from Telegram; the Bot API server never builds them, so a bot sees this only from a modified Bot API server; ask its operator.
 
 ```python
 class BlockIsNotAllowed(BadRequest)
@@ -396,7 +396,7 @@ class BotUsernameMustBeEmptyForLoginUrlButtonsInRich(CantParseInputRichBlock)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “bots can't send scheduled messages”: Telegram sends “Bad Request: bots can't send scheduled messages” (the error catalogue).
 
-What to do: Bots cannot schedule messages: keep the schedule on your side (a job queue, cron or asyncio timer) and send the message when it is due.
+What to do: tdlib got a scheduling state for a bot's message; the Bot API server sends every message without one, so a bot sees this only from a modified Bot API server; ask its operator. To send later, keep the schedule on your side (a job queue or timer) and send when it is due.
 
 ```python
 class BotsCantSendScheduledMessages(BadRequest)
@@ -446,7 +446,7 @@ class ButtonInChannelChat(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “button must be non-empty”: Telegram sends “Bad Request: button must be non-empty” (the error catalogue).
 
-What to do: A button of the rich message is missing (a RichTextButton without button, or an empty item of InputRichBlockButtons.buttons): give each a RichMessageButton with text and one action field, such as url.
+What to do: tdlib got a null button in a rich message; the Bot API server builds every RichMessageButton itself (a missing one gets "InlineButton must be an Object"), so a bot sees this only from a modified Bot API server; ask its operator.
 
 ```python
 class ButtonMustBeNonEmpty(BadRequest)
@@ -506,7 +506,7 @@ class CantAccessChat(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't access the chat to copy message from”: Telegram sends “Bad Request: can't access the chat to copy message from” (the error catalogue).
 
-What to do: The from_chat_id of copy_message names a chat the bot can't access any more (it left or was removed, or the chat is private): copy only from chats the bot is still in.
+What to do: The from_chat_id of a copy_message sent as an ephemeral message (ephemeral_message_parameters with receiver_user_id, only through bot.call()) names a chat the bot can't access (it left or was removed): copy only from chats the bot is still in. An ordinary copy_message gives CantAccessChatToForwardMessagesFrom instead.
 
 ```python
 class CantAccessChatToCopyMessageFrom(BadRequest)
@@ -516,7 +516,7 @@ class CantAccessChatToCopyMessageFrom(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't access the chat to forward messages from”: Telegram sends “Bad Request: can't access the chat to forward messages from” (the error catalogue).
 
-What to do: The from_chat_id of forward_message, forward_messages or copy_messages names a chat the bot can't access (it left or was removed, or the chat is private): forward only from chats the bot is still in.
+What to do: The from_chat_id of forward_message, forward_messages, copy_message or copy_messages names a chat the bot can't access (it left or was removed, or the chat is private): forward or copy only from chats the bot is still in.
 
 ```python
 class CantAccessChatToForwardMessagesFrom(BadRequest)
@@ -596,7 +596,7 @@ class CantAddChatsAsChatMembers(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't add a local message to the chat”: Telegram sends “Bad Request: can't add a local message to the chat” (the error catalogue).
 
-What to do: tdlib was asked to add a local message (one kept on this device only) to a chat that can't take it; no Bot API method adds local messages, so a bot sees this only from a modified Bot API server; ask its operator.
+What to do: tdlib was asked to add a local message to a channel's direct messages chat, which can't take one; only user accounts add local messages and tdlib refuses that request to bots first, so no Bot API method is known to cause it.
 
 ```python
 class CantAddLocalMessageToChat(BadRequest)
@@ -606,7 +606,7 @@ class CantAddLocalMessageToChat(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't add a local message with the specified content”: Telegram sends “Bad Request: can't add a local message with the specified content” (the error catalogue).
 
-What to do: Only tdlib's addLocalMessage gives this (content it does not store as a local message), and the Bot API's methods never call it: seen from a bot, the Bot API server in use is a modified one; ask its operator.
+What to do: tdlib got content it does not store as a local message (one kept on this device only); only user accounts add local messages (tdlib refuses a bot first), so no Bot API method is known to cause it.
 
 ```python
 class CantAddLocalMessageWithSpecifiedContent(BadRequest)
@@ -616,7 +616,7 @@ class CantAddLocalMessageWithSpecifiedContent(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't add local message without content”: Telegram sends “Bad Request: can't add local message without content” (the error catalogue).
 
-What to do: Only tdlib's addLocalMessage gives this (a local message without content), and the Bot API's methods never call it: seen from a bot, the Bot API server in use is a modified one; ask its operator.
+What to do: tdlib got a local message (one kept on this device only) without content; only user accounts add local messages (tdlib refuses a bot first), so no Bot API method is known to cause it.
 
 ```python
 class CantAddLocalMessageWithoutContent(BadRequest)
@@ -666,7 +666,7 @@ class CantChangeChannelChatPermissions(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't change chat photo”: Telegram sends “Bad Request: can't change chat photo” (the error catalogue).
 
-What to do: tdlib does not change the photo of this kind of chat: set_chat_photo works for groups, supergroups and channels (a private chat gives CantChangePrivateChatPhoto); check that chat_id names one of those.
+What to do: set_chat_photo or delete_chat_photo got the chat_id of a channel's direct messages chat (Chat.is_direct_messages), which has no photo of its own: change the photo of its parent channel (ChatFullInfo.parent_chat) instead.
 
 ```python
 class CantChangeChatPhoto(BadRequest)
@@ -756,7 +756,7 @@ class CantChangePrivateChatTitle(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't copy message”: Telegram sends “Bad Request: can't copy message” (the error catalogue).
 
-What to do: Telegram does not allow this message to be copied: service messages, paid media, giveaways, giveaway winners, invoices and widget messages never are; check the kind of the Message before calling copy_message, or send its content anew with the matching send_* method.
+What to do: tdlib can't copy this message into an ephemeral message: copy_message or forward_message through bot.call() with ephemeral_message_parameters naming receiver_user_id. Service messages, paid media, giveaways, giveaway winners, invoices, widget messages, self-destructing media and a quiz whose correct answers the bot doesn't know never are; an ordinary copy_message answers "The message can't be copied" instead.
 
 ```python
 class CantCopyMessage(BadRequest)
@@ -766,7 +766,7 @@ class CantCopyMessage(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't copy message content”: Telegram sends “Bad Request: can't copy message content” (the error catalogue).
 
-What to do: The message was found but its content cannot be duplicated, as a quiz poll whose correct_option_ids are not known to the bot (it did not send the quiz): rebuild such a quiz with send_poll instead of copying it.
+What to do: tdlib found the message but could not rebuild its content for an ephemeral copy (copy_message or forward_message through bot.call() with ephemeral_message_parameters naming receiver_user_id), as a story whose poster's chat the bot can't reach: send such content anew with the matching send_* method.
 
 ```python
 class CantCopyMessageContent(BadRequest)
@@ -826,7 +826,7 @@ class CantEditChatAdministrators(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't edit chat owner”: Telegram sends “Bad Request: can't edit chat owner” (the error catalogue).
 
-What to do: tdlib refused to change the member record of the chat's owner, which a bot can't change: leave the user whose status is ChatMemberOwner out of the member methods.
+What to do: A member method named the owner (ChatMemberOwner) in a channel's direct messages chat (Chat.is_direct_messages), where the owner's record can't be changed: leave that user out of the member methods there.
 
 ```python
 class CantEditChatOwner(BadRequest)
@@ -836,7 +836,7 @@ class CantEditChatOwner(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't edit live location in scheduled message”: Telegram sends “Bad Request: can't edit live location in scheduled message” (the error catalogue).
 
-What to do: Only a scheduled live location message gives this, and bots can't schedule messages, so the Bot API's methods never cause it: seen from a bot, the Bot API server in use is a modified one; ask its operator.
+What to do: tdlib refuses to edit the live location of a scheduled message; only user accounts schedule messages (tdlib refuses a bot first, and the Bot API server names no scheduled message), so no Bot API method is known to cause it.
 
 ```python
 class CantEditLiveLocationInScheduledMessage(BadRequest)
@@ -846,7 +846,7 @@ class CantEditLiveLocationInScheduledMessage(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't edit message without new content”: Telegram sends “Bad Request: can't edit message without new content” (the error catalogue).
 
-What to do: An edit carried no new content: edit_message_text needs the new text; to change only the keyboard, call edit_message_reply_markup instead.
+What to do: tdlib got an edit without new content; the Bot API server always passes the new text, media or caption of an edit (it refuses a missing one itself), so a bot sees this only from a modified Bot API server; ask its operator.
 
 ```python
 class CantEditMessageWithoutNewContent(BadRequest)
@@ -910,34 +910,4 @@ What to do: The message to copy was no longer there when the copy was made, most
 
 ```python
 class CantFindMessageToCopy(BadRequest)
-```
-
-## `CantFindPhoto`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “can't find the photo”: Telegram sends “Bad Request: can't find the photo” (the error catalogue).
-
-What to do: Only making a previous profile photo of a user account the main one again gives this (tdlib could not refresh its file); the Bot API's methods only upload new profile photos, so a bot sees it only from a modified Bot API server; ask its operator.
-
-```python
-class CantFindPhoto(BadRequest)
-```
-
-## `CantFindRealFilePath`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “can't find real file path”: Telegram sends “Bad Request: can't find real file path” (the error catalogue).
-
-What to do: The Bot API server found no file at the local path it was given, e.g. a file:// URI given to a local Bot API server: the path must exist on the server's machine (not the bot's), or upload the file with InputFile.
-
-```python
-class CantFindRealFilePath(BadRequest)
-```
-
-## `CantForceQuizModeAndRegularPollSimultaneously`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “can't force quiz mode and regular poll simultaneously”: Telegram sends “Bad Request: can't force quiz mode and regular poll simultaneously” (the error catalogue).
-
-What to do: tdlib got a request_poll button that asks for quizzes and regular polls only at once; the Bot API server builds it from KeyboardButtonPollType.type, which picks at most one of them, so a bot sees this only from a modified Bot API server; ask its operator.
-
-```python
-class CantForceQuizModeAndRegularPollSimultaneously(BadRequest)
 ```

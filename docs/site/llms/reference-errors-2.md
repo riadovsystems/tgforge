@@ -1,10 +1,40 @@
 # Errors (2)
 
+## `CantFindPhoto`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't find the photo”: Telegram sends “Bad Request: can't find the photo” (the error catalogue).
+
+What to do: Only making a previous profile photo of a user account the main one again gives this (tdlib could not refresh its file); tdlib refuses a previous photo from a bot first, so no Bot API method is known to cause it.
+
+```python
+class CantFindPhoto(BadRequest)
+```
+
+## `CantFindRealFilePath`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't find real file path”: Telegram sends “Bad Request: can't find real file path” (the error catalogue).
+
+What to do: The Bot API server found no file at the local path it was given, e.g. a file:// URI given to a local Bot API server: the path must exist on the server's machine (not the bot's), or upload the file with InputFile.
+
+```python
+class CantFindRealFilePath(BadRequest)
+```
+
+## `CantForceQuizModeAndRegularPollSimultaneously`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't force quiz mode and regular poll simultaneously”: Telegram sends “Bad Request: can't force quiz mode and regular poll simultaneously” (the error catalogue).
+
+What to do: tdlib got a request_poll button that asks for quizzes and regular polls only at once; the Bot API server builds it from KeyboardButtonPollType.type, which picks at most one of them, so a bot sees this only from a modified Bot API server; ask its operator.
+
+```python
+class CantForceQuizModeAndRegularPollSimultaneously(BadRequest)
+```
+
 ## `CantForceVideoProcessing`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't force video processing”: Telegram sends “Bad Request: can't force video processing” (the error catalogue).
 
-What to do: Waiting for a video to be processed before posting is a scheduling option of user accounts: a bot sends the video right away, without any scheduling state.
+What to do: tdlib got a request to wait for video processing before posting, a scheduling option of user accounts; the Bot API server sends every message without a scheduling state, so a bot sees this only from a modified Bot API server; ask its operator.
 
 ```python
 class CantForceVideoProcessing(BadRequest)
@@ -24,7 +54,7 @@ class CantForwardMessagesAsBusiness(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't forward messages to a specific message thread”: Telegram sends “Bad Request: can't forward messages to a specific message thread” (the error catalogue).
 
-What to do: message_thread_id was given for a chat where forwarding into a thread is not possible: pass it only for a topic of a forum supergroup or of a bot's private chat with topics, and leave it out for any other chat.
+What to do: tdlib got a message thread to forward into where it takes none; the Bot API server passes message_thread_id to forwards only for topics, so a bot sees this only from a modified Bot API server; ask its operator.
 
 ```python
 class CantForwardMessagesToSpecificMessageThread(BadRequest)
@@ -34,7 +64,7 @@ class CantForwardMessagesToSpecificMessageThread(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't forward negative number of messages”: Telegram sends “Bad Request: can't forward negative number of messages” (the error catalogue).
 
-What to do: tdlib was asked to add a member to a basic group with a negative number of earlier messages to show them; the Bot API's methods never add members, so a bot sees this only from a modified Bot API server; ask its operator.
+What to do: tdlib was asked to add a member to a basic group with a negative number of earlier messages to show them; only user accounts add members that way and tdlib refuses that request to bots first, so no Bot API method is known to cause it.
 
 ```python
 class CantForwardNegativeNumberOfMessages(BadRequest)
@@ -44,7 +74,7 @@ class CantForwardNegativeNumberOfMessages(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't forward scheduled messages”: Telegram sends “Bad Request: can't forward scheduled messages” (the error catalogue).
 
-What to do: A message of message_ids is a scheduled one, not posted yet: only sent messages can be forwarded, so forward it after it is posted, with the id of the posted message.
+What to do: tdlib got a scheduled message's id to forward; the Bot API server turns every message_id into an ordinary message's id, never a scheduled one's, so a bot sees this only from a modified Bot API server; ask its operator.
 
 ```python
 class CantForwardScheduledMessages(BadRequest)
@@ -94,7 +124,7 @@ class CantLeaveChannelDirectMessagesChatsLeaveParentChatInstead(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't leave private chats”: Telegram sends “Bad Request: can't leave private chats” (the error catalogue).
 
-What to do: tdlib refused to leave a private chat while deleting a chat folder together with its chats, a user-only feature; the Bot API's methods never cause this (leave_chat for a private chat fails with ChatMemberStatusCantBeChangedInPrivateChats), so a bot sees this only from a modified Bot API server; ask its operator.
+What to do: tdlib refused to leave a private chat while deleting a chat folder together with its chats, a request of user accounts that tdlib refuses to bots first (leave_chat for a private chat fails with ChatMemberStatusCantBeChangedInPrivateChats), so no Bot API method is known to cause it.
 
 ```python
 class CantLeavePrivateChats(BadRequest)
@@ -686,34 +716,4 @@ What to do: button of save_prepared_keyboard_button is JSON but no valid Keyboar
 
 ```python
 class CantParsePreparedKeyboardButton(BadRequest)
-```
-
-## `CantParsePricesJsonObject`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “can't parse prices json object”: Telegram sends “Bad Request: can't parse prices JSON object” (the error catalogue).
-
-What to do: prices of send_invoice or create_invoice_link is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass a list of LabeledPrice objects.
-
-```python
-class CantParsePricesJsonObject(BadRequest)
-```
-
-## `CantParseReactionType`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “can't parse reactiontype: ”: Telegram sends “Bad Request: can't parse ReactionType: …” (the error catalogue).
-
-What to do: An item of reaction of set_message_reaction is no valid ReactionType; the text after the colon says why: no JSON object, or no emoji or custom_emoji_id (a type other than emoji and custom_emoji raises its subclass InvalidReactionTypeSpecified). Pass ReactionTypeEmoji or ReactionTypeCustomEmoji. The reaction_type of a suggested reaction story area comes inside "Can't parse InputStoryArea: …" and raises CantParseInputStoryArea for every reason, the outermost wrapper.
-
-```python
-class CantParseReactionType(BadRequest)
-```
-
-## `CantParseReactionTypesJsonObject`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “can't parse reaction types json object”: Telegram sends “Bad Request: can't parse reaction types JSON object” (the error catalogue).
-
-What to do: reaction of set_message_reaction is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass a list of ReactionType objects (ReactionTypeEmoji, ReactionTypeCustomEmoji, …), not a bare emoji str.
-
-```python
-class CantParseReactionTypesJsonObject(BadRequest)
 ```

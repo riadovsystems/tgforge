@@ -1,5 +1,35 @@
 # Errors (3)
 
+## `CantParsePricesJsonObject`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't parse prices json object”: Telegram sends “Bad Request: can't parse prices JSON object” (the error catalogue).
+
+What to do: prices of send_invoice or create_invoice_link is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass a list of LabeledPrice objects.
+
+```python
+class CantParsePricesJsonObject(BadRequest)
+```
+
+## `CantParseReactionType`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't parse reactiontype: ”: Telegram sends “Bad Request: can't parse ReactionType: …” (the error catalogue).
+
+What to do: An item of reaction of set_message_reaction is no valid ReactionType; the text after the colon says why: no JSON object, or no emoji or custom_emoji_id (a type other than emoji and custom_emoji raises its subclass InvalidReactionTypeSpecified). Pass ReactionTypeEmoji or ReactionTypeCustomEmoji. The reaction_type of a suggested reaction story area comes inside "Can't parse InputStoryArea: …" and raises CantParseInputStoryArea for every reason, the outermost wrapper.
+
+```python
+class CantParseReactionType(BadRequest)
+```
+
+## `CantParseReactionTypesJsonObject`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “can't parse reaction types json object”: Telegram sends “Bad Request: can't parse reaction types JSON object” (the error catalogue).
+
+What to do: reaction of set_message_reaction is not valid JSON; tgforge encodes its types as valid JSON but sends a str as it is, so a str that is no JSON text was passed: pass a list of ReactionType objects (ReactionTypeEmoji, ReactionTypeCustomEmoji, …), not a bare emoji str.
+
+```python
+class CantParseReactionTypesJsonObject(BadRequest)
+```
+
 ## `CantParseReplyKeyboardButton`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't parse keyboardbutton: ”: Telegram sends “Bad Request: can't parse KeyboardButton: …” (the error catalogue).
@@ -276,7 +306,7 @@ class CantReturnToKickedFromChat(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't schedule messages in channel direct messages chats”: Telegram sends “Bad Request: can't schedule messages in channel direct messages chats” (the error catalogue).
 
-What to do: Messages to a channel's direct messages chat cannot be scheduled: send them at once, with direct_messages_topic_id naming the topic.
+What to do: tdlib refuses to schedule a message to a channel's direct messages chat; only user accounts schedule messages (the Bot API server sends none, and tdlib refuses a bot's schedule first), so no Bot API method is known to cause it.
 
 ```python
 class CantScheduleMessagesInChannelDirectMessagesChats(BadRequest)
@@ -286,7 +316,7 @@ class CantScheduleMessagesInChannelDirectMessagesChats(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't schedule paid messages”: Telegram sends “Bad Request: can't schedule paid messages” (the error catalogue).
 
-What to do: A message that costs Stars to send cannot be scheduled: send it when it is due, paying its price then.
+What to do: tdlib refuses to schedule a message that costs Stars to send; only user accounts schedule messages (the Bot API server sends none, and tdlib refuses a bot's schedule first), so no Bot API method is known to cause it.
 
 ```python
 class CantSchedulePaidMessages(BadRequest)
@@ -296,7 +326,7 @@ class CantSchedulePaidMessages(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't scheduled till online messages in chat with self”: Telegram sends “Bad Request: can't scheduled till online messages in chat with self” (the error catalogue).
 
-What to do: "Send when online" has no meaning in a chat with oneself, and bots cannot schedule anyway: drop the scheduling and send the message directly.
+What to do: tdlib refuses "send when online" in a chat with oneself; only user accounts schedule messages (the Bot API server sends none, and tdlib refuses a bot's schedule first), so no Bot API method is known to cause it.
 
 ```python
 class CantScheduledTillOnlineMessagesInChatWithSelf(BadRequest)
@@ -326,7 +356,7 @@ class CantSendEncryptedFile(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't send message without content”: Telegram sends “Bad Request: can't send message without content” (the error catalogue).
 
-What to do: The send request carried no content at all: fill the method's content parameter (the text of send_message, the file of send_photo, ...) with a real value, not None.
+What to do: tdlib got a send without content; the Bot API server builds the content of every message it sends (or answers with its own error for a missing parameter), so a bot sees this only from a modified Bot API server; ask its operator.
 
 ```python
 class CantSendMessageWithoutContent(BadRequest)
@@ -336,7 +366,7 @@ class CantSendMessageWithoutContent(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't send scheduled live location messages”: Telegram sends “Bad Request: can't send scheduled live location messages” (the error catalogue).
 
-What to do: A live location cannot be scheduled: send it when sharing should start, with live_period, then move it with edit_message_live_location.
+What to do: tdlib refuses to schedule a live location; only user accounts schedule messages (the Bot API server sends none, and tdlib refuses a bot's schedule first), so no Bot API method is known to cause it.
 
 ```python
 class CantSendScheduledLiveLocationMessages(BadRequest)
@@ -346,7 +376,7 @@ class CantSendScheduledLiveLocationMessages(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't send scheduled self-destructing messages”: Telegram sends “Bad Request: can't send scheduled self-destructing messages” (the error catalogue).
 
-What to do: A self-destructing (view-once or timed) message cannot be scheduled: send it at the moment it is meant to be viewed.
+What to do: tdlib refuses to schedule a self-destructing (view-once or timed) message; only user accounts schedule messages (tdlib refuses a bot's schedule first), and the Bot API server sets no self-destruct timer, so no Bot API method is known to cause it.
 
 ```python
 class CantSendScheduledSelfDestructingMessages(BadRequest)
@@ -406,7 +436,7 @@ class CantSetSupergroupStickerSet(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't unpin all messages”: Telegram sends “Bad Request: can't unpin all messages” (the error catalogue).
 
-What to do: Telegram refused to unpin every message of this chat or topic at once: unpin them one by one with unpin_chat_message and a message_id, after checking that the bot may pin messages there.
+What to do: tdlib could not write to the chat or topic to unpin all its messages: the bot lost access to it (it was removed, or the chat is gone), and unpin_chat_message would fail the same way; check that the bot is still a member.
 
 ```python
 class CantUnpinAllMessages(BadRequest)
@@ -436,7 +466,7 @@ class CantUpdatePinnedMessage(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't upload audio file: empty file”: Telegram sends “Bad Request: can't upload audio file: empty file” (the error catalogue).
 
-What to do: Telegram found the uploaded audio file empty: check that the file or bytes you pass as InputFile hold the audio, and seek(0) a stream that was read before.
+What to do: Only uploading music for a story or a user's saved music gives this (Telegram answered with no document); the Bot API server never sends story music, so a bot sees this only from a modified Bot API server; ask its operator.
 
 ```python
 class CantUploadAudioFileEmptyFile(BadRequest)
@@ -446,7 +476,7 @@ class CantUploadAudioFileEmptyFile(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't upload audio file: wrong file type”: Telegram sends “Bad Request: can't upload audio file: wrong file type” (the error catalogue).
 
-What to do: Telegram found the uploaded file not to be an audio file: send an audio file (such as MP3 or M4A) here, and a file of another kind with send_document.
+What to do: Only uploading music for a story or a user's saved music gives this (Telegram's answer is no audio file); the Bot API server never sends story music, so a bot sees this only from a modified Bot API server; ask its operator.
 
 ```python
 class CantUploadAudioFileWrongFileType(BadRequest)
@@ -506,7 +536,7 @@ class CantUseEmptyStartParameter(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't use encrypted file”: Telegram sends “Bad Request: can't use encrypted file” (the error catalogue).
 
-What to do: The file given is an encrypted one (of a secret chat or Telegram Passport), which can't be sent this way: pass the file_id of an ordinary file, or upload the decrypted file with InputFile.
+What to do: tdlib refused an encrypted file (of a secret chat or of Telegram Passport) for a sticker or a business message; tdlib refuses the file_id of such a file earlier, for its file type (CantUseFileOfType), so this is not expected: pass the file_id of a file the bot got in a Message or uploaded itself.
 
 ```python
 class CantUseEncryptedFile(BadRequest)
@@ -526,7 +556,7 @@ class CantUseFileOfType(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't use forwarded message”: Telegram sends “Bad Request: can't use forwarded message” (the error catalogue).
 
-What to do: tdlib got a forwarded message as content without a copy request, which the Bot API's own methods never send: send the content with copy_message or the matching send_* method.
+What to do: forward_message got ephemeral_message_parameters naming receiver_user_id (only through bot.call(), as tgforge's forward_message doesn't take them), and an ephemeral message can't be a forward: drop them, or send an ephemeral copy with copy_message.
 
 ```python
 class CantUseForwardedMessage(BadRequest)
@@ -556,7 +586,7 @@ class CantUseInputFileId(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't use inputfileremote”: Telegram sends “Bad Request: can't use inputFileRemote” (the error catalogue).
 
-What to do: Telegram needs a new upload here and was given a file_id or an HTTP URL (both reach it as a remote file): download the file if needed and pass its contents as InputFile.
+What to do: tdlib got a file_id or URL where it needs a new upload (a chat or profile photo); the Bot API server refuses a file_id or URL there itself ("Photo must be uploaded as an InputFile"), so a bot sees this only from a modified Bot API server; ask its operator.
 
 ```python
 class CantUseInputFileRemote(BadRequest)
@@ -586,7 +616,7 @@ class CantUseMessageEffectsInChat(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't use message effects in the method”: Telegram sends “Bad Request: can't use message effects in the method” (the error catalogue).
 
-What to do: This method cannot attach a message effect (forwards and copies keep none of their own): send the content with a send_* method that takes message_effect_id, or drop the effect.
+What to do: message_effect_id went to forward_messages or copy_messages, which can't attach an effect to several messages; tgforge's methods don't take it there, so it came through bot.call(): forward or copy the one message with forward_message or copy_message, which take message_effect_id, or leave the effect out.
 
 ```python
 class CantUseMessageEffectsInMethod(BadRequest)
@@ -626,7 +656,7 @@ class CantUseWebFile(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't use web file as an audio”: Telegram sends “Bad Request: can't use web file as an audio” (the error catalogue).
 
-What to do: An HTTP URL was given as an audio file where Telegram needs one stored on its servers (send_audio itself takes URLs): upload with InputFile or pass a file_id.
+What to do: Only uploading music for a story or a user's saved music gives this (a URL as the audio); the Bot API server never sends story music, so a bot sees this only from a modified Bot API server; ask its operator.
 
 ```python
 class CantUseWebFileAsAudio(BadRequest)
@@ -656,7 +686,7 @@ class CantUseWebPhotoAsPreview(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “can't use web photo as profile photo”: Telegram sends “Bad Request: can't use web photo as profile photo” (the error catalogue).
 
-What to do: An HTTP URL was given as a chat or profile photo: set_chat_photo and the InputProfilePhoto types of set_my_profile_photo and set_business_account_profile_photo take only a new upload, so download the image and pass it as InputFile.
+What to do: tdlib got a web file as a new chat or profile photo; the Bot API server takes only a new upload there (a URL or file_id gets "Photo must be uploaded as an InputFile" first), so a bot sees this only from a modified Bot API server; ask its operator.
 
 ```python
 class CantUseWebPhotoAsProfilePhoto(BadRequest)
@@ -726,7 +756,7 @@ class ChannelMonoforumUnsupported(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “channel post can't have user as a sender”: Telegram sends “Bad Request: channel post can't have user as a sender” (the error catalogue).
 
-What to do: tdlib got a local channel post with a user as its sender; the Bot API's methods never add local messages: seen from a bot, the Bot API server in use is a modified one; ask its operator.
+What to do: tdlib got a local channel post with a user as its sender; only user accounts add local messages and tdlib refuses that request to bots first, so no Bot API method is known to cause it.
 
 ```python
 class ChannelPostCantHaveUserAsSender(BadRequest)
@@ -836,58 +866,8 @@ class ChatDoesntHaveThreads(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “chat doesn't have topics”: Telegram sends “Bad Request: chat doesn't have topics” (the error catalogue).
 
-What to do: The request named a topic (message_thread_id) in a chat that has none: pass it only for a forum supergroup or a private chat with the bot's topics on, and leave it out for any other chat.
+What to do: unpin_all_forum_topic_messages or unpin_all_general_forum_topic_messages got a basic group, a channel or a supergroup without topics (Chat.is_forum not set): use unpin_all_chat_messages for such a chat.
 
 ```python
 class ChatDoesntHaveTopics(BadRequest)
-```
-
-## `ChatForwardsRestricted`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “chat_forwards_restricted”: Telegram sends “Bad Request: CHAT_FORWARDS_RESTRICTED” (the error catalogue).
-
-What to do: Telegram's servers refused the request as the source chat protects its content (CHAT_FORWARDS_RESTRICTED): its messages can't be forwarded or copied, so send the content as a new message instead.
-
-```python
-class ChatForwardsRestricted(BadRequest)
-```
-
-## `ChatGuestSendForbidden`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “chat_guest_send_forbidden”: Telegram sends “Bad Request: CHAT_GUEST_SEND_FORBIDDEN” (the error catalogue).
-
-What to do: Telegram's servers refused the message as the sender is not a member of this group (CHAT_GUEST_SEND_FORBIDDEN), where only members may write (ChatFullInfo.join_to_send_messages): add the bot to the group first.
-
-```python
-class ChatGuestSendForbidden(BadRequest)
-```
-
-## `ChatHistoryCantBeDeleted`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “chat history can't be deleted”: Telegram sends “Bad Request: chat history can't be deleted” (the error catalogue).
-
-What to do: tdlib was asked to delete the history of a chat whose history can't be deleted; only user accounts delete a chat's history (tdlib refuses a bot's request for it first; delete_messages deletes the messages given), so the Bot API never returns it.
-
-```python
-class ChatHistoryCantBeDeleted(BadRequest)
-```
-
-## `ChatIdIsEmpty`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “chat_id is empty”: Telegram sends “Bad Request: chat_id is empty” (the error catalogue).
-
-What to do: The request had no chat_id, or an empty one: pass the chat's id as an int, or "@username" for a public channel or supergroup.
-
-```python
-class ChatIdIsEmpty(BadRequest)
-```
-
-## `ChatIdentifierIsEmpty`
-
-Error (tgforge.errors). `error_code` 400 with a description containing “chat identifier is empty”: Telegram sends “Bad Request: chat identifier is empty” (the error catalogue).
-
-What to do: chat_id is missing or an empty str while business_connection_id is set (a method sent on behalf of a business account: a send or edit_message_… method, stop_poll, pin_chat_message, unpin_chat_message, send_chat_action, read_business_message), or new_owner_chat_id of transfer_gift is missing or empty: pass the chat's int id, such as the chat.id of the business message.
-
-```python
-class ChatIdentifierIsEmpty(BadRequest)
 ```

@@ -1,5 +1,265 @@
 # Errors (12)
 
+## `UsernameIsInvalid`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “username is invalid”: Telegram sends “Bad Request: username is invalid” (the error catalogue).
+
+What to do: set_business_account_username got a username Telegram doesn't allow: 5-32 Latin letters, digits and underscores, starting with a letter, with no "__" and no "_" at the end, and not starting with admin, telegram, support, security, settings, contacts, service or telegraph; or pass an empty one to remove the username.
+
+```python
+class UsernameIsInvalid(BadRequest)
+```
+
+## `UsersCanBeRequestedInPrivateChatsOnly`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “users can be requested in private chats only”: Telegram sends “Bad Request: users can be requested in private chats only” (the error catalogue).
+
+What to do: A reply keyboard button with request_users was sent to a group, a supergroup or a channel's direct messages chat: such buttons work only in private chats with the bot, so send that keyboard to a private chat, or leave request_users out.
+
+```python
+class UsersCanBeRequestedInPrivateChatsOnly(BadRequest)
+```
+
+## `VCardMustBeEncodedInUtf8`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “vcard must be encoded in utf-8”: Telegram sends “Bad Request: vCard must be encoded in UTF-8” (the error catalogue).
+
+What to do: tgforge encodes every str it gets as valid UTF-8 (one it can't encode raises UnicodeEncodeError before any request), so the vcard of a contact arrived as JSON text written outside tgforge: results of answer_inline_query (or the result of save_prepared_inline_message, answer_web_app_query or answer_guest_query) with an InlineQueryResultContact or InputContactMessageContent, passed as a str, e.g. made with json.dumps, whose vcard holds a \uD800-\uDFFF escape that is not part of a pair, which the Bot API server decodes to invalid UTF-8. Pass InlineQueryResult and InputContactMessageContent objects, or a vcard of plain text. For send_contact's own vcard, the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
+
+```python
+class VCardMustBeEncodedInUtf8(BadRequest)
+```
+
+## `VenueAddressMustBeEncodedInUtf8`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “venue address must be encoded in utf-8”: Telegram sends “Bad Request: venue address must be encoded in UTF-8” (the error catalogue).
+
+What to do: tgforge encodes every str it gets as valid UTF-8 (one it can't encode raises UnicodeEncodeError before any request), so the address of a venue arrived as JSON text written outside tgforge: results of answer_inline_query (or the result of save_prepared_inline_message, answer_web_app_query or answer_guest_query) with an InlineQueryResultVenue or InputVenueMessageContent, or the media, explanation_media or an InputPollOption's media of send_poll holding an InputMediaVenue, passed as a str, e.g. made with json.dumps, whose address holds a \uD800-\uDFFF escape that is not part of a pair, which the Bot API server decodes to invalid UTF-8. Pass InlineQueryResult, InputVenueMessageContent and InputMediaVenue objects, or a address of plain text. For send_venue's own address, the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
+
+```python
+class VenueAddressMustBeEncodedInUtf8(BadRequest)
+```
+
+## `VenueIdentifierMustBeEncodedInUtf8`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “venue identifier must be encoded in utf-8”: Telegram sends “Bad Request: venue identifier must be encoded in UTF-8” (the error catalogue).
+
+What to do: tgforge encodes every str it gets as valid UTF-8 (one it can't encode raises UnicodeEncodeError before any request), so the foursquare_id or google_place_id of a venue arrived as JSON text written outside tgforge: results of answer_inline_query (or the result of save_prepared_inline_message, answer_web_app_query or answer_guest_query) with an InlineQueryResultVenue or InputVenueMessageContent, or the media, explanation_media or an InputPollOption's media of send_poll holding an InputMediaVenue, passed as a str, e.g. made with json.dumps, whose foursquare_id or google_place_id holds a \uD800-\uDFFF escape that is not part of a pair, which the Bot API server decodes to invalid UTF-8. Pass InlineQueryResult, InputVenueMessageContent and InputMediaVenue objects, or ids of plain text. For send_venue's own ids, the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
+
+```python
+class VenueIdentifierMustBeEncodedInUtf8(BadRequest)
+```
+
+## `VenueMustBeNonEmpty`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “venue must be non-empty”: Telegram sends “Bad Request: venue must be non-empty” (the error catalogue).
+
+What to do: tdlib got a venue with no data at all; the Bot API server always builds one from the latitude, longitude, title and address given, so a bot sees this only from a modified Bot API server; ask its operator.
+
+```python
+class VenueMustBeNonEmpty(BadRequest)
+```
+
+## `VenueProviderMustBeEncodedInUtf8`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “venue provider must be encoded in utf-8”: Telegram sends “Bad Request: venue provider must be encoded in UTF-8” (the error catalogue).
+
+What to do: The Bot API server sets a venue's provider itself ("foursquare" or "gplaces", from the fields given), so invalid UTF-8 in it comes only from a modified Bot API server; ask its operator.
+
+```python
+class VenueProviderMustBeEncodedInUtf8(BadRequest)
+```
+
+## `VenueTitleMustBeEncodedInUtf8`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “venue title must be encoded in utf-8”: Telegram sends “Bad Request: venue title must be encoded in UTF-8” (the error catalogue).
+
+What to do: tgforge encodes every str it gets as valid UTF-8 (one it can't encode raises UnicodeEncodeError before any request), so the title of a venue arrived as JSON text written outside tgforge: results of answer_inline_query (or the result of save_prepared_inline_message, answer_web_app_query or answer_guest_query) with an InlineQueryResultVenue or InputVenueMessageContent, or the media, explanation_media or an InputPollOption's media of send_poll holding an InputMediaVenue, passed as a str, e.g. made with json.dumps, whose title holds a \uD800-\uDFFF escape that is not part of a pair, which the Bot API server decodes to invalid UTF-8. Pass InlineQueryResult, InputVenueMessageContent and InputMediaVenue objects, or a title of plain text. For send_venue's own title, the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
+
+```python
+class VenueTitleMustBeEncodedInUtf8(BadRequest)
+```
+
+## `VenueTypeMustBeEncodedInUtf8`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “venue type must be encoded in utf-8”: Telegram sends “Bad Request: venue type must be encoded in UTF-8” (the error catalogue).
+
+What to do: tgforge encodes every str it gets as valid UTF-8 (one it can't encode raises UnicodeEncodeError before any request), so the foursquare_type or google_place_type of a venue arrived as JSON text written outside tgforge: results of answer_inline_query (or the result of save_prepared_inline_message, answer_web_app_query or answer_guest_query) with an InlineQueryResultVenue or InputVenueMessageContent, or the media, explanation_media or an InputPollOption's media of send_poll holding an InputMediaVenue, passed as a str, e.g. made with json.dumps, whose foursquare_type or google_place_type holds a \uD800-\uDFFF escape that is not part of a pair, which the Bot API server decodes to invalid UTF-8. Pass InlineQueryResult, InputVenueMessageContent and InputMediaVenue objects, or types of plain text. For send_venue's own types, the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
+
+```python
+class VenueTypeMustBeEncodedInUtf8(BadRequest)
+```
+
+## `VideoMustBeNonEmpty`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “video must be non-empty”: Telegram sends “Bad Request: video must be non-empty” (the error catalogue).
+
+What to do: tdlib got the video with no file in it; the Bot API server rejects a missing or empty video itself ("there is no video in the request"), also in the media of an InputMedia, so a bot sees this only from a modified Bot API server; ask its operator.
+
+```python
+class VideoMustBeNonEmpty(BadRequest)
+```
+
+## `VideoNoteMustBeNonEmpty`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “video note must be non-empty”: Telegram sends “Bad Request: video note must be non-empty” (the error catalogue).
+
+What to do: tdlib got the video note with no file in it; the Bot API server rejects a missing or empty video note itself ("there is no video note in the request"), also in the media of an InputMedia, so a bot sees this only from a modified Bot API server; ask its operator.
+
+```python
+class VideoNoteMustBeNonEmpty(BadRequest)
+```
+
+## `VideoStickerMustBeUploadedAsInputFile`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “video sticker must be uploaded as an inputfile”: Telegram sends “Bad Request: video sticker must be uploaded as an InputFile” (the error catalogue).
+
+What to do: create_new_sticker_set without stickers, or add_sticker_to_set or replace_sticker_in_set without sticker, took the old form of these methods (webm_sticker, which the Bot API docs no longer list: bot.call() only), and its webm_sticker is a str (a file_id or a URL) or an attach:// name whose file is not in the request: that form takes a video sticker as a new upload only. Pass an InputSticker with format "video" in sticker or stickers.
+
+```python
+class VideoStickerMustBeUploadedAsInputFile(BadRequest)
+```
+
+## `VideoStickersCantBeUploadedByUrl`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “video stickers can't be uploaded by url”: Telegram sends “Bad Request: video stickers can't be uploaded by URL” (the error catalogue).
+
+What to do: A "video" sticker (an InputSticker, or the thumbnail of set_sticker_set_thumbnail) was given as an HTTP URL, which Telegram doesn't fetch for .WEBM files: upload the file as an InputFile, or pass the file_id of one already on Telegram's servers.
+
+```python
+class VideoStickersCantBeUploadedByUrl(BadRequest)
+```
+
+## `VoiceNoteMustBeNonEmpty`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “voice note must be non-empty”: Telegram sends “Bad Request: voice note must be non-empty” (the error catalogue).
+
+What to do: tdlib got the voice message with no file in it; the Bot API server rejects a missing or empty voice itself ("there is no voice in the request"), also in the media of an InputMedia, so a bot sees this only from a modified Bot API server; ask its operator.
+
+```python
+class VoiceNoteMustBeNonEmpty(BadRequest)
+```
+
+## `WebAppButtonsCanBeUsedInPrivateChatsOnly`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “web app buttons can be used in private chats only”: Telegram sends “Bad Request: web App buttons can be used in private chats only” (the error catalogue).
+
+What to do: A reply keyboard button with web_app was sent to a group, a supergroup or a channel's direct messages chat: such buttons work only in private chats with the bot, so send that keyboard to a private chat, or leave web_app out.
+
+```python
+class WebAppButtonsCanBeUsedInPrivateChatsOnly(BadRequest)
+```
+
+## `WebhookActive`
+
+Error (tgforge.errors). `error_code` 409 with a description containing “can't use getupdates method while webhook is active”.
+
+What to do: A webhook is set for this bot: call delete_webhook before long polling, or keep receiving updates through the webhook.
+
+```python
+class WebhookActive(Conflict)
+```
+
+## `WidgetChatDataMustBeEncodedInUtf8`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “widget chat data must be encoded in utf-8”: Telegram sends “Bad Request: widget chat data must be encoded in UTF-8” (the error catalogue).
+
+What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in the chat_data of a widget (send_widget, send_shared_widget, InputWidgetMessageContent, InputSharedWidgetMessageContent): the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
+
+```python
+class WidgetChatDataMustBeEncodedInUtf8(BadRequest)
+```
+
+## `WidgetHtmlCodeMustBeEncodedInUtf8`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “widget html code must be encoded in utf-8”: Telegram sends “Bad Request: widget HTML code must be encoded in UTF-8” (the error catalogue).
+
+What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in the html of send_widget or InputWidgetMessageContent: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
+
+```python
+class WidgetHtmlCodeMustBeEncodedInUtf8(BadRequest)
+```
+
+## `WidgetHtmlCodeMustBeNonEmpty`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “widget html code must be non-empty”: Telegram sends “Bad Request: widget HTML code must be non-empty” (the error catalogue).
+
+What to do: The html of an InputWidgetMessageContent is empty: give the widget's HTML code, 1-32768 bytes (send_widget refuses an empty html itself).
+
+```python
+class WidgetHtmlCodeMustBeNonEmpty(BadRequest)
+```
+
+## `WidgetPublicDataMustBeEncodedInUtf8`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “widget public data must be encoded in utf-8”: Telegram sends “Bad Request: widget public data must be encoded in UTF-8” (the error catalogue).
+
+What to do: tgforge sends only valid UTF-8 (a str it cannot encode raises UnicodeEncodeError before any request), so Telegram saw invalid UTF-8 in the public_data of send_widget or InputWidgetMessageContent: the request was changed after tgforge encoded it, by a proxy or a modified Bot API server in between.
+
+```python
+class WidgetPublicDataMustBeEncodedInUtf8(BadRequest)
+```
+
+## `WidthOfPhotoIsTooBig`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “width of the photo is too big”: Telegram sends “Bad Request: width of the photo is too big” (the error catalogue).
+
+What to do: tdlib got a photo width outside 0-10000; the Bot API server passes no width for a photo and keeps a video's width (used for its cover) within 0-10000, so a bot sees this only from a modified Bot API server; ask its operator.
+
+```python
+class WidthOfPhotoIsTooBig(BadRequest)
+```
+
+## `WrongAnimationMimeTypeSpecified`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “wrong animation mime type specified”: Telegram sends “Bad Request: wrong animation MIME type specified” (the error catalogue).
+
+What to do: tdlib got an animation result whose MIME type is neither "image/gif" nor "video/mp4"; the Bot API server sets it itself (InlineQueryResultGif, InlineQueryResultMpeg4Gif), so a bot sees this only from a modified Bot API server; ask its operator.
+
+```python
+class WrongAnimationMimeTypeSpecified(BadRequest)
+```
+
+## `WrongCountryCodeSpecified`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “wrong country code specified”: Telegram sends “Bad Request: wrong country code specified” (the error catalogue).
+
+What to do: tdlib checks country codes (two capital letters) only in what a user sends (order info for a payment, Telegram Passport data); no Bot API method sends one, so a bot sees this only from a modified Bot API server; ask its operator.
+
+```python
+class WrongCountryCodeSpecified(BadRequest)
+```
+
+## `WrongCoverTimestampSpecified`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “wrong cover timestamp specified”: Telegram sends “Bad Request: wrong cover timestamp specified” (the error catalogue).
+
+What to do: The cover_frame_timestamp of an InputStoryContentVideo (post_story, edit_story) is negative: pass the time in seconds of a frame of the video, or leave it out for the first frame.
+
+```python
+class WrongCoverTimestampSpecified(BadRequest)
+```
+
+## `WrongDirectMessagesTopicIdentifierSpecified`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “wrong direct messages topic identifier specified”: Telegram sends “Bad Request: wrong direct messages topic identifier specified” (the error catalogue).
+
+What to do: Telegram's servers refused direct_messages_topic_id (REPLY_TO_MONOFORUM_PEER_INVALID): it names no user of the channel's direct messages chat; pass the topic_id of a DirectMessagesTopic from a message of that chat.
+
+```python
+class WrongDirectMessagesTopicIdentifierSpecified(BadRequest)
+```
+
+## `WrongFileIdOrFileIsTemporarilyUnavailable`
+
+Error (tgforge.errors). `error_code` 400 with a description containing “wrong file_id or the file is temporarily unavailable”: Telegram sends “Bad Request: wrong file_id or the file is temporarily unavailable” (the error catalogue).
+
+What to do: The Bot API server's download of the file for get_file stopped unfinished (a download that started and then stopped ends so): call get_file again later; if it keeps failing, the file_id is not one this bot can download (file_ids are per bot).
+
+```python
+class WrongFileIdOrFileIsTemporarilyUnavailable(BadRequest)
+```
+
 ## `WrongFileIdentifier`
 
 Error (tgforge.errors). `error_code` 400 with a description containing “wrong file identifier/http url specified”.
@@ -14,7 +274,7 @@ class WrongFileIdentifier(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “wrong file type”: Telegram sends “Bad Request: wrong file type” (the error catalogue).
 
-What to do: Telegram found the file to be of another kind than the method takes (an audio, or a sticker of the sticker_format given): send a file of the kind the parameter names, or a file of another kind with send_document.
+What to do: Telegram took the uploaded sticker file (of upload_sticker_file, or a new sticker or thumbnail of a sticker set) for another kind of document than the sticker_format given: convert the file to that format, or pass the format the file has.
 
 ```python
 class WrongFileType(BadRequest)
@@ -54,7 +314,7 @@ class WrongInvoiceInformationSpecified(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “wrong live location heading specified”: Telegram sends “Bad Request: wrong live location heading specified” (the error catalogue).
 
-What to do: A live location's heading must be 1-360 degrees: fix the heading of send_location or InputLocationMessageContent, or leave it out when there is no direction.
+What to do: A live location's heading must be 1-360 degrees: fix the heading of send_location, edit_message_live_location, InputLocationMessageContent or InlineQueryResultLocation, or leave it out when there is no direction.
 
 ```python
 class WrongLiveLocationHeadingSpecified(BadRequest)
@@ -74,7 +334,7 @@ class WrongLiveLocationPeriodSpecified(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “wrong live location proximity alert radius specified”: Telegram sends “Bad Request: wrong live location proximity alert radius specified” (the error catalogue).
 
-What to do: tdlib refused the proximity_alert_radius of a live location: give 1-100000 meters, the range the Bot API documents, in send_location or InputLocationMessageContent, or leave it out for no proximity alerts.
+What to do: tdlib refused the proximity_alert_radius of a live location: give 1-100000 meters, the range the Bot API documents, in send_location, edit_message_live_location, InputLocationMessageContent or InlineQueryResultLocation, or leave it out for no proximity alerts.
 
 ```python
 class WrongLiveLocationProximityAlertRadiusSpecified(BadRequest)
@@ -84,7 +344,7 @@ class WrongLiveLocationProximityAlertRadiusSpecified(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “wrong main frame timestamp specified”: Telegram sends “Bad Request: wrong main frame timestamp specified” (the error catalogue).
 
-What to do: main_frame_timestamp of the InputProfilePhotoAnimated is negative: pass the second of the frame to show, 0.0 or more, or leave it unset.
+What to do: main_frame_timestamp of the InputProfilePhotoAnimated (set_my_profile_photo, set_business_account_profile_photo) is below 0.0 or above 10.0: pass the second of the frame to show, 0.0-10.0, or leave it unset.
 
 ```python
 class WrongMainFrameTimestampSpecified(BadRequest)
@@ -164,7 +424,7 @@ class WrongPollDataSpecified(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “wrong poll message specified”: Telegram sends “Bad Request: wrong poll message specified” (the error catalogue).
 
-What to do: Telegram cannot stop a poll in this message: stop_poll takes only a poll message already sent, by the message_id send_poll returned, in the same chat.
+What to do: tdlib got a poll message that is scheduled or not yet sent; the Bot API server passes only ids of sent messages, so a bot sees this only from a modified Bot API server; ask its operator.
 
 ```python
 class WrongPollMessageSpecified(BadRequest)
@@ -204,7 +464,7 @@ class WrongRemoteFileIdentifierSpecifiedCantUnserializeItWrong(WrongRemoteFileId
 
 Error (tgforge.errors). `error_code` 400 with a description containing “wrong scheduled message identifier”: Telegram sends “Bad Request: wrong scheduled message identifier” (the error catalogue).
 
-What to do: tdlib got a scheduled message's id that is not one on Telegram's servers; the Bot API server turns every message_id into an ordinary message's id, never a scheduled one's, so a bot sees this only from a modified Bot API server; ask its operator.
+What to do: tdlib got a scheduled message's id for a group call, payment receipt or giveaway request, requests of user accounts that tdlib refuses to bots first, so no Bot API method is known to cause it.
 
 ```python
 class WrongScheduledMessageIdentifier(BadRequest)
@@ -214,7 +474,7 @@ class WrongScheduledMessageIdentifier(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “wrong sender user”: Telegram sends “Bad Request: wrong sender user” (the error catalogue).
 
-What to do: tdlib refused the sender user given for a local message; no Bot API method adds local messages, so a bot sees this only from a modified Bot API server; ask its operator.
+What to do: tdlib refused the sender user given for a local message; only user accounts add local messages and tdlib refuses that request to bots first, so no Bot API method is known to cause it.
 
 ```python
 class WrongSenderUser(BadRequest)
@@ -334,7 +594,7 @@ class WrongVenueLocationSpecified(BadRequest)
 
 Error (tgforge.errors). `error_code` 400 with a description containing “wrong video note length”: Telegram sends “Bad Request: wrong video note length” (the error catalogue).
 
-What to do: send_video_note's length (the side of the square video in pixels) is out of the range Telegram accepts, e.g. negative: leave length unset, or pass the real side of the video.
+What to do: send_video_note's length (the side of the square video in pixels) is above 640, the most tdlib accepts: leave length unset, or pass the real side of the video.
 
 ```python
 class WrongVideoNoteLength(BadRequest)
