@@ -39,26 +39,26 @@ store_bot.send_message(CHAT_ID, "Write <b> for bold", parse_mode="")  # this one
 
 | Параметр | По умолчанию | Что делает |
 |---|---|---|
-| `token` | обязательный | The token from @BotFather. |
-| `base_url` | `"https://api.telegram.org"` | The Bot API server: a local Bot API server if you run one. |
-| `client` | `None` | Your own `httpx.Client` (proxies, limits, timeouts); you close it. |
-| `transport` | `None` | An `httpx.BaseTransport` for the bot's own client (`httpx.MockTransport` in tests). |
-| `connect_retries` | `3` | How many times a request that never left the bot is sent again (`0`: off). |
-| `connect_backoff` | `0.5` | Seconds before the first such retry, doubled before each next one (at most 30). |
-| `flood_retries` | `3` | How many times a call refused with `TooManyRequests` is sent again (`0`: off). |
-| `max_retry_after` | `60.0` | A `retry_after` above this many seconds is raised at once instead of waited out. |
-| `rate_limit` | `False` | Pace message sends under Telegram's limits: 1/s per chat, 20/min per group, 30/s in all. |
-| `safe_edits` | `True` | The `edit_*` shortcuts treat `MessageNotModified` (nothing changed) as success. |
-| `auto_answer_callbacks` | `True` | Answer a callback query that a matched handler left unanswered. |
-| `collect_albums` | `True` | Dispatch an album once, its parts in `context.album`. |
-| `storage` | `None` | Where `bot.state(...)` keeps dialog state (a new `MemoryStorage` by default). |
-| `state_ttl` | `2592000` | Seconds after its last write a state expires, unless the storage has `ttl=` (`None`: never). |
-| `max_state_size` | `1048576` | The largest encoded state record in bytes, unless the storage sets one (`None`: no limit). |
-| `parse_mode` | `None` | Default `parse_mode` of every call (`"HTML"`, `"MarkdownV2"`). |
-| `link_preview` | `None` | `False` turns link previews off in every call. |
-| `link_preview_options` | `None` | Default `link_preview_options` of every call (not together with `link_preview`). |
-| `protect_content` | `None` | Default `protect_content` of every call. |
-| `disable_notification` | `None` | Default `disable_notification` of every call. |
+| `token` | обязательный | Токен от @BotFather. |
+| `base_url` | `"https://api.telegram.org"` | Сервер Bot API: локальный сервер Bot API, если вы его запускаете. |
+| `client` | `None` | Ваш собственный `httpx.Client` (прокси, лимиты, тайм-ауты); закрываете его вы. |
+| `transport` | `None` | `httpx.BaseTransport` для собственного клиента бота (`httpx.MockTransport` в тестах). |
+| `connect_retries` | `3` | Сколько раз заново отправляется запрос, который так и не ушёл от бота (`0`: выключено). |
+| `connect_backoff` | `0.5` | Секунды до первого такого повтора, удваиваемые перед каждым следующим (не больше 30). |
+| `flood_retries` | `3` | Сколько раз заново отправляется вызов, отклонённый с `TooManyRequests` (`0`: выключено). |
+| `max_retry_after` | `60.0` | Если `retry_after` больше стольких секунд, исключение выбрасывается сразу, без ожидания. |
+| `rate_limit` | `False` | Распределять отправку сообщений во времени в пределах лимитов Telegram: 1/с на чат, 20/мин на группу, 30/с всего. |
+| `safe_edits` | `True` | Методы-сокращения `edit_*` считают `MessageNotModified` (ничего не изменилось) успехом. |
+| `auto_answer_callbacks` | `True` | Отвечать на callback query, к которому подошёл обработчик, но не ответил на него. |
+| `collect_albums` | `True` | Обрабатывать альбом один раз, его части — в `context.album`. |
+| `storage` | `None` | Где `bot.state(...)` хранит состояние диалогов (по умолчанию — новый `MemoryStorage`). |
+| `state_ttl` | `2592000` | Через сколько секунд после последней записи состояние истекает, если хранилище не задаёт `ttl=` (`None`: никогда). |
+| `max_state_size` | `1048576` | Наибольший размер закодированной записи состояния в байтах, если хранилище не задаёт свой (`None`: без ограничения). |
+| `parse_mode` | `None` | `parse_mode` по умолчанию для каждого вызова (`"HTML"`, `"MarkdownV2"`). |
+| `link_preview` | `None` | `False` отключает предпросмотр ссылок в каждом вызове. |
+| `link_preview_options` | `None` | `link_preview_options` по умолчанию для каждого вызова (не вместе с `link_preview`). |
+| `protect_content` | `None` | `protect_content` по умолчанию для каждого вызова. |
+| `disable_notification` | `None` | `disable_notification` по умолчанию для каждого вызова. |
 
 ## Как отключить удобства { #switching-conveniences-off }
 
@@ -66,10 +66,10 @@ store_bot.send_message(CHAT_ID, "Write <b> for bold", parse_mode="")  # this one
 
 | Переключатель | По умолчанию | Чтобы отключить | Что делает |
 |---|---|---|---|
-| `safe_edits` | `True` | `False` | The `edit_*` shortcuts treat `MessageNotModified` (nothing changed) as success. |
-| `auto_answer_callbacks` | `True` | `False` | Answer a callback query that a matched handler left unanswered. |
-| `collect_albums` | `True` | `False` | Dispatch an album once, its parts in `context.album`. |
-| `flood_retries` | `3` | `0` | How many times a call refused with `TooManyRequests` is sent again (`0`: off). |
+| `safe_edits` | `True` | `False` | Методы-сокращения `edit_*` считают `MessageNotModified` (ничего не изменилось) успехом. |
+| `auto_answer_callbacks` | `True` | `False` | Отвечать на callback query, к которому подошёл обработчик, но не ответил на него. |
+| `collect_albums` | `True` | `False` | Обрабатывать альбом один раз, его части — в `context.album`. |
+| `flood_retries` | `3` | `0` | Сколько раз заново отправляется вызов, отклонённый с `TooManyRequests` (`0`: выключено). |
 
 Когда все они отключены и значений по умолчанию нет, бот отправляет ровно те запросы, которые описаны в Bot API
 для этих вызовов:

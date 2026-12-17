@@ -1,2 +1,350 @@
 # The translated descriptions of the generated blocks (DEC-200), written by hand: block → row → sha256 (of the
 # English text, from python -m codegen.site --generated-stub ru) and text. A missing or stale entry shows English.
+bot-options:
+  token:
+    # en: The token from @BotFather.
+    sha256: 7c2ac4ec85ae
+    text: "Токен от @BotFather."
+  base_url:
+    # en: The Bot API server: a local Bot API server if you run one.
+    sha256: 769feb001073
+    text: "Сервер Bot API: локальный сервер Bot API, если вы его запускаете."
+  client:
+    # en: Your own ``httpx.Client`` (proxies, limits, timeouts); you close it.
+    sha256: 8de9218c1ad8
+    text: "Ваш собственный ``httpx.Client`` (прокси, лимиты, тайм-ауты); закрываете его вы."
+  transport:
+    # en: An ``httpx.BaseTransport`` for the bot's own client (``httpx.MockTransport`` in tests).
+    sha256: 1897a0a5fd42
+    text: "``httpx.BaseTransport`` для собственного клиента бота (``httpx.MockTransport`` в тестах)."
+  connect_retries:
+    # en: How many times a request that never left the bot is sent again (``0``: off).
+    sha256: 5aac5d3a5874
+    text: "Сколько раз заново отправляется запрос, который так и не ушёл от бота (``0``: выключено)."
+  connect_backoff:
+    # en: Seconds before the first such retry, doubled before each next one (at most 30).
+    sha256: 221c53f8f189
+    text: "Секунды до первого такого повтора, удваиваемые перед каждым следующим (не больше 30)."
+  flood_retries:
+    # en: How many times a call refused with ``TooManyRequests`` is sent again (``0``: off).
+    sha256: 6c933b7594db
+    text: "Сколько раз заново отправляется вызов, отклонённый с ``TooManyRequests`` (``0``: выключено)."
+  max_retry_after:
+    # en: A ``retry_after`` above this many seconds is raised at once instead of waited out.
+    sha256: 82574c1d151e
+    text: "Если ``retry_after`` больше стольких секунд, исключение выбрасывается сразу, без ожидания."
+  rate_limit:
+    # en: Pace message sends under Telegram's limits: 1/s per chat, 20/min per group, 30/s in all.
+    sha256: 721dcf4739d5
+    text: "Распределять отправку сообщений во времени в пределах лимитов Telegram: 1/с на чат, 20/мин на группу, 30/с всего."
+  safe_edits:
+    # en: The ``edit_*`` shortcuts treat ``MessageNotModified`` (nothing changed) as success.
+    sha256: 22c8aae04b8c
+    text: "Методы-сокращения ``edit_*`` считают ``MessageNotModified`` (ничего не изменилось) успехом."
+  auto_answer_callbacks:
+    # en: Answer a callback query that a matched handler left unanswered.
+    sha256: 7e1325960264
+    text: "Отвечать на callback query, к которому подошёл обработчик, но не ответил на него."
+  collect_albums:
+    # en: Dispatch an album once, its parts in ``context.album``.
+    sha256: e0413e17936b
+    text: "Обрабатывать альбом один раз, его части — в ``context.album``."
+  storage:
+    # en: Where ``bot.state(...)`` keeps dialog state (a new ``MemoryStorage`` by default).
+    sha256: c682e3d087cc
+    text: "Где ``bot.state(...)`` хранит состояние диалогов (по умолчанию — новый ``MemoryStorage``)."
+  state_ttl:
+    # en: Seconds after its last write a state expires, unless the storage has ``ttl=`` (``None``: never).
+    sha256: b0b53deb2eaa
+    text: "Через сколько секунд после последней записи состояние истекает, если хранилище не задаёт ``ttl=`` (``None``: никогда)."
+  max_state_size:
+    # en: The largest encoded state record in bytes, unless the storage sets one (``None``: no limit).
+    sha256: dc1daaf4ce74
+    text: "Наибольший размер закодированной записи состояния в байтах, если хранилище не задаёт свой (``None``: без ограничения)."
+  parse_mode:
+    # en: Default ``parse_mode`` of every call (``"HTML"``, ``"MarkdownV2"``).
+    sha256: 05b862292050
+    text: "``parse_mode`` по умолчанию для каждого вызова (``\"HTML\"``, ``\"MarkdownV2\"``)."
+  link_preview:
+    # en: ``False`` turns link previews off in every call.
+    sha256: 87758c1df986
+    text: "``False`` отключает предпросмотр ссылок в каждом вызове."
+  link_preview_options:
+    # en: Default ``link_preview_options`` of every call (not together with ``link_preview``).
+    sha256: 666bf22e32f2
+    text: "``link_preview_options`` по умолчанию для каждого вызова (не вместе с ``link_preview``)."
+  protect_content:
+    # en: Default ``protect_content`` of every call.
+    sha256: 1e4c3c10b28c
+    text: "``protect_content`` по умолчанию для каждого вызова."
+  disable_notification:
+    # en: Default ``disable_notification`` of every call.
+    sha256: 1234e02e0998
+    text: "``disable_notification`` по умолчанию для каждого вызова."
+filters:
+  chat_type:
+    # en: The type of the chat the update belongs to (``"private"``, ``"group"``, ...); an update without a chat never matches.
+    sha256: 6e9546b83c99
+    text: "Тип чата, к которому относится обновление (``\"private\"``, ``\"group\"``, ...); обновление без чата никогда не проходит."
+  content:
+    # en: The content of the message: the name of a ``Message`` field that is set (``"text"``, ``"photo"``, ...).
+    sha256: d1f354f1787d
+    text: "Содержимое сообщения: имя заданного поля ``Message`` (``\"text\"``, ``\"photo\"``, ...)."
+  commands:
+    # en: The bot command the message text starts with, without the ``/`` (``"start"`` matches ``/start``, ``/start payload`` and ``/start@<this bot>``, not ``/start@<another bot>``).
+    sha256: ba8de78bb2e2
+    text: "Команда бота, с которой начинается текст сообщения, без ``/`` (``\"start\"`` подходит для ``/start``, ``/start payload`` и ``/start@<this bot>``, но не для ``/start@<another bot>``)."
+  text:
+    # en: The message text, matched exactly (case and whitespace count); the caption of a media message is not matched.
+    sha256: bd058c24642b
+    text: "Текст сообщения, точное совпадение (регистр и пробелы учитываются); подпись медиасообщения не проверяется."
+  regexp:
+    # en: A pattern (a ``str``, compiled with no flags, or a compiled ``re.Pattern``) that ``re.search`` finds in the message text; the caption of a media message is not matched.
+    sha256: 722421f2d256
+    text: "Шаблон (``str``, скомпилированный без флагов, или скомпилированный ``re.Pattern``), который ``re.search`` находит в тексте сообщения; подпись медиасообщения не проверяется."
+  state:
+    # en: The state of the update's author in its chat (``context.state``): a name matches that state, ``""`` only no state, ``"*"`` any state that is set; an update without a state key (no user, or sent on behalf of a chat) never matches.
+    sha256: e23b6d64d444
+    text: "Состояние автора обновления в его чате (``context.state``): имя — именно это состояние, ``\"\"`` — только отсутствие состояния, ``\"*\"`` — любое заданное состояние; обновление без ключа состояния (без пользователя или отправленное от имени чата) никогда не проходит."
+  admin_only:
+    # en: ``True``: only the chat's creator and administrators, by a ``getChatMember`` call per check (not cached); a message sent on behalf of the chat itself counts as theirs, a private chat never matches, and a ``getChatMember`` error propagates; ``False`` is the same as leaving it out.
+    sha256: 33547d823cc8
+    text: "``True``: только создатель чата и администраторы, через вызов ``getChatMember`` на каждую проверку (без кеша); сообщение, отправленное от имени самого чата, считается их сообщением, личный чат никогда не проходит, а ошибка ``getChatMember`` пробрасывается дальше; ``False`` — то же, что не задавать его."
+  func:
+    # en: A callable taking the handler's payload (never ``context``); the handler runs only if it returns a true value.
+    sha256: abfb4389a913
+    text: "Объект, который можно вызвать: принимает то, что получает обработчик (никогда не ``context``); обработчик выполняется, только если он возвращает истинное значение."
+  throttle:
+    # en: Seconds (a positive number): the handler runs at most once per that many seconds for each user in each chat.
+    sha256: 064f2b30afe1
+    text: "Секунды (положительное число): обработчик выполняется не чаще одного раза за столько секунд для каждого пользователя в каждом чате."
+  data:
+    # en: The callback data of the button, matched exactly; a query without data (a game) never matches.
+    sha256: f29a5be9cb47
+    text: "Данные кнопки (callback data), точное совпадение; запрос без данных (игра) никогда не проходит."
+  prefix:
+    # en: A string the callback data starts with (``"order:"`` matches ``"order:42:confirm"``); a query without data never matches.
+    sha256: 624f3d408c2c
+    text: "Строка, с которой начинаются данные кнопки (``\"order:\"`` подходит для ``\"order:42:confirm\"``); запрос без данных никогда не проходит."
+errors:
+  ChatNotFound:
+    # en: The chat_id is wrong, or the bot is not in that chat (never added or removed); a user must start the bot before it can write to them.
+    sha256: 93d746e8bb01
+    text: "Неверный chat_id, или бота нет в этом чате (его не добавили или удалили); пользователь должен запустить бота, прежде чем бот сможет ему писать."
+  UserNotFound:
+    # en: The user_id is wrong or unknown to the bot: take ids from updates the bot received, not from other bots or clients.
+    sha256: f6b17d0160c1
+    text: "user_id неверный или неизвестен боту: берите id из обновлений, которые получил бот, а не из других ботов или клиентов."
+  ChatMigrated:
+    # en: The group became a supergroup: use error.migrate_to_chat_id as the new chat_id and store it instead of the old one.
+    sha256: 4bb17fb01a6e
+    text: "Группа стала супергруппой: используйте error.migrate_to_chat_id как новый chat_id и храните его вместо старого."
+  MessageNotModified:
+    # en: The new text, entities and reply markup equal the current ones: skip the edit when nothing changed, or ignore this error.
+    sha256: 28359e6a883b
+    text: "Новый текст, entities и reply markup совпадают с текущими: пропускайте редактирование, когда ничего не изменилось, или игнорируйте эту ошибку."
+  MessageToEditNotFound:
+    # en: The message was deleted or the chat_id / message_id pair is wrong: send a new message instead of editing.
+    sha256: 54ce832809ba
+    text: "Сообщение удалено, или пара chat_id / message_id неверна: отправьте новое сообщение вместо редактирования."
+  MessageCantBeEdited:
+    # en: Bots can edit only their own messages (and inline messages sent via them), within the limits of editMessage*: send a new message instead.
+    sha256: 01a2b3465a4a
+    text: "Боты могут редактировать только свои сообщения (и inline-сообщения, отправленные через них), с учётом ограничений editMessage*: вместо этого отправьте новое сообщение."
+  MessageToDeleteNotFound:
+    # en: The message is already deleted or the chat_id / message_id pair is wrong; usually safe to ignore when cleaning up.
+    sha256: 6f4afddd4d22
+    text: "Сообщение уже удалено, или пара chat_id / message_id неверна; при очистке это обычно можно спокойно игнорировать."
+  MessageCantBeDeleted:
+    # en: The message is too old to delete (48 hours for most messages) or the bot lacks the can_delete_messages administrator right in this chat; see deleteMessage.
+    sha256: 480d5e42cf51
+    text: "Сообщение слишком старое для удаления (48 часов для большинства сообщений), или у бота нет права администратора can_delete_messages в этом чате; см. deleteMessage."
+  ReplyMessageNotFound:
+    # en: The message to reply to was deleted or is in another chat: check reply_parameters, or set allow_sending_without_reply=True to send anyway.
+    sha256: 12f34fd656c2
+    text: "Сообщение, на которое нужно ответить, удалено или находится в другом чате: проверьте reply_parameters или задайте allow_sending_without_reply=True, чтобы всё равно отправить."
+  MessageTextIsEmpty:
+    # en: Pass non-empty text: after parse_mode is applied, the text must still contain at least one visible character.
+    sha256: ec28259eefc9
+    text: "Передайте непустой текст: после применения parse_mode в тексте должен остаться хотя бы один видимый символ."
+  MessageIsTooLong:
+    # en: Message text is limited to 4096 characters (captions to 1024) after entity parsing: send it with split=True (send_message, send_<media> with a caption, reply_to, answer_to), which sends several messages.
+    sha256: 3df71a459f81
+    text: "Текст сообщения ограничен 4096 символами (подпись — 1024) после разбора entities: отправьте его с split=True (send_message, send_<media> с подписью, reply_to, answer_to), и он уйдёт несколькими сообщениями."
+  CantParseEntities:
+    # en: The text is not valid for parse_mode: escape <, > and & in HTML (special characters in MarkdownV2) and close every tag; the description names the byte offset.
+    sha256: 05cd1369fc9f
+    text: "Текст недопустим для parse_mode: экранируйте <, > и & в HTML (специальные символы в MarkdownV2) и закрывайте каждый тег; в описании ошибки указано смещение в байтах."
+  QueryIsTooOld:
+    # en: The callback or inline query was answered too late or more than once: answer it right away, before any slow work, and only once.
+    sha256: d21c8f6ee875
+    text: "На callback или inline query ответили слишком поздно или больше одного раза: отвечайте сразу, до любой медленной работы, и только один раз."
+  WrongFileIdentifier:
+    # en: The file_id is malformed or belongs to another bot, or Telegram could not download the URL: upload the file itself with InputFile.
+    sha256: 14b21e253989
+    text: "file_id имеет неверный формат или принадлежит другому боту, или Telegram не смог скачать URL: загрузите сам файл через InputFile."
+  ButtonDataInvalid:
+    # en: callback_data must be 1-64 bytes in UTF-8: shorten it, or keep the payload elsewhere and put only a key into the button.
+    sha256: 9e91b61eadc7
+    text: "callback_data должен занимать 1-64 байта в UTF-8: сократите его или храните данные в другом месте, а в кнопку кладите только ключ."
+  NotEnoughRights:
+    # en: The bot lacks a right this call needs: make it an administrator with that right, or relax the chat's member permissions.
+    sha256: 8bffc9b2aed1
+    text: "У бота нет права, нужного для этого вызова: сделайте его администратором с этим правом или расширьте разрешения участников чата."
+  PeerIdInvalid:
+    # en: The chat_id is not a chat the bot can reach: take it from an update the bot received; a user must start the bot first, and the bot must be a member of a group or channel.
+    sha256: a3df5392d082
+    text: "chat_id не указывает на чат, доступный боту: берите его из обновления, которое получил бот; пользователь должен сначала запустить бота, а бот должен быть участником группы или канала."
+  MessageThreadNotFound:
+    # en: message_thread_id names no topic of this chat (deleted, or from another chat): take it from a message in the topic, or leave it out to send to the General topic.
+    sha256: 07626f437def
+    text: "message_thread_id не указывает ни на одну тему этого чата (удалённую или из другого чата): возьмите его из сообщения в теме или не задавайте, чтобы отправить в тему General."
+  NotEnoughRightsToSend:
+    # en: The chat's permissions forbid the bot this kind of message (text, photos, ...): ask an administrator to allow it, or make the bot an administrator.
+    sha256: f6c1105f98b4
+    text: "Разрешения чата запрещают боту такие сообщения (текст, фото, ...): попросите администратора разрешить их или сделайте бота администратором."
+  NoWriteAccess:
+    # en: The bot may not write in this chat (it is restricted, or only administrators may post): make it an administrator or lift the restriction.
+    sha256: 9b84954be016
+    text: "Бот не может писать в этом чате (он ограничен, или публиковать могут только администраторы): сделайте его администратором или снимите ограничение."
+  ChatAdminRequired:
+    # en: This call needs the bot to be an administrator of the chat: promote it with the right the method's docs name.
+    sha256: 65d2fa7b81f3
+    text: "Для этого вызова бот должен быть администратором чата: назначьте его администратором с правом, которое указано в документации метода."
+  UserIsAdministrator:
+    # en: Administrators cannot be restricted or banned: demote the user first (a bot can demote only administrators it promoted).
+    sha256: f9187c4b1801
+    text: "Администраторов нельзя ограничить или заблокировать: сначала лишите пользователя прав администратора (бот может лишить прав только тех администраторов, которых назначил сам)."
+  MethodForSupergroupsOnly:
+    # en: This method works in supergroups only, not in basic groups: upgrade the group to a supergroup and use its new chat id.
+    sha256: b88976ab5c1d
+    text: "Этот метод работает только в супергруппах, а не в обычных группах: преобразуйте группу в супергруппу и используйте её новый id чата."
+  ButtonUrlInvalid:
+    # en: An inline button's url is not a valid link: use an absolute http://, https:// or tg:// URL without spaces.
+    sha256: 0f8fdd4ef3e5
+    text: "url inline-кнопки — недействительная ссылка: используйте абсолютный URL http://, https:// или tg:// без пробелов."
+  MessageIdInvalid:
+    # en: The message_id is not a message of this chat: take message ids from updates of that same chat.
+    sha256: 9e9cb79384d9
+    text: "message_id — не сообщение этого чата: берите id сообщений из обновлений того же чата."
+  MessageCantBeForwarded:
+    # en: forward_message can't forward the message: it has protected content (has_protected_content of the chat or the message; the chat-wide case says so in the text), is a service message or self-destructing media, or is content the bot may not send to chat_id (photos, polls, ... without that right there). forward_messages and copy_messages answer "Messages can't be forwarded" when none of the messages can be sent. A bot may still copy protected content with copy_message (MessageCantBeCopied lists what can't be copied); otherwise send the content anew with the matching send_* method where one exists, or give the bot that right in chat_id.
+    sha256: e661d6fd470c
+    text: "forward_message не может переслать сообщение: у него защищённое содержимое (has_protected_content чата или сообщения; если это касается всего чата, об этом сказано в тексте), это служебное сообщение или самоуничтожающееся медиа, или содержимое, которое бот не может отправлять в chat_id (фото, опросы, ... без соответствующего права там). forward_messages и copy_messages отвечают \"Messages can't be forwarded\", когда ни одно из сообщений нельзя отправить. Бот всё же может скопировать защищённое содержимое через copy_message (MessageCantBeCopied перечисляет, что скопировать нельзя); иначе отправьте содержимое заново подходящим методом send_*, если такой есть, или дайте боту это право в chat_id."
+  NoTextToEdit:
+    # en: The message has no text (a photo, a document, ...): edit its caption with edit_message_caption, or its media with edit_message_media.
+    sha256: e17de2da01c4
+    text: "У сообщения нет текста (фото, документ, ...): редактируйте его подпись через edit_message_caption или медиа через edit_message_media."
+  CaptionIsTooLong:
+    # en: A caption is limited to 1024 characters after entity parsing: shorten it, or send the rest as a separate text message.
+    sha256: 6c049cdfbe67
+    text: "Подпись ограничена 1024 символами после разбора entities: сократите её или отправьте остаток отдельным текстовым сообщением."
+  FileIsTooBig:
+    # en: getFile serves files up to 20 MB, so the bot cannot download this one from Telegram's servers: a local Bot API server (base_url=) has no such limit.
+    sha256: 0342b79b6520
+    text: "getFile отдаёт файлы до 20 МБ, поэтому бот не может скачать этот файл с серверов Telegram: у локального сервера Bot API (base_url=) такого ограничения нет."
+  FailedToGetUrlContent:
+    # en: Telegram could not download the URL passed as a file: make it publicly reachable over HTTP(S), or upload the file itself with InputFile.
+    sha256: 755a8764a197
+    text: "Telegram не смог скачать URL, переданный как файл: сделайте его публично доступным по HTTP(S) или загрузите сам файл через InputFile."
+  BotBlocked:
+    # en: The user blocked the bot: stop sending to them (mark them inactive) until they unblock it, which a my_chat_member update reports.
+    sha256: fca648575e71
+    text: "Пользователь заблокировал бота: перестаньте ему писать (отметьте его неактивным), пока он не разблокирует бота, о чём сообщит обновление my_chat_member."
+  BotKicked:
+    # en: The bot was removed from this chat: stop sending there until it is added back, which a my_chat_member update reports.
+    sha256: f79210a4ab1e
+    text: "Бота удалили из этого чата: перестаньте туда писать, пока его не добавят снова, о чём сообщит обновление my_chat_member."
+  BotNotMember:
+    # en: Add the bot to the chat first (as an administrator to post in a channel), then retry.
+    sha256: 561edbb437c5
+    text: "Сначала добавьте бота в чат (администратором, чтобы публиковать в канале), затем повторите."
+  CantInitiateConversation:
+    # en: Bots cannot write first: the user must open the bot and press Start (send /start) before the bot can message them.
+    sha256: 744cc6638078
+    text: "Боты не могут писать первыми: пользователь должен открыть бота и нажать Start (отправить /start), прежде чем бот сможет ему написать."
+  UserDeactivated:
+    # en: The user's account was deleted: remove them from your recipients.
+    sha256: 0e81154dea7d
+    text: "Аккаунт пользователя удалён: уберите его из своих получателей."
+  CantSendToBots:
+    # en: Bots cannot message other bots: skip chat ids of bots (User.is_bot) when sending.
+    sha256: e4c32baf3cab
+    text: "Боты не могут писать другим ботам: пропускайте id чатов ботов (User.is_bot) при отправке."
+  TerminatedByOtherGetUpdates:
+    # en: Another process is polling with the same token: run exactly one instance of the bot, or revoke the token in @BotFather if you do not know where the other one runs.
+    sha256: 8a62ac09c0f7
+    text: "Другой процесс выполняет polling с тем же токеном: запускайте ровно один экземпляр бота или отзовите токен в @BotFather, если не знаете, где работает другой."
+  WebhookActive:
+    # en: A webhook is set for this bot: call delete_webhook before long polling, or keep receiving updates through the webhook.
+    sha256: a3b184612bdc
+    text: "Для этого бота задан вебхук: вызовите delete_webhook перед long polling или продолжайте получать обновления через вебхук."
+shortcuts:
+  reply_to:
+    # en: Send a text message into the chat (and topic) of a message, as a reply to it.
+    sha256: 092bb37b54a4
+    text: "Отправить текстовое сообщение в чат (и тему) сообщения как ответ на него."
+  answer_to:
+    # en: Send a text message into the chat (and topic) of a message, without replying to it.
+    sha256: 1b2b695d43fc
+    text: "Отправить текстовое сообщение в чат (и тему) сообщения, не отвечая на него."
+  edit_text:
+    # en: Edit the text of a message.
+    sha256: 1f3f5e3e0f1f
+    text: "Отредактировать текст сообщения."
+  edit_caption:
+    # en: Edit the caption of a message.
+    sha256: cf7f42497d21
+    text: "Отредактировать подпись сообщения."
+  edit_media:
+    # en: Replace the media of a message (or turn a text message into a media one).
+    sha256: 4501f96377e7
+    text: "Заменить медиа сообщения (или превратить текстовое сообщение в медиасообщение)."
+  edit_reply_markup:
+    # en: Edit the inline keyboard of a message.
+    sha256: e748d889452e
+    text: "Отредактировать inline-клавиатуру сообщения."
+  delete:
+    # en: Delete a message.
+    sha256: 1f3b1903825b
+    text: "Удалить сообщение."
+  answer_callback:
+    # en: Answer a callback query (a pressed inline keyboard button).
+    sha256: 166aa5bb7b93
+    text: "Ответить на callback query (нажатую кнопку inline-клавиатуры)."
+  answer_inline:
+    # en: Answer an inline query with a list of results.
+    sha256: 402fdfdf7518
+    text: "Ответить на inline query списком результатов."
+  answer_shipping:
+    # en: Answer a shipping query (a flexible-price invoice asked for shipping options).
+    sha256: 42bd7c41e9cb
+    text: "Ответить на shipping query (счёт с гибкой ценой запросил варианты доставки)."
+  answer_pre_checkout:
+    # en: Answer a pre-checkout query (confirm or reject the order before payment).
+    sha256: cd43187c0def
+    text: "Ответить на pre-checkout query (подтвердить или отклонить заказ перед оплатой)."
+  answer_widget:
+    # en: Answer a query from a widget or a shared widget (optionally with data for the widget).
+    sha256: fe77170e92f0
+    text: "Ответить на запрос от виджета или общего виджета (при необходимости — с данными для виджета)."
+  forward:
+    # en: Forward a message to another chat.
+    sha256: 01b1d63fb447
+    text: "Переслать сообщение в другой чат."
+  copy:
+    # en: Copy a message to another chat, without a link to the original.
+    sha256: 9fe293c688bf
+    text: "Скопировать сообщение в другой чат, без ссылки на оригинал."
+  pin:
+    # en: Pin a message in its chat.
+    sha256: 14e0fd2fd295
+    text: "Закрепить сообщение в его чате."
+  unpin:
+    # en: Unpin a message in its chat.
+    sha256: 5fd58fafd419
+    text: "Открепить сообщение в его чате."
+  react:
+    # en: Set (or, with no reaction, remove) the bot's reaction on a message.
+    sha256: 947f0b8df865
+    text: "Поставить (или, без реакции, убрать) реакцию бота на сообщение."

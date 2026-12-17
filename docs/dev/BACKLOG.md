@@ -2344,8 +2344,8 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     errors' hints, the shortcuts), natural Ukrainian, technical terms as in the existing `docs/i18n/uk/` pages, code
     spans and identifiers untouched, never machine-translated by code or CI. Verified by `tests/test_i18n.py` listing
     no missing or stale Ukrainian entry, `python -m codegen` without diff, the strict site build.
-  - [ ] Translated generated tables, Russian (tgforge): the same for `docs/i18n/ru/generated.yaml`, terms as in the
-    existing `docs/i18n/ru/` pages. Verified the same way.
+  - [x] Translated generated tables, Russian (tgforge): the same for `docs/i18n/ru/generated.yaml`, terms as in the
+    existing `docs/i18n/ru/` pages. Verified the same way. → Done 2026-12-17.
   - [ ] Translated generated tables, Polish (tgforge): the same for `docs/i18n/pl/generated.yaml`, terms as in the
     existing `docs/i18n/pl/` pages. Verified the same way. After it: the site deploy (`--ref main`, the maintainer's
     or with his OK, `docs/dev/DEPLOY.md`); **the loop stops here**, before the pilot below.
