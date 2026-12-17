@@ -49,6 +49,12 @@ update job; fixes, conveniences and deprecations by hand.
   docs require (the generated ones created a set named `example`); `set_sticker_set_thumbnail` now passes a
   thumbnail and `set_sticker_mask_position` a mask position (the generated ones left them out, which, the docs say,
   drops the thumbnail and removes the mask position).
+- Hand-written usage examples of the 12 payment, Telegram Stars, Telegram Passport and game methods: a Telegram Stars
+  invoice and a subscription invoice link (currency "XTR", exactly one price, no provider token), the answers to
+  shipping and pre-checkout queries, the bot's Star balance, its transactions paged by `offset`, refunds and
+  subscription edits by `telegram_payment_charge_id`, Passport data errors with base64 hashes (the generated one
+  passed `"example"`, which is no base64-encoded hash, as the docs ask for), and a game with its scores, set by chat
+  and message or by inline message.
 - 5 more named errors, each with a hint saying what to do: texts whose field name the Bot API server takes from a
   default argument or passes on to a helper, `CantParseMessageIdsJsonObject`, `ParameterMediaIsRequired`,
   `ParameterChecklistIsRequired`, `ParameterPaidMediaIsRequired`, `ParameterExtendedMediaIsRequired`, a

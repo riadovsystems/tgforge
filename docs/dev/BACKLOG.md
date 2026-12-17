@@ -2207,7 +2207,20 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     reused by the file_id of `upload_sticker_file` (whose example adds the file to a set); every set is "static", so
     the thumbnail's format matches the set's. `set_sticker_set_thumbnail` and `set_sticker_mask_position` pass the
     value (left out, the docs say, it is dropped / removed); `send_sticker` passes `emoji` only with an upload.
-  - [ ] Hand examples, batch 8 — payments, Stars, games, passport (12), as batch 1. Verified the same way.
+  - [x] Hand examples, batch 8 — payments, Stars, games, passport (12), as batch 1. Verified the same way.
+    Done: the 12 methods, none had a hand example (`answer_shipping` / `answer_pre_checkout` stay for batch 9). The
+    Telegram Stars invoices (`send_invoice`, `create_invoice_link` with `subscription_period=2592000`) pass "XTR" and
+    one price and leave `provider_token` out (sent empty, as the docs ask for Stars); amounts in Stars (td takes
+    an "XTR" amount as the star count, `Payments.cpp`), the shipping prices in cents of the invoice's currency. Ids no payload in
+    scope carries are literals with a comment naming where they come from: `ShippingQuery.id` / `PreCheckoutQuery.id`
+    as digit strings (`td::to_string` of an int64, Client.cpp), `SuccessfulPayment.telegram_payment_charge_id` (an
+    opaque string), the game's `Message.message_id` and `CallbackQuery.inline_message_id`. `answer_shipping_query`
+    answers ok=True and names `ThereMustBeAtLeastOneShippingOption` for ok=False (td refuses an empty options list,
+    `Payments.cpp`); `answer_pre_checkout_query` shows both answers (the error message required with ok=False) and
+    the 10 seconds; `get_star_transactions` pages by `offset` until an empty page; `set_passport_data_errors` passes
+    base64 SHA-256-sized hashes (Client.cpp checks `is_base64`), named by the Passport docs' credentials fields;
+    `set_game_score` addresses the game by chat and message (the `Message` returned) and by `inline_message_id`
+    (`True`), `force` only named in a comment.
   - [ ] Hand examples, batch 9 — business, gifts, stories, verification (about 31), and the 9 shortcuts without one,
     as batch 1. Verified the same way.
   - [ ] Hand example for every method (tgforge): the generator fails when a method or shortcut has no hand example,

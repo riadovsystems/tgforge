@@ -6276,9 +6276,12 @@ Parameters:
 Example:
 
 ```python
-bot.send_invoice(
-    123456789, "example", "example", "example", "XTR", [LabeledPrice(label="example", amount=1)]
-)
+# Telegram Stars: currency "XTR", exactly one price (amount=150 is 150 Stars), provider_token left
+# out (the docs: empty for Stars); the payload, 1-128 bytes, is not shown to the user and comes
+# back in PreCheckoutQuery.invoice_payload and SuccessfulPayment.invoice_payload
+guide = [LabeledPrice(label="Brewing guide", amount=150)]
+description = "40 teas, step by step, as a PDF"
+bot.send_invoice(123456789, "Brewing guide", description, "guide:1042", "XTR", guide)
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#sendinvoice)
@@ -6345,7 +6348,13 @@ Parameters:
 Example:
 
 ```python
-bot.create_invoice_link("example", "example", "example", "XTR", [LabeledPrice(label="example", amount=1)])
+# a monthly Telegram Stars subscription: currency "XTR", one price of at most 10000 Stars,
+# subscription_period always 2592000 (30 days)
+club = [LabeledPrice(label="Tea Club, 1 month", amount=300)]
+link = bot.create_invoice_link(
+    "Tea Club", "A new tea guide every week", "club:monthly", "XTR", club, subscription_period=2592000
+)
+bot.reply_to(message, f"Join the Tea Club: {link}")
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#createinvoicelink)
@@ -6376,13 +6385,19 @@ Parameters:
 Example:
 
 ```python
-bot.answer_shipping_query(
-    "4382bfdwdsb323b2d9",
-    True,
-    shipping_options=[
-        ShippingOption(id="example", title="example", prices=[LabeledPrice(label="example", amount=1)])
-    ],
-)
+# ShippingQuery.id, sent for an invoice with need_shipping_address and is_flexible (in an
+# on_shipping_query handler: bot.answer_shipping(shipping_query, ...))
+query_id = "5826740191387392001"
+# prices in the smallest units of the invoice's currency: 490 is 4.90 EUR
+delivery = [LabeledPrice(label="Delivery", amount=490)]
+express = [LabeledPrice(label="Express delivery", amount=1290)]
+options = [
+    ShippingOption(id="dhl", title="DHL, 3-5 days", prices=delivery),
+    ShippingOption(id="express", title="Express, next day", prices=express),
+]
+# ok=False with an error_message is refused by the current Bot API server (see the
+# ThereMustBeAtLeastOneShippingOption error)
+bot.answer_shipping_query(query_id, True, shipping_options=options)
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#answershippingquery)
@@ -6411,7 +6426,16 @@ Parameters:
 Example:
 
 ```python
-bot.answer_pre_checkout_query("4382bfdwdsb323b2d9", True)
+# PreCheckoutQuery.id (in an on_pre_checkout_query handler:
+# bot.answer_pre_checkout(pre_checkout_query, ...)); answer within 10 seconds
+query_id = "5826740191387392002"
+payload = "order:1042:gyokuro"  # PreCheckoutQuery.invoice_payload, the invoice's payload
+in_stock = {"sencha": 12, "gyokuro": 0}
+if in_stock.get(payload.rsplit(":", 1)[1], 0) > 0:
+    bot.answer_pre_checkout_query(query_id, True)
+else:
+    # required with ok=False: Telegram shows the error message to the user
+    bot.answer_pre_checkout_query(query_id, False, error_message="Sorry, Gyokuro has just sold out")
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#answerprecheckoutquery)
@@ -6429,7 +6453,8 @@ A method to get the current Telegram Stars balance of the bot. Requires no param
 Example:
 
 ```python
-bot.get_my_star_balance()
+balance = bot.get_my_star_balance()  # a StarAmount; amount can be negative
+bot.reply_to(message, f"The bot's balance: {balance.amount} Stars")
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#getmystarbalance)
@@ -6452,7 +6477,18 @@ Parameters:
 Example:
 
 ```python
-bot.get_star_transactions()
+# in chronological order, 1-100 per call (100 if limit is left out); offset is the number of
+# transactions to skip
+received = 0
+offset = 0
+while True:
+    page = bot.get_star_transactions(offset=offset, limit=100)
+    if not page.transactions:
+        break
+    # source is set for incoming transactions only
+    received += sum(item.amount for item in page.transactions if item.source is not None)
+    offset += len(page.transactions)
+bot.reply_to(message, f"Received in all: {received} Stars")
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#getstartransactions)
@@ -6475,7 +6511,11 @@ Parameters:
 Example:
 
 ```python
-bot.refund_star_payment(987654321, "example")
+# SuccessfulPayment.telegram_payment_charge_id of message.successful_payment, kept by the bot
+# (the same as the StarTransaction.id of the payment in get_star_transactions)
+charge_id = "stxQ3dVnJz4M1qEwXyHk2rTpL0aF7uGcS9oN3vYiD6eKjRmZbW5tUhA8sPgXlC"
+bot.refund_star_payment(987654321, charge_id)  # User.id of the user who paid
+bot.send_message(987654321, "Your 150 Stars for the brewing guide are refunded")
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#refundstarpayment)
@@ -6499,7 +6539,12 @@ Parameters:
 Example:
 
 ```python
-bot.edit_user_star_subscription(987654321, "example", True)
+# SuccessfulPayment.telegram_payment_charge_id of the subscription's payment (is_recurring set),
+# kept by the bot, and the subscriber's User.id
+charge_id = "stxR7kPmW2nB9vXcL4qT1yHf6sJ0aZgE3uDoN8iVrK5bYtQwMhC2xGpLzS4eFj"
+# True cancels the extension: the subscription stays active up to the end of the current period;
+# False re-enables a subscription the bot canceled
+bot.edit_user_star_subscription(987654321, charge_id, True)
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#edituserstarsubscription)
@@ -6524,14 +6569,22 @@ Parameters:
 Example:
 
 ```python
-bot.set_passport_data_errors(
-    987654321,
-    [
-        PassportElementErrorDataField(
-            type="personal_details", field_name="example", data_hash="example", message="example"
-        )
-    ],
+# base64 hashes from the decrypted credentials of message.passport_data (DataCredentials.data_hash
+# and FileCredentials.file_hash in the Telegram Passport docs)
+birth_date = PassportElementErrorDataField(
+    type="personal_details",
+    field_name="birth_date",
+    data_hash="3CE9lTOzSJ4835+Z4egdnPXCrO4CGskaFO00iKAhw9c=",
+    message="The birth date seems invalid",
 )
+selfie = PassportElementErrorSelfie(
+    type="passport",
+    file_hash="4TlaeKsyvjxNU55FVSsZqUVJqDafGyk+89PM0qaBgaM=",
+    message="The selfie is blurry, please take a new one",
+)
+# User.id of the user who shared the data; they can't re-submit it until the fields with errors
+# change
+bot.set_passport_data_errors(987654321, [birth_date, selfie])
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#setpassportdataerrors)
@@ -6574,7 +6627,10 @@ Parameters:
 Example:
 
 ```python
-bot.send_game(123456789, "example")
+# the game's short name, set up with @BotFather; games can't be sent to channels or channel
+# direct messages chats; without reply_markup, one "Play <game title>" button is shown
+sent = bot.send_game(-1001234567890, "tea_runner")
+game_message_id = sent.message_id  # with the chat's id, for set_game_score and get_game_high_scores
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#sendgame)
@@ -6611,7 +6667,13 @@ Parameters:
 Example:
 
 ```python
-bot.set_game_score(987654321, 1, 123456789, 42)
+sent = bot.send_game(-1001234567890, "tea_runner")
+# User.id of the player; a score not greater than the player's current one is an error unless
+# force=True; the game message is edited to show the scoreboard
+bot.set_game_score(987654321, 1250, -1001234567890, sent.message_id)  # returns the edited Message
+# a game sent via the bot in inline mode: by inline_message_id, True returned
+inline_id = "BAAAAMs4AQC1bGFdWl9fXw"  # CallbackQuery.inline_message_id, from the Play button
+bot.set_game_score(987654321, 1250, inline_message_id=inline_id)
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#setgamescore)
@@ -6644,7 +6706,13 @@ Parameters:
 Example:
 
 ```python
-bot.get_game_high_scores(987654321, 123456789, 42)
+# Message.message_id of the game message the bot sent to the chat (or inline_message_id= for a
+# game sent in inline mode)
+game_message_id = 4242
+# currently the user, two neighbors on each side, and the top three if they are not among them
+rows = bot.get_game_high_scores(987654321, -1001234567890, game_message_id)
+table = "\n".join(f"{row.position}. {row.user.first_name}: {row.score}" for row in rows)
+bot.send_message(-1001234567890, table or "No scores yet")
 ```
 
 [Bot API docs](https://core.telegram.org/bots/api#getgamehighscores)
