@@ -6513,7 +6513,7 @@ Example:
 ```python
 # SuccessfulPayment.telegram_payment_charge_id of message.successful_payment, kept by the bot
 # (the same as the StarTransaction.id of the payment in get_star_transactions)
-charge_id = "stxQ3dVnJz4M1qEwXyHk2rTpL0aF7uGcS9oN3vYiD6eKjRmZbW5tUhA8sPgXlC"
+charge_id = "Q3dVnJz4M1qEwXyHk2rTpL0aF7uGcS9oN3vYiD6eKjRmZbW5tUhA8sPgXlC"  # an opaque string
 bot.refund_star_payment(987654321, charge_id)  # User.id of the user who paid
 bot.send_message(987654321, "Your 150 Stars for the brewing guide are refunded")
 ```
@@ -6539,11 +6539,11 @@ Parameters:
 Example:
 
 ```python
-# SuccessfulPayment.telegram_payment_charge_id of the subscription's payment (is_recurring set),
-# kept by the bot, and the subscriber's User.id
-charge_id = "stxR7kPmW2nB9vXcL4qT1yHf6sJ0aZgE3uDoN8iVrK5bYtQwMhC2xGpLzS4eFj"
+# the Telegram payment identifier for the subscription (SuccessfulPayment.telegram_payment_charge_id,
+# is_recurring set), kept by the bot, and the subscriber's User.id
+charge_id = "R7kPmW2nB9vXcL4qT1yHf6sJ0aZgE3uDoN8iVrK5bYtQwMhC2xGpLzS4eFj"  # an opaque string
 # True cancels the extension: the subscription stays active up to the end of the current period;
-# False re-enables a subscription the bot canceled
+# False lets the user re-enable a subscription the bot canceled
 bot.edit_user_star_subscription(987654321, charge_id, True)
 ```
 
