@@ -96,27 +96,28 @@ Wszystkie podane filtry muszą przejść; lista oznacza dowolną z jej wartości
 powoduje błąd już przy wykonaniu dekoratora, a nie po nadejściu aktualizacji. Dla warunku, którego nie pokrywa żaden
 filtr, użyj `func=`.
 
-- `chat_type=` — The type of the chat the update belongs to (`"private"`, `"group"`, ...); an update without a chat
-  never matches.
-- `content=` — The content of the message: the name of a `Message` field that is set (`"text"`, `"photo"`, ...).
-- `commands=` — The bot command the message text starts with, without the `/` (`"start"` matches `/start`, `/start
-  payload` and `/start@<this bot>`, not `/start@<another bot>`).
-- `text=` — The message text, matched exactly (case and whitespace count); the caption of a media message is not
-  matched.
-- `regexp=` — A pattern (a `str`, compiled with no flags, or a compiled `re.Pattern`) that `re.search` finds in the
-  message text; the caption of a media message is not matched.
-- `state=` — The state of the update's author in its chat (`context.state`): a name matches that state, `""` only no
-  state, `"*"` any state that is set; an update without a state key (no user, or sent on behalf of a chat) never
-  matches.
-- `admin_only=` — `True`: only the chat's creator and administrators, by a `getChatMember` call per check (not cached);
-  a message sent on behalf of the chat itself counts as theirs, a private chat never matches, and a `getChatMember`
-  error propagates; `False` is the same as leaving it out.
-- `func=` — A callable taking the handler's payload (never `context`); the handler runs only if it returns a true value.
-- `throttle=` — Seconds (a positive number): the handler runs at most once per that many seconds for each user in each
-  chat.
-- `data=` — The callback data of the button, matched exactly; a query without data (a game) never matches.
-- `prefix=` — A string the callback data starts with (`"order:"` matches `"order:42:confirm"`); a query without data
-  never matches.
+- `chat_type=` — Typ czatu, do którego należy aktualizacja (`"private"`, `"group"`, ...); aktualizacja bez czatu nigdy
+  nie przechodzi.
+- `content=` — Zawartość wiadomości: nazwa ustawionego pola `Message` (`"text"`, `"photo"`, ...).
+- `commands=` — Komenda bota, od której zaczyna się tekst wiadomości, bez `/` (`"start"` pasuje do `/start`, `/start
+  payload` i `/start@<this bot>`, nie do `/start@<another bot>`).
+- `text=` — Tekst wiadomości, dopasowywany dokładnie (liczą się wielkość liter i białe znaki); podpis wiadomości z
+  multimediami nie jest dopasowywany.
+- `regexp=` — Wzorzec (`str`, kompilowany bez flag, lub skompilowany `re.Pattern`), który `re.search` znajduje w tekście
+  wiadomości; podpis wiadomości z multimediami nie jest dopasowywany.
+- `state=` — Stan autora aktualizacji w jej czacie (`context.state`): nazwa pasuje do tego stanu, `""` tylko do braku
+  stanu, `"*"` do każdego ustawionego stanu; aktualizacja bez klucza stanu (bez użytkownika lub wysłana w imieniu czatu)
+  nigdy nie przechodzi.
+- `admin_only=` — `True`: tylko twórca i administratorzy czatu, przez wywołanie `getChatMember` przy każdym sprawdzeniu
+  (bez cache); wiadomość wysłana w imieniu samego czatu liczy się jako ich, czat prywatny nigdy nie przechodzi, a błąd
+  `getChatMember` jest przekazywany dalej; `False` działa tak samo jak pominięcie filtra.
+- `func=` — Obiekt wywoływalny przyjmujący to, co otrzymuje handler (nigdy `context`); handler uruchamia się tylko
+  wtedy, gdy ten obiekt zwróci wartość prawdziwą.
+- `throttle=` — Sekundy (liczba dodatnia): handler uruchamia się najwyżej raz na tyle sekund dla każdego użytkownika w
+  każdym czacie.
+- `data=` — Dane callback przycisku, dopasowywane dokładnie; zapytanie bez danych (gra) nigdy nie przechodzi.
+- `prefix=` — Ciąg, od którego zaczynają się dane callback (`"order:"` pasuje do `"order:42:confirm"`); zapytanie bez
+  danych nigdy nie przechodzi.
 
 Każdy dekorator przyjmuje tylko te filtry, które mają sens dla jego typu:
 
@@ -223,44 +224,44 @@ def register_errors(bot: Bot) -> None:
 
 | Błąd | Klasa bazowa | Co mówi Telegram | Co zrobić |
 |---|---|---|---|
-| `ChatNotFound` | `BadRequest` (400) | “chat not found” | The chat_id is wrong, or the bot is not in that chat (never added or removed); a user must start the bot before it can write to them. |
-| `UserNotFound` | `BadRequest` (400) | “user not found” | The user_id is wrong or unknown to the bot: take ids from updates the bot received, not from other bots or clients. |
-| `ChatMigrated` | `BadRequest` (400) | “group chat was upgraded to a supergroup chat” | The group became a supergroup: use error.migrate_to_chat_id as the new chat_id and store it instead of the old one. |
-| `MessageNotModified` | `BadRequest` (400) | “message is not modified” | The new text, entities and reply markup equal the current ones: skip the edit when nothing changed, or ignore this error. |
-| `MessageToEditNotFound` | `BadRequest` (400) | “message to edit not found” | The message was deleted or the chat_id / message_id pair is wrong: send a new message instead of editing. |
-| `MessageCantBeEdited` | `BadRequest` (400) | “message can't be edited” | Bots can edit only their own messages (and inline messages sent via them), within the limits of editMessage\*: send a new message instead. |
-| `MessageToDeleteNotFound` | `BadRequest` (400) | “message to delete not found” | The message is already deleted or the chat_id / message_id pair is wrong; usually safe to ignore when cleaning up. |
-| `MessageCantBeDeleted` | `BadRequest` (400) | “message can't be deleted” | The message is too old to delete (48 hours for most messages) or the bot lacks the can_delete_messages administrator right in this chat; see deleteMessage. |
-| `ReplyMessageNotFound` | `BadRequest` (400) | “message to be replied not found” | The message to reply to was deleted or is in another chat: check reply_parameters, or set allow_sending_without_reply=True to send anyway. |
-| `MessageTextIsEmpty` | `BadRequest` (400) | “message text is empty” | Pass non-empty text: after parse_mode is applied, the text must still contain at least one visible character. |
-| `MessageIsTooLong` | `BadRequest` (400) | “message is too long” | Message text is limited to 4096 characters (captions to 1024) after entity parsing: send it with split=True (send_message, send_&lt;media&gt; with a caption, reply_to, answer_to), which sends several messages. |
-| `CantParseEntities` | `BadRequest` (400) | “can't parse entities” | The text is not valid for parse_mode: escape &lt;, &gt; and &amp; in HTML (special characters in MarkdownV2) and close every tag; the description names the byte offset. |
-| `QueryIsTooOld` | `BadRequest` (400) | “query is too old” | The callback or inline query was answered too late or more than once: answer it right away, before any slow work, and only once. |
-| `WrongFileIdentifier` | `BadRequest` (400) | “wrong file identifier/http url specified” | The file_id is malformed or belongs to another bot, or Telegram could not download the URL: upload the file itself with InputFile. |
-| `ButtonDataInvalid` | `BadRequest` (400) | “button_data_invalid” | callback_data must be 1-64 bytes in UTF-8: shorten it, or keep the payload elsewhere and put only a key into the button. |
-| `NotEnoughRights` | `BadRequest` (400) | “not enough rights” | The bot lacks a right this call needs: make it an administrator with that right, or relax the chat's member permissions. |
-| `PeerIdInvalid` | `BadRequest` (400) | “peer_id_invalid” | The chat_id is not a chat the bot can reach: take it from an update the bot received; a user must start the bot first, and the bot must be a member of a group or channel. |
-| `MessageThreadNotFound` | `BadRequest` (400) | “message thread not found” | message_thread_id names no topic of this chat (deleted, or from another chat): take it from a message in the topic, or leave it out to send to the General topic. |
-| `NotEnoughRightsToSend` | `BadRequest` (400) | “not enough rights to send” | The chat's permissions forbid the bot this kind of message (text, photos, ...): ask an administrator to allow it, or make the bot an administrator. |
-| `NoWriteAccess` | `BadRequest` (400) | “have no write access to the chat” | The bot may not write in this chat (it is restricted, or only administrators may post): make it an administrator or lift the restriction. |
-| `ChatAdminRequired` | `BadRequest` (400) | “chat_admin_required” | This call needs the bot to be an administrator of the chat: promote it with the right the method's docs name. |
-| `UserIsAdministrator` | `BadRequest` (400) | “user is an administrator of the chat” | Administrators cannot be restricted or banned: demote the user first (a bot can demote only administrators it promoted). |
-| `MethodForSupergroupsOnly` | `BadRequest` (400) | “method is available only in supergroups” | This method works in supergroups only, not in basic groups: upgrade the group to a supergroup and use its new chat id. |
-| `ButtonUrlInvalid` | `BadRequest` (400) | “inline keyboard button url” lub “button_url_invalid” | An inline button's url is not a valid link: use an absolute http://, https:// or tg:// URL without spaces. |
-| `MessageIdInvalid` | `BadRequest` (400) | “message_id_invalid” | The message_id is not a message of this chat: take message ids from updates of that same chat. |
-| `MessageCantBeForwarded` | `BadRequest` (400) | “can't be forwarded” | forward_message can't forward the message: it has protected content (has_protected_content of the chat or the message; the chat-wide case says so in the text), is a service message or self-destructing media, or is content the bot may not send to chat_id (photos, polls, ... without that right there). forward_messages and copy_messages answer "Messages can't be forwarded" when none of the messages can be sent. A bot may still copy protected content with copy_message (MessageCantBeCopied lists what can't be copied); otherwise send the content anew with the matching send_\* method where one exists, or give the bot that right in chat_id. |
-| `NoTextToEdit` | `BadRequest` (400) | “there is no text in the message to edit” | The message has no text (a photo, a document, ...): edit its caption with edit_message_caption, or its media with edit_message_media. |
-| `CaptionIsTooLong` | `BadRequest` (400) | “message caption is too long” | A caption is limited to 1024 characters after entity parsing: shorten it, or send the rest as a separate text message. |
-| `FileIsTooBig` | `BadRequest` (400) | “file is too big” | getFile serves files up to 20 MB, so the bot cannot download this one from Telegram's servers: a local Bot API server (base_url=) has no such limit. |
-| `FailedToGetUrlContent` | `BadRequest` (400) | “failed to get http url content” | Telegram could not download the URL passed as a file: make it publicly reachable over HTTP(S), or upload the file itself with InputFile. |
-| `BotBlocked` | `Forbidden` (403) | “bot was blocked by the user” | The user blocked the bot: stop sending to them (mark them inactive) until they unblock it, which a my_chat_member update reports. |
-| `BotKicked` | `Forbidden` (403) | “bot was kicked from” | The bot was removed from this chat: stop sending there until it is added back, which a my_chat_member update reports. |
-| `BotNotMember` | `Forbidden` (403) | “bot is not a member of” | Add the bot to the chat first (as an administrator to post in a channel), then retry. |
-| `CantInitiateConversation` | `Forbidden` (403) | “bot can't initiate conversation with a user” | Bots cannot write first: the user must open the bot and press Start (send /start) before the bot can message them. |
-| `UserDeactivated` | `Forbidden` (403) | “user is deactivated” | The user's account was deleted: remove them from your recipients. |
-| `CantSendToBots` | `Forbidden` (403) | “bot can't send messages to” | Bots cannot message other bots: skip chat ids of bots (User.is_bot) when sending. |
-| `TerminatedByOtherGetUpdates` | `Conflict` (409) | “terminated by other getupdates request” | Another process is polling with the same token: run exactly one instance of the bot, or revoke the token in @BotFather if you do not know where the other one runs. |
-| `WebhookActive` | `Conflict` (409) | “can't use getupdates method while webhook is active” | A webhook is set for this bot: call delete_webhook before long polling, or keep receiving updates through the webhook. |
+| `ChatNotFound` | `BadRequest` (400) | “chat not found” | chat_id jest błędny albo bota nie ma w tym czacie (nigdy nie został dodany lub został usunięty); użytkownik musi uruchomić bota, zanim ten będzie mógł do niego pisać. |
+| `UserNotFound` | `BadRequest` (400) | “user not found” | user_id jest błędny lub nieznany botowi: bierz id z aktualizacji, które bot otrzymał, a nie od innych botów czy klientów. |
+| `ChatMigrated` | `BadRequest` (400) | “group chat was upgraded to a supergroup chat” | Grupa stała się supergrupą: użyj error.migrate_to_chat_id jako nowego chat_id i zapisz go zamiast starego. |
+| `MessageNotModified` | `BadRequest` (400) | “message is not modified” | Nowy tekst, encje i reply markup są takie same jak obecne: pomiń edycję, gdy nic się nie zmieniło, albo zignoruj ten błąd. |
+| `MessageToEditNotFound` | `BadRequest` (400) | “message to edit not found” | Wiadomość została usunięta albo para chat_id / message_id jest błędna: zamiast edytować, wyślij nową wiadomość. |
+| `MessageCantBeEdited` | `BadRequest` (400) | “message can't be edited” | Boty mogą edytować tylko własne wiadomości (i wiadomości inline wysłane za ich pośrednictwem), w granicach limitów editMessage\*: zamiast tego wyślij nową wiadomość. |
+| `MessageToDeleteNotFound` | `BadRequest` (400) | “message to delete not found” | Wiadomość została już usunięta albo para chat_id / message_id jest błędna; przy sprzątaniu zwykle można to bezpiecznie zignorować. |
+| `MessageCantBeDeleted` | `BadRequest` (400) | “message can't be deleted” | Wiadomość jest zbyt stara, by ją usunąć (48 godzin dla większości wiadomości), albo bot nie ma w tym czacie uprawnienia administratora can_delete_messages; zob. deleteMessage. |
+| `ReplyMessageNotFound` | `BadRequest` (400) | “message to be replied not found” | Wiadomość, na którą ma być odpowiedź, została usunięta lub jest w innym czacie: sprawdź reply_parameters albo ustaw allow_sending_without_reply=True, aby i tak wysłać. |
+| `MessageTextIsEmpty` | `BadRequest` (400) | “message text is empty” | Przekaż niepusty tekst: po zastosowaniu parse_mode tekst musi nadal zawierać co najmniej jeden widoczny znak. |
+| `MessageIsTooLong` | `BadRequest` (400) | “message is too long” | Tekst wiadomości jest ograniczony do 4096 znaków (podpisy do 1024) po przetworzeniu encji: wyślij go z split=True (send_message, send_&lt;media&gt; z podpisem, reply_to, answer_to), co wysyła kilka wiadomości. |
+| `CantParseEntities` | `BadRequest` (400) | “can't parse entities” | Tekst nie jest poprawny dla parse_mode: w HTML escapuj &lt;, &gt; i &amp; (w MarkdownV2 znaki specjalne) i zamykaj każdy znacznik; opis podaje offset w bajtach. |
+| `QueryIsTooOld` | `BadRequest` (400) | “query is too old” | Na callback query lub inline query odpowiedziano za późno albo więcej niż raz: odpowiadaj od razu, przed jakąkolwiek powolną pracą, i tylko raz. |
+| `WrongFileIdentifier` | `BadRequest` (400) | “wrong file identifier/http url specified” | file_id jest niepoprawny lub należy do innego bota albo Telegram nie mógł pobrać adresu URL: prześlij sam plik przez InputFile. |
+| `ButtonDataInvalid` | `BadRequest` (400) | “button_data_invalid” | callback_data musi mieć 1-64 bajty w UTF-8: skróć je albo trzymaj dane gdzie indziej, a w przycisku umieść tylko klucz. |
+| `NotEnoughRights` | `BadRequest` (400) | “not enough rights” | Botowi brakuje uprawnienia potrzebnego temu wywołaniu: zrób go administratorem z tym uprawnieniem albo rozszerz uprawnienia członków czatu. |
+| `PeerIdInvalid` | `BadRequest` (400) | “peer_id_invalid” | chat_id nie wskazuje czatu osiągalnego dla bota: weź go z aktualizacji, którą bot otrzymał; użytkownik musi najpierw uruchomić bota, a bot musi być członkiem grupy lub kanału. |
+| `MessageThreadNotFound` | `BadRequest` (400) | “message thread not found” | message_thread_id nie wskazuje żadnego tematu tego czatu (usuniętego lub z innego czatu): weź go z wiadomości w temacie albo pomiń go, aby wysłać do tematu General. |
+| `NotEnoughRightsToSend` | `BadRequest` (400) | “not enough rights to send” | Uprawnienia czatu nie pozwalają botowi na ten rodzaj wiadomości (tekst, zdjęcia, ...): poproś administratora, by na to zezwolił, albo zrób bota administratorem. |
+| `NoWriteAccess` | `BadRequest` (400) | “have no write access to the chat” | Bot nie może pisać w tym czacie (jest ograniczony albo publikować mogą tylko administratorzy): zrób go administratorem lub zdejmij ograniczenie. |
+| `ChatAdminRequired` | `BadRequest` (400) | “chat_admin_required” | To wywołanie wymaga, by bot był administratorem czatu: mianuj go administratorem z uprawnieniem, które podaje dokumentacja metody. |
+| `UserIsAdministrator` | `BadRequest` (400) | “user is an administrator of the chat” | Administratorów nie można ograniczać ani banować: najpierw odbierz użytkownikowi uprawnienia administratora (bot może je odebrać tylko administratorom, których sam mianował). |
+| `MethodForSupergroupsOnly` | `BadRequest` (400) | “method is available only in supergroups” | Ta metoda działa tylko w supergrupach, nie w zwykłych grupach: przekształć grupę w supergrupę i użyj jej nowego id czatu. |
+| `ButtonUrlInvalid` | `BadRequest` (400) | “inline keyboard button url” lub “button_url_invalid” | url przycisku inline nie jest poprawnym linkiem: użyj bezwzględnego URL http://, https:// lub tg:// bez spacji. |
+| `MessageIdInvalid` | `BadRequest` (400) | “message_id_invalid” | message_id nie wskazuje wiadomości tego czatu: bierz id wiadomości z aktualizacji tego samego czatu. |
+| `MessageCantBeForwarded` | `BadRequest` (400) | “can't be forwarded” | forward_message nie może przekazać tej wiadomości: ma ona chronioną zawartość (has_protected_content czatu lub wiadomości; gdy dotyczy to całego czatu, mówi o tym tekst), jest wiadomością serwisową lub samoniszczącymi się multimediami albo jest zawartością, której bot nie może wysłać do chat_id (zdjęcia, ankiety, ... bez tego uprawnienia w tym czacie). forward_messages i copy_messages odpowiadają "Messages can't be forwarded", gdy żadnej z wiadomości nie można wysłać. Bot może jednak skopiować chronioną zawartość przez copy_message (MessageCantBeCopied wymienia, czego nie można skopiować); w przeciwnym razie wyślij zawartość od nowa odpowiednią metodą send_\*, jeśli taka istnieje, albo nadaj botowi to uprawnienie w chat_id. |
+| `NoTextToEdit` | `BadRequest` (400) | “there is no text in the message to edit” | Wiadomość nie ma tekstu (zdjęcie, dokument, ...): edytuj jej podpis przez edit_message_caption albo jej multimedia przez edit_message_media. |
+| `CaptionIsTooLong` | `BadRequest` (400) | “message caption is too long” | Podpis jest ograniczony do 1024 znaków po przetworzeniu encji: skróć go albo wyślij resztę jako osobną wiadomość tekstową. |
+| `FileIsTooBig` | `BadRequest` (400) | “file is too big” | getFile udostępnia pliki do 20 MB, więc bot nie może pobrać tego pliku z serwerów Telegrama: lokalny serwer Bot API (base_url=) nie ma takiego limitu. |
+| `FailedToGetUrlContent` | `BadRequest` (400) | “failed to get http url content” | Telegram nie mógł pobrać adresu URL przekazanego jako plik: udostępnij go publicznie przez HTTP(S) albo prześlij sam plik przez InputFile. |
+| `BotBlocked` | `Forbidden` (403) | “bot was blocked by the user” | Użytkownik zablokował bota: przestań do niego wysyłać (oznacz go jako nieaktywnego), dopóki go nie odblokuje, o czym informuje aktualizacja my_chat_member. |
+| `BotKicked` | `Forbidden` (403) | “bot was kicked from” | Bot został usunięty z tego czatu: przestań tam wysyłać, dopóki nie zostanie dodany z powrotem, o czym informuje aktualizacja my_chat_member. |
+| `BotNotMember` | `Forbidden` (403) | “bot is not a member of” | Najpierw dodaj bota do czatu (jako administratora, aby publikował na kanale), potem spróbuj ponownie. |
+| `CantInitiateConversation` | `Forbidden` (403) | “bot can't initiate conversation with a user” | Boty nie mogą pisać pierwsze: użytkownik musi otworzyć bota i nacisnąć Start (wysłać /start), zanim bot będzie mógł wysyłać mu wiadomości. |
+| `UserDeactivated` | `Forbidden` (403) | “user is deactivated” | Konto użytkownika zostało usunięte: usuń go ze swoich odbiorców. |
+| `CantSendToBots` | `Forbidden` (403) | “bot can't send messages to” | Boty nie mogą wysyłać wiadomości innym botom: przy wysyłaniu pomijaj id czatów botów (User.is_bot). |
+| `TerminatedByOtherGetUpdates` | `Conflict` (409) | “terminated by other getupdates request” | Inny proces używa pollingu z tym samym tokenem: uruchom dokładnie jedną instancję bota albo unieważnij token w @BotFather, jeśli nie wiesz, gdzie działa ta druga. |
+| `WebhookActive` | `Conflict` (409) | “can't use getupdates method while webhook is active” | Dla tego bota jest ustawiony webhook: wywołaj delete_webhook przed long pollingiem albo dalej odbieraj aktualizacje przez webhook. |
 
 Pozostałe nazwane błędy (945) z katalogu błędów Telegrama są w [dokumentacji referencyjnej
 błędów](/reference/errors/), każdy ze wskazówką, co zrobić.
@@ -277,23 +278,23 @@ Metody bota przyjmujące odebrany obiekt; pozostałe parametry są takie jak w m
 
 | Skrót | Wywołuje | Przyjmuje | Co robi |
 |---|---|---|---|
-| `reply_to` | `send_message` | `Message` | Send a text message into the chat (and topic) of a message, as a reply to it. |
-| `answer_to` | `send_message` | `Message` | Send a text message into the chat (and topic) of a message, without replying to it. |
-| `edit_text` | `edit_message_text` | `Message` lub `InaccessibleMessage` | Edit the text of a message. |
-| `edit_caption` | `edit_message_caption` | `Message` lub `InaccessibleMessage` | Edit the caption of a message. |
-| `edit_media` | `edit_message_media` | `Message` lub `InaccessibleMessage` | Replace the media of a message (or turn a text message into a media one). |
-| `edit_reply_markup` | `edit_message_reply_markup` | `Message` lub `InaccessibleMessage` | Edit the inline keyboard of a message. |
-| `delete` | `delete_message` | `Message` lub `InaccessibleMessage` | Delete a message. |
-| `answer_callback` | `answer_callback_query` | `CallbackQuery` | Answer a callback query (a pressed inline keyboard button). |
-| `answer_inline` | `answer_inline_query` | `InlineQuery` | Answer an inline query with a list of results. |
-| `answer_shipping` | `answer_shipping_query` | `ShippingQuery` | Answer a shipping query (a flexible-price invoice asked for shipping options). |
-| `answer_pre_checkout` | `answer_pre_checkout_query` | `PreCheckoutQuery` | Answer a pre-checkout query (confirm or reject the order before payment). |
-| `answer_widget` | `answer_widget_query` | `WidgetQuery` lub `SharedWidgetQuery` | Answer a query from a widget or a shared widget (optionally with data for the widget). |
-| `forward` | `forward_message` | `Message` lub `InaccessibleMessage` | Forward a message to another chat. |
-| `copy` | `copy_message` | `Message` lub `InaccessibleMessage` | Copy a message to another chat, without a link to the original. |
-| `pin` | `pin_chat_message` | `Message` lub `InaccessibleMessage` | Pin a message in its chat. |
-| `unpin` | `unpin_chat_message` | `Message` lub `InaccessibleMessage` | Unpin a message in its chat. |
-| `react` | `set_message_reaction` | `Message` lub `InaccessibleMessage` | Set (or, with no reaction, remove) the bot's reaction on a message. |
+| `reply_to` | `send_message` | `Message` | Wysyła wiadomość tekstową do czatu (i tematu) wiadomości, jako odpowiedź na nią. |
+| `answer_to` | `send_message` | `Message` | Wysyła wiadomość tekstową do czatu (i tematu) wiadomości, bez odpowiadania na nią. |
+| `edit_text` | `edit_message_text` | `Message` lub `InaccessibleMessage` | Edytuje tekst wiadomości. |
+| `edit_caption` | `edit_message_caption` | `Message` lub `InaccessibleMessage` | Edytuje podpis wiadomości. |
+| `edit_media` | `edit_message_media` | `Message` lub `InaccessibleMessage` | Zastępuje multimedia wiadomości (lub zamienia wiadomość tekstową w wiadomość z multimediami). |
+| `edit_reply_markup` | `edit_message_reply_markup` | `Message` lub `InaccessibleMessage` | Edytuje klawiaturę inline wiadomości. |
+| `delete` | `delete_message` | `Message` lub `InaccessibleMessage` | Usuwa wiadomość. |
+| `answer_callback` | `answer_callback_query` | `CallbackQuery` | Odpowiada na callback query (naciśnięty przycisk klawiatury inline). |
+| `answer_inline` | `answer_inline_query` | `InlineQuery` | Odpowiada na inline query listą wyników. |
+| `answer_shipping` | `answer_shipping_query` | `ShippingQuery` | Odpowiada na shipping query (faktura z elastyczną ceną poprosiła o opcje wysyłki). |
+| `answer_pre_checkout` | `answer_pre_checkout_query` | `PreCheckoutQuery` | Odpowiada na pre-checkout query (potwierdza lub odrzuca zamówienie przed płatnością). |
+| `answer_widget` | `answer_widget_query` | `WidgetQuery` lub `SharedWidgetQuery` | Odpowiada na zapytanie z widżetu lub wspólnego widżetu (opcjonalnie z danymi dla widżetu). |
+| `forward` | `forward_message` | `Message` lub `InaccessibleMessage` | Przekazuje wiadomość do innego czatu. |
+| `copy` | `copy_message` | `Message` lub `InaccessibleMessage` | Kopiuje wiadomość do innego czatu, bez linku do oryginału. |
+| `pin` | `pin_chat_message` | `Message` lub `InaccessibleMessage` | Przypina wiadomość w jej czacie. |
+| `unpin` | `unpin_chat_message` | `Message` lub `InaccessibleMessage` | Odpina wiadomość w jej czacie. |
+| `react` | `set_message_reaction` | `Message` lub `InaccessibleMessage` | Ustawia (lub, bez reakcji, usuwa) reakcję bota na wiadomość. |
 
 ## Długie teksty, rozsyłki, albumy, ograniczanie częstotliwości { #long-texts-mass-sends-albums-throttling }
 
@@ -352,35 +353,35 @@ które ich nie podaje, a jawny argument ma pierwszeństwo.
 
 | Opcja | Domyślnie | Co robi |
 |---|---|---|
-| `token` | wymagana | The token from @BotFather. |
-| `base_url` | `"https://api.telegram.org"` | The Bot API server: a local Bot API server if you run one. |
-| `client` | `None` | Your own `httpx.Client` (proxies, limits, timeouts); you close it. |
-| `transport` | `None` | An `httpx.BaseTransport` for the bot's own client (`httpx.MockTransport` in tests). |
-| `connect_retries` | `3` | How many times a request that never left the bot is sent again (`0`: off). |
-| `connect_backoff` | `0.5` | Seconds before the first such retry, doubled before each next one (at most 30). |
-| `flood_retries` | `3` | How many times a call refused with `TooManyRequests` is sent again (`0`: off). |
-| `max_retry_after` | `60.0` | A `retry_after` above this many seconds is raised at once instead of waited out. |
-| `rate_limit` | `False` | Pace message sends under Telegram's limits: 1/s per chat, 20/min per group, 30/s in all. |
-| `safe_edits` | `True` | The `edit_*` shortcuts treat `MessageNotModified` (nothing changed) as success. |
-| `auto_answer_callbacks` | `True` | Answer a callback query that a matched handler left unanswered. |
-| `collect_albums` | `True` | Dispatch an album once, its parts in `context.album`. |
-| `storage` | `None` | Where `bot.state(...)` keeps dialog state (a new `MemoryStorage` by default). |
-| `state_ttl` | `2592000` | Seconds after its last write a state expires, unless the storage has `ttl=` (`None`: never). |
-| `max_state_size` | `1048576` | The largest encoded state record in bytes, unless the storage sets one (`None`: no limit). |
-| `parse_mode` | `None` | Default `parse_mode` of every call (`"HTML"`, `"MarkdownV2"`). |
-| `link_preview` | `None` | `False` turns link previews off in every call. |
-| `link_preview_options` | `None` | Default `link_preview_options` of every call (not together with `link_preview`). |
-| `protect_content` | `None` | Default `protect_content` of every call. |
-| `disable_notification` | `None` | Default `disable_notification` of every call. |
+| `token` | wymagana | Token od @BotFather. |
+| `base_url` | `"https://api.telegram.org"` | Serwer Bot API: lokalny serwer Bot API, jeśli go uruchamiasz. |
+| `client` | `None` | Twój własny `httpx.Client` (proxy, limity, timeouty); zamykasz go sam. |
+| `transport` | `None` | `httpx.BaseTransport` dla własnego klienta bota (`httpx.MockTransport` w testach). |
+| `connect_retries` | `3` | Ile razy jest ponownie wysyłane żądanie, które nigdy nie opuściło bota (`0`: wyłączone). |
+| `connect_backoff` | `0.5` | Sekundy przed pierwszym takim ponowieniem, podwajane przed każdym kolejnym (najwyżej 30). |
+| `flood_retries` | `3` | Ile razy jest ponownie wysyłane wywołanie odrzucone z `TooManyRequests` (`0`: wyłączone). |
+| `max_retry_after` | `60.0` | Przy `retry_after` powyżej tylu sekund wyjątek jest zgłaszany od razu, zamiast czekać, aż ten czas minie. |
+| `rate_limit` | `False` | Rozkłada w czasie wysyłanie wiadomości, by mieściło się w limitach Telegrama: 1/s na czat, 20/min na grupę, 30/s łącznie. |
+| `safe_edits` | `True` | Skróty `edit_*` traktują `MessageNotModified` (nic się nie zmieniło) jako sukces. |
+| `auto_answer_callbacks` | `True` | Odpowiada na callback query, na które pasujący handler nie odpowiedział. |
+| `collect_albums` | `True` | Przekazuje album do obsługi raz, z jego częściami w `context.album`. |
+| `storage` | `None` | Gdzie `bot.state(...)` trzyma stan dialogu (domyślnie nowy `MemoryStorage`). |
+| `state_ttl` | `2592000` | Po ilu sekundach od ostatniego zapisu stan wygasa, chyba że magazyn ma `ttl=` (`None`: nigdy). |
+| `max_state_size` | `1048576` | Największy zakodowany rekord stanu w bajtach, chyba że magazyn ustawia własny (`None`: bez limitu). |
+| `parse_mode` | `None` | Domyślny `parse_mode` każdego wywołania (`"HTML"`, `"MarkdownV2"`). |
+| `link_preview` | `None` | `False` wyłącza podglądy linków w każdym wywołaniu. |
+| `link_preview_options` | `None` | Domyślne `link_preview_options` każdego wywołania (nie razem z `link_preview`). |
+| `protect_content` | `None` | Domyślna wartość `protect_content` każdego wywołania. |
+| `disable_notification` | `None` | Domyślna wartość `disable_notification` każdego wywołania. |
 
 Udogodnienia włączone domyślnie i sposób wyłączenia każdego z nich:
 
 | Przełącznik | Domyślnie | Aby wyłączyć | Co robi |
 |---|---|---|---|
-| `safe_edits` | `True` | `False` | The `edit_*` shortcuts treat `MessageNotModified` (nothing changed) as success. |
-| `auto_answer_callbacks` | `True` | `False` | Answer a callback query that a matched handler left unanswered. |
-| `collect_albums` | `True` | `False` | Dispatch an album once, its parts in `context.album`. |
-| `flood_retries` | `3` | `0` | How many times a call refused with `TooManyRequests` is sent again (`0`: off). |
+| `safe_edits` | `True` | `False` | Skróty `edit_*` traktują `MessageNotModified` (nic się nie zmieniło) jako sukces. |
+| `auto_answer_callbacks` | `True` | `False` | Odpowiada na callback query, na które pasujący handler nie odpowiedział. |
+| `collect_albums` | `True` | `False` | Przekazuje album do obsługi raz, z jego częściami w `context.album`. |
+| `flood_retries` | `3` | `0` | Ile razy jest ponownie wysyłane wywołanie odrzucone z `TooManyRequests` (`0`: wyłączone). |
 
 ## AsyncBot i długa praca { #asyncbot-and-long-work }
 

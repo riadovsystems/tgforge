@@ -2346,7 +2346,7 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
     no missing or stale Ukrainian entry, `python -m codegen` without diff, the strict site build.
   - [x] Translated generated tables, Russian (tgforge): the same for `docs/i18n/ru/generated.yaml`, terms as in the
     existing `docs/i18n/ru/` pages. Verified the same way. → Done 2026-12-17.
-  - [ ] Translated generated tables, Polish (tgforge): the same for `docs/i18n/pl/generated.yaml`, terms as in the
+  - [x] Translated generated tables, Polish (tgforge): the same for `docs/i18n/pl/generated.yaml`, terms as in the
     existing `docs/i18n/pl/` pages. Verified the same way. After it: the site deploy (`--ref main`, the maintainer's
     or with his OK, `docs/dev/DEPLOY.md`); **the loop stops here**, before the pilot below.
   - [ ] Pilot map and choices, planning only, no code (a new DEC entry): a table of every call site of the bot

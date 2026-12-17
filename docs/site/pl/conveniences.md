@@ -38,26 +38,26 @@ Wszystkie opcje `Bot(...)`; `AsyncBot(...)` przyjmuje te same (`client=` to `htt
 
 | Opcja | Domyślnie | Co robi |
 |---|---|---|
-| `token` | wymagana | The token from @BotFather. |
-| `base_url` | `"https://api.telegram.org"` | The Bot API server: a local Bot API server if you run one. |
-| `client` | `None` | Your own `httpx.Client` (proxies, limits, timeouts); you close it. |
-| `transport` | `None` | An `httpx.BaseTransport` for the bot's own client (`httpx.MockTransport` in tests). |
-| `connect_retries` | `3` | How many times a request that never left the bot is sent again (`0`: off). |
-| `connect_backoff` | `0.5` | Seconds before the first such retry, doubled before each next one (at most 30). |
-| `flood_retries` | `3` | How many times a call refused with `TooManyRequests` is sent again (`0`: off). |
-| `max_retry_after` | `60.0` | A `retry_after` above this many seconds is raised at once instead of waited out. |
-| `rate_limit` | `False` | Pace message sends under Telegram's limits: 1/s per chat, 20/min per group, 30/s in all. |
-| `safe_edits` | `True` | The `edit_*` shortcuts treat `MessageNotModified` (nothing changed) as success. |
-| `auto_answer_callbacks` | `True` | Answer a callback query that a matched handler left unanswered. |
-| `collect_albums` | `True` | Dispatch an album once, its parts in `context.album`. |
-| `storage` | `None` | Where `bot.state(...)` keeps dialog state (a new `MemoryStorage` by default). |
-| `state_ttl` | `2592000` | Seconds after its last write a state expires, unless the storage has `ttl=` (`None`: never). |
-| `max_state_size` | `1048576` | The largest encoded state record in bytes, unless the storage sets one (`None`: no limit). |
-| `parse_mode` | `None` | Default `parse_mode` of every call (`"HTML"`, `"MarkdownV2"`). |
-| `link_preview` | `None` | `False` turns link previews off in every call. |
-| `link_preview_options` | `None` | Default `link_preview_options` of every call (not together with `link_preview`). |
-| `protect_content` | `None` | Default `protect_content` of every call. |
-| `disable_notification` | `None` | Default `disable_notification` of every call. |
+| `token` | wymagana | Token od @BotFather. |
+| `base_url` | `"https://api.telegram.org"` | Serwer Bot API: lokalny serwer Bot API, jeśli go uruchamiasz. |
+| `client` | `None` | Twój własny `httpx.Client` (proxy, limity, timeouty); zamykasz go sam. |
+| `transport` | `None` | `httpx.BaseTransport` dla własnego klienta bota (`httpx.MockTransport` w testach). |
+| `connect_retries` | `3` | Ile razy jest ponownie wysyłane żądanie, które nigdy nie opuściło bota (`0`: wyłączone). |
+| `connect_backoff` | `0.5` | Sekundy przed pierwszym takim ponowieniem, podwajane przed każdym kolejnym (najwyżej 30). |
+| `flood_retries` | `3` | Ile razy jest ponownie wysyłane wywołanie odrzucone z `TooManyRequests` (`0`: wyłączone). |
+| `max_retry_after` | `60.0` | Przy `retry_after` powyżej tylu sekund wyjątek jest zgłaszany od razu, zamiast czekać, aż ten czas minie. |
+| `rate_limit` | `False` | Rozkłada w czasie wysyłanie wiadomości, by mieściło się w limitach Telegrama: 1/s na czat, 20/min na grupę, 30/s łącznie. |
+| `safe_edits` | `True` | Skróty `edit_*` traktują `MessageNotModified` (nic się nie zmieniło) jako sukces. |
+| `auto_answer_callbacks` | `True` | Odpowiada na callback query, na które pasujący handler nie odpowiedział. |
+| `collect_albums` | `True` | Przekazuje album do obsługi raz, z jego częściami w `context.album`. |
+| `storage` | `None` | Gdzie `bot.state(...)` trzyma stan dialogu (domyślnie nowy `MemoryStorage`). |
+| `state_ttl` | `2592000` | Po ilu sekundach od ostatniego zapisu stan wygasa, chyba że magazyn ma `ttl=` (`None`: nigdy). |
+| `max_state_size` | `1048576` | Największy zakodowany rekord stanu w bajtach, chyba że magazyn ustawia własny (`None`: bez limitu). |
+| `parse_mode` | `None` | Domyślny `parse_mode` każdego wywołania (`"HTML"`, `"MarkdownV2"`). |
+| `link_preview` | `None` | `False` wyłącza podglądy linków w każdym wywołaniu. |
+| `link_preview_options` | `None` | Domyślne `link_preview_options` każdego wywołania (nie razem z `link_preview`). |
+| `protect_content` | `None` | Domyślna wartość `protect_content` każdego wywołania. |
+| `disable_notification` | `None` | Domyślna wartość `disable_notification` każdego wywołania. |
 
 ## Wyłączanie udogodnień { #switching-conveniences-off }
 
@@ -65,10 +65,10 @@ Te automatyczne udogodnienia są domyślnie włączone:
 
 | Przełącznik | Domyślnie | Aby wyłączyć | Co robi |
 |---|---|---|---|
-| `safe_edits` | `True` | `False` | The `edit_*` shortcuts treat `MessageNotModified` (nothing changed) as success. |
-| `auto_answer_callbacks` | `True` | `False` | Answer a callback query that a matched handler left unanswered. |
-| `collect_albums` | `True` | `False` | Dispatch an album once, its parts in `context.album`. |
-| `flood_retries` | `3` | `0` | How many times a call refused with `TooManyRequests` is sent again (`0`: off). |
+| `safe_edits` | `True` | `False` | Skróty `edit_*` traktują `MessageNotModified` (nic się nie zmieniło) jako sukces. |
+| `auto_answer_callbacks` | `True` | `False` | Odpowiada na callback query, na które pasujący handler nie odpowiedział. |
+| `collect_albums` | `True` | `False` | Przekazuje album do obsługi raz, z jego częściami w `context.album`. |
+| `flood_retries` | `3` | `0` | Ile razy jest ponownie wysyłane wywołanie odrzucone z `TooManyRequests` (`0`: wyłączone). |
 
 Gdy wszystkie są wyłączone i nie ma wartości domyślnych, bot wysyła dokładnie te żądania, które opisują zwykłe
 wywołania Bot API:
