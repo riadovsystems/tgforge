@@ -2347,8 +2347,42 @@ Next work, top first. One item = one focused change with tests. Stages: [ROADMAP
   - [x] Translated generated tables, Russian (tgforge): the same for `docs/i18n/ru/generated.yaml`, terms as in the
     existing `docs/i18n/ru/` pages. Verified the same way. → Done 2026-12-17.
   - [x] Translated generated tables, Polish (tgforge): the same for `docs/i18n/pl/generated.yaml`, terms as in the
-    existing `docs/i18n/pl/` pages. Verified the same way. After it: the site deploy (`--ref main`, the maintainer's
-    or with his OK, `docs/dev/DEPLOY.md`); **the loop stops here**, before the pilot below.
+    existing `docs/i18n/pl/` pages. Verified the same way.
+  - [ ] Site metadata for search engines and AI agents (tgforge; maintainer 2026-12-17, from a SagBot scan): every
+    page of every language gets, through `docs/overrides/` and `codegen/site.py` (derived, nothing in `docs/site/` by
+    hand), (a) one JSON-LD block in `<head>`: an `Organization` `@id` `https://tgforge.riadov.app/#org`, name
+    `Riadov Systems`, url `https://riadov.systems/`, a logo (the site's own image, absolute URL), `sameAs` its official
+    profiles (at least `https://github.com/riadovsystems`; the list is one constant); a `WebSite` (name `tgforge`, url,
+    `inLanguage`, `publisher` → the org by `@id`); on the front page also a `SoftwareSourceCode` (name `tgforge`,
+    `codeRepository`, `programmingLanguage` Python, `license`, `sameAs` the PyPI page, `author`/`publisher` → the org,
+    `dateModified` the release date of the built version, from `CHANGELOG.md`); (b) `<meta name="author"
+    content="Riadov Systems">` and a visible `<time datetime>` of that date in the footer; (c) OpenGraph
+    (`og:title`, `og:description` from the page's description, `og:site_name` `tgforge`, `og:url`, `og:type`,
+    `og:locale`, `og:image` one static image committed under the hand-written assets, absolute URL) and the
+    matching `twitter:card`; (d) `<link rel="alternate" hreflang>` for en/uk/ru/pl of the same page with absolute
+    URLs, the page itself and `x-default` → English; (e) the front page's `<title>` `tgforge — …` instead of
+    `Home - tgforge`, so the entity name matches `og:site_name` and the JSON-LD. (f) A `robots.txt` written by
+    `codegen/site.py` (`User-agent: *`, `Content-Signal: search=yes, ai-input=yes, ai-train=yes`, `Allow: /`,
+    `Sitemap: https://tgforge.riadov.app/sitemap.xml`), replacing the empty one Cloudflare serves today. Every
+    absolute URL is built from `site_url` of `mkdocs.yml`, never written twice. No change to the CSP: the JSON-LD is
+    a data block, not a script the browser runs. A new DEC records the choices (publisher `Riadov Systems`, AI
+    training allowed). Verified by tests of the generated `<head>` of a built page per language (valid JSON parsed,
+    every URL absolute, hreflang complete and self-referencing), of `robots.txt`, `python -m codegen` without diff,
+    the strict site build of every language, the full tests.
+  - [ ] Markdown for agents (tgforge + stack nginx; maintainer 2026-12-17): `scripts/build_site.py` writes next to
+    every built `<dir>/index.html` of every language its page's Markdown as `<dir>/index.md` (the page's source from
+    `docs/site/`, the root `index.md` for `/`), the contract the stack's sites already follow (`riadov-agents.conf`
+    of the stack: `Accept: text/markdown` on a directory URL is rewritten to `<dir>/index.md`, `Vary: Accept`). The
+    vhost `docker/nginx/conf.d/tgforge.riadov.app.conf` of the stack gets the same two rewrites as
+    `varta.riadov.app.conf` (`if ($rs_want_md) { rewrite ^(.*/)$ $1index.md last; }` in `location /`), `add_header
+    Vary $rs_md_vary always;` and `text/markdown` in `gzip_types`; that change is a commit in the stack repo (its own
+    rules, with `api/tests/test_nginx_riadov_vhosts.py`), applied on the VPS by the maintainer. `docs/dev/DEPLOY.md`
+    gets a short section "Markdown for agents": the build writes `index.md` beside each page, the vhost of the stack
+    relies on it, so a change of the site layout keeps both (link to the vhost's path). Verified by a test that the
+    build writes an `index.md` for every `index.html` (every language), the strict site build, the full tests; after
+    the deploy, `curl -H 'Accept: text/markdown' https://tgforge.riadov.app/` returns `text/markdown` with `Vary:
+    Accept` and a plain request still HTML. After it: the site deploy (`--ref main`, the maintainer's or with his OK,
+    `docs/dev/DEPLOY.md`); **the loop stops here**, before the pilot below.
   - [ ] Pilot map and choices, planning only, no code (a new DEC entry): a table of every call site of the bot
     (module, function, pyTelegramBotAPI call or type → tgforge name: `register_message_handler(commands=…,
     chat_types=…, content_types=…, func=…)` → `bot.on_message(…)(handler)` in the same order,
