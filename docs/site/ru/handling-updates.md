@@ -52,8 +52,8 @@ def ban(message: Message) -> None:
 - `admin_only=` — `True`: только создатель чата и администраторы, через вызов `getChatMember` на каждую проверку (без
   кеша); сообщение, отправленное от имени самого чата, считается их сообщением, личный чат никогда не проходит, а ошибка
   `getChatMember` пробрасывается дальше; `False` — то же, что не задавать его.
-- `func=` — Объект, который можно вызвать: принимает то, что получает обработчик (никогда не `context`); обработчик
-  выполняется, только если он возвращает истинное значение.
+- `func=` — Вызываемый объект, принимающий то, что получает обработчик (никогда не `context`); обработчик выполняется,
+  только если он возвращает истинное значение.
 - `throttle=` — Секунды (положительное число): обработчик выполняется не чаще одного раза за столько секунд для каждого
   пользователя в каждом чате.
 - `data=` — Данные кнопки (callback data), точное совпадение; запрос без данных (игра) никогда не проходит.
@@ -195,7 +195,7 @@ def on_error(error: Exception, update: Update | None) -> None:
 | `UserIsAdministrator` | `BadRequest` (400) | “user is an administrator of the chat” | Администраторов нельзя ограничить или заблокировать: сначала лишите пользователя прав администратора (бот может лишить прав только тех администраторов, которых назначил сам). |
 | `MethodForSupergroupsOnly` | `BadRequest` (400) | “method is available only in supergroups” | Этот метод работает только в супергруппах, а не в обычных группах: преобразуйте группу в супергруппу и используйте её новый id чата. |
 | `ButtonUrlInvalid` | `BadRequest` (400) | “inline keyboard button url” или “button_url_invalid” | url inline-кнопки — недействительная ссылка: используйте абсолютный URL http://, https:// или tg:// без пробелов. |
-| `MessageIdInvalid` | `BadRequest` (400) | “message_id_invalid” | message_id — не сообщение этого чата: берите id сообщений из обновлений того же чата. |
+| `MessageIdInvalid` | `BadRequest` (400) | “message_id_invalid” | message_id не указывает на сообщение этого чата: берите id сообщений из обновлений того же чата. |
 | `MessageCantBeForwarded` | `BadRequest` (400) | “can't be forwarded” | forward_message не может переслать сообщение: у него защищённое содержимое (has_protected_content чата или сообщения; если это касается всего чата, об этом сказано в тексте), это служебное сообщение или самоуничтожающееся медиа, или содержимое, которое бот не может отправлять в chat_id (фото, опросы, ... без соответствующего права там). forward_messages и copy_messages отвечают "Messages can't be forwarded", когда ни одно из сообщений нельзя отправить. Бот всё же может скопировать защищённое содержимое через copy_message (MessageCantBeCopied перечисляет, что скопировать нельзя); иначе отправьте содержимое заново подходящим методом send_\*, если такой есть, или дайте боту это право в chat_id. |
 | `NoTextToEdit` | `BadRequest` (400) | “there is no text in the message to edit” | У сообщения нет текста (фото, документ, ...): редактируйте его подпись через edit_message_caption или медиа через edit_message_media. |
 | `CaptionIsTooLong` | `BadRequest` (400) | “message caption is too long” | Подпись ограничена 1024 символами после разбора entities: сократите её или отправьте остаток отдельным текстовым сообщением. |
@@ -203,9 +203,9 @@ def on_error(error: Exception, update: Update | None) -> None:
 | `FailedToGetUrlContent` | `BadRequest` (400) | “failed to get http url content” | Telegram не смог скачать URL, переданный как файл: сделайте его публично доступным по HTTP(S) или загрузите сам файл через InputFile. |
 | `BotBlocked` | `Forbidden` (403) | “bot was blocked by the user” | Пользователь заблокировал бота: перестаньте ему писать (отметьте его неактивным), пока он не разблокирует бота, о чём сообщит обновление my_chat_member. |
 | `BotKicked` | `Forbidden` (403) | “bot was kicked from” | Бота удалили из этого чата: перестаньте туда писать, пока его не добавят снова, о чём сообщит обновление my_chat_member. |
-| `BotNotMember` | `Forbidden` (403) | “bot is not a member of” | Сначала добавьте бота в чат (администратором, чтобы публиковать в канале), затем повторите. |
+| `BotNotMember` | `Forbidden` (403) | “bot is not a member of” | Сначала добавьте бота в чат (администратором, чтобы публиковать в канале), затем повторите попытку. |
 | `CantInitiateConversation` | `Forbidden` (403) | “bot can't initiate conversation with a user” | Боты не могут писать первыми: пользователь должен открыть бота и нажать Start (отправить /start), прежде чем бот сможет ему написать. |
-| `UserDeactivated` | `Forbidden` (403) | “user is deactivated” | Аккаунт пользователя удалён: уберите его из своих получателей. |
+| `UserDeactivated` | `Forbidden` (403) | “user is deactivated” | Аккаунт пользователя удалён: уберите его из списка получателей. |
 | `CantSendToBots` | `Forbidden` (403) | “bot can't send messages to” | Боты не могут писать другим ботам: пропускайте id чатов ботов (User.is_bot) при отправке. |
 | `TerminatedByOtherGetUpdates` | `Conflict` (409) | “terminated by other getupdates request” | Другой процесс выполняет polling с тем же токеном: запускайте ровно один экземпляр бота или отзовите токен в @BotFather, если не знаете, где работает другой. |
 | `WebhookActive` | `Conflict` (409) | “can't use getupdates method while webhook is active” | Для этого бота задан вебхук: вызовите delete_webhook перед long polling или продолжайте получать обновления через вебхук. |

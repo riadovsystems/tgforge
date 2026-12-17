@@ -113,7 +113,7 @@ filters:
   func:
     # en: A callable taking the handler's payload (never ``context``); the handler runs only if it returns a true value.
     sha256: abfb4389a913
-    text: "Объект, который можно вызвать: принимает то, что получает обработчик (никогда не ``context``); обработчик выполняется, только если он возвращает истинное значение."
+    text: "Вызываемый объект, принимающий то, что получает обработчик (никогда не ``context``); обработчик выполняется, только если он возвращает истинное значение."
   throttle:
     # en: Seconds (a positive number): the handler runs at most once per that many seconds for each user in each chat.
     sha256: 064f2b30afe1
@@ -226,7 +226,7 @@ errors:
   MessageIdInvalid:
     # en: The message_id is not a message of this chat: take message ids from updates of that same chat.
     sha256: 9e9cb79384d9
-    text: "message_id — не сообщение этого чата: берите id сообщений из обновлений того же чата."
+    text: "message_id не указывает на сообщение этого чата: берите id сообщений из обновлений того же чата."
   MessageCantBeForwarded:
     # en: forward_message can't forward the message: it has protected content (has_protected_content of the chat or the message; the chat-wide case says so in the text), is a service message or self-destructing media, or is content the bot may not send to chat_id (photos, polls, ... without that right there). forward_messages and copy_messages answer "Messages can't be forwarded" when none of the messages can be sent. A bot may still copy protected content with copy_message (MessageCantBeCopied lists what can't be copied); otherwise send the content anew with the matching send_* method where one exists, or give the bot that right in chat_id.
     sha256: e661d6fd470c
@@ -258,7 +258,7 @@ errors:
   BotNotMember:
     # en: Add the bot to the chat first (as an administrator to post in a channel), then retry.
     sha256: 561edbb437c5
-    text: "Сначала добавьте бота в чат (администратором, чтобы публиковать в канале), затем повторите."
+    text: "Сначала добавьте бота в чат (администратором, чтобы публиковать в канале), затем повторите попытку."
   CantInitiateConversation:
     # en: Bots cannot write first: the user must open the bot and press Start (send /start) before the bot can message them.
     sha256: 744cc6638078
@@ -266,7 +266,7 @@ errors:
   UserDeactivated:
     # en: The user's account was deleted: remove them from your recipients.
     sha256: 0e81154dea7d
-    text: "Аккаунт пользователя удалён: уберите его из своих получателей."
+    text: "Аккаунт пользователя удалён: уберите его из списка получателей."
   CantSendToBots:
     # en: Bots cannot message other bots: skip chat ids of bots (User.is_bot) when sending.
     sha256: e4c32baf3cab
