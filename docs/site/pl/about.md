@@ -16,9 +16,9 @@ E-mail: [support@riadov.systems](mailto:support@riadov.systems)
 
 ## Prywatność { #privacy }
 
-Żadnych plików cookie, żadnej analityki, żadnych żądań do stron trzecich; serwer przechowuje standardowe logi dostępu
-przez 30 dni. [Polityka prywatności](privacy.md) wyjaśnia, co jest przetwarzane, w jakim
-celu, jak długo i jakie masz prawa.
+Żadnych plików cookie, żadnej analityki, żadnych żądań do stron trzecich z nowoczesnej przeglądarki; serwer
+przechowuje standardowe logi dostępu przez 30 dni. [Polityka prywatności](privacy.md)
+wyjaśnia, co jest przetwarzane, w jakim celu, jak długo i jakie masz prawa.
 
 W każdej sprawie dotyczącej tej strony lub Twoich danych napisz na
 [support@riadov.systems](mailto:support@riadov.systems).

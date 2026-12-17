@@ -6803,6 +6803,17 @@ texts are information, not legal advice from an agent: the maintainer reviews th
 "privacy"); a cookie banner (no cookies, nothing to consent to); an external policy on riadov.systems (DEC-155: a
 visitor should not need another site).
 
+**Amended (maintainer review, 2026-12-17): the one third-party request.** The theme's bundle has built-in loads from
+unpkg.com and cdn.jsdelivr.net; all but one serve features the site does not use (mermaid, ace, pyodide, lightbox, the
+`repo_url` counter). The exception: in a browser without `ResizeObserver` (before about 2020) the bundle loads
+`https://unpkg.com/resize-observer-polyfill` before it observes any element. The pages (`privacy.md`, the summary of
+`about.md`) say "no third-party requests from a modern browser" and name that one script. Rejected: an override
+defining a no-op `ResizeObserver` (the theme sizes the header, sidebars and tabs with it, so old browsers would lose
+that layout, worse than one request) and a self-hosted polyfill (the URL is in the theme's bundle, not configurable).
+The translated `about.md` keep the English URL `https://tgforge.riadov.app/privacy/` in their source: `codegen/site.py`
+rewrites a site URL into a relative link within the page's language (`privacy.md`), so `/uk/about/` already links to
+`/uk/privacy/`, and a `/uk/…` URL is refused as no page of the site.
+
 ## DEC-165. A result that cannot be decoded raises `UndecodableResult`: done on Telegram's side, the answer unreadable — `active`
 
 Stage 11 item "Audit: a result that cannot be decoded". Before it, an `ok` answer whose `result` did not decode into

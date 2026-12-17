@@ -5,7 +5,9 @@
 # The only hand-written site files, with them and the theme override docs/overrides/ (switcher, two-coloured logo): every
 # page under docs/site/ is written by `python -m codegen`, the translated ones from docs/i18n/ (DEC-142).
 # Nothing here may make a visitor's browser contact a third party (DEC-139): no fonts, analytics or `repo_url` (whose
-# widget asks api.github.com for stars and forks); the repository is a plain footer link.
+# widget asks api.github.com for stars and forks); the repository is a plain footer link. The theme's bundle still loads
+# a ResizeObserver polyfill from unpkg.com in a browser without ResizeObserver (before about 2020); privacy.md says so
+# (DEC-164).
 site_name: tgforge
 site_url: https://tgforge.riadov.app/
 site_description: "Telegram Bot API for Python: the whole API, typed, updated the day Telegram ships a new version."

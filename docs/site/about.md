@@ -16,9 +16,9 @@ Email: [support@riadov.systems](mailto:support@riadov.systems)
 
 ## Privacy
 
-No cookies, no analytics, no requests to third parties; the server keeps standard access logs for 30 days. The
-[privacy policy](privacy.md) says what is processed, why, for how long and what your rights
-are.
+No cookies, no analytics, no requests to third parties from a modern browser; the server keeps standard
+access logs for 30 days. The [privacy policy](privacy.md) says what is processed, why, for how
+long and what your rights are.
 
 For any question about this site or your data, write to
 [support@riadov.systems](mailto:support@riadov.systems).
