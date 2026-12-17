@@ -6814,6 +6814,15 @@ The translated `about.md` keep the English URL `https://tgforge.riadov.app/priva
 rewrites a site URL into a relative link within the page's language (`privacy.md`), so `/uk/about/` already links to
 `/uk/privacy/`, and a `/uk/…` URL is refused as no page of the site.
 
+**Amended (2026-12-17, later): the polyfill is blocked by the site's CSP.** The bundle loads the polyfill by appending a
+`<script src="https://unpkg.com/resize-observer-polyfill">` element to `<head>`. The site's nginx vhost on the VPS
+(kept in the maintainer's stack repo, not here) sends `Content-Security-Policy` with `script-src 'self'
+'unsafe-inline'` on every response, so the browser refuses that script before any request: no request reaches
+unpkg.com (checked live with `curl -I`). `privacy.md` now says so (the theme's script would add the polyfill, the CSP
+blocks it); `about.md` keeps "no requests to third parties from a modern browser", still true. The maintainer kept the
+CSP as it is rather than allowing unpkg.com. The claim rests on that vhost: if its CSP ever allows another script source
+(or is removed), `privacy.md` and its translations must change in the same deploy (DEC-155).
+
 ## DEC-165. A result that cannot be decoded raises `UndecodableResult`: done on Telegram's side, the answer unreadable — `active`
 
 Stage 11 item "Audit: a result that cannot be decoded". Before it, an `ok` answer whose `result` did not decode into

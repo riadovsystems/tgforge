@@ -1,4 +1,4 @@
-<!-- source: privacy.md sha256:9a676ae404f3e6f12f753b5fce8f3a84fd0915cb45147fb32517c5e5c7a19707 -->
+<!-- source: privacy.md sha256:b9325ff62ad5ef8a939b04fe0a9e38c45817b6f5d48f779de42726da0165b880 -->
 
 # Polityka prywatności { #privacy-policy }
 
@@ -30,10 +30,11 @@ Gdy Twoja przeglądarka pobiera stronę lub plik tej witryny, serwer WWW (nginx)
 Poza tymi wierszami logu i zapisami bezpieczeństwa tworzonymi na ich podstawie (patrz niżej) nic nie jest zbierane.
 Strona nie ma kont, formularzy, komentarzy ani reklam. Plików cookie nie ustawia ani strona, ani Cloudflare, a strona
 nie używa analityki ani śledzenia. Czcionki, skrypty, style i obrazy pochodzą wyłącznie z tej strony, więc nowoczesna
-przeglądarka nie wysyła żądań do stron trzecich. Jedynym wyjątkiem jest przeglądarka bez `ResizeObserver` (wydana mniej
-więcej przed 2020 r.): skrypt motywu wczytuje wtedy jeden skrypt polyfill z unpkg.com; ten serwis otrzymuje to
-żądanie wraz z Twoim adresem IP. Link do GitHuba w stopce i linki na tej stronie to zwykłe linki, przeglądarka otwiera
-je dopiero po kliknięciu.
+przeglądarka nie wysyła żądań do stron trzecich. W przeglądarce bez `ResizeObserver` (wydanej mniej więcej przed 2020
+r.) skrypt motywu dodałby do strony skrypt polyfill z unpkg.com, ale polityka bezpieczeństwa treści (Content Security
+Policy) strony zezwala tylko na skrypty z tej strony, więc przeglądarka go blokuje i nie wysyła żadnego żądania do
+unpkg.com. Link do GitHuba w stopce i linki na tej stronie to zwykłe linki, przeglądarka otwiera je dopiero po
+kliknięciu.
 
 Przeglądarka może otrzymać strony tylko wtedy, gdy wyśle żądanie ze swoim adresem IP; poza tym nie podajesz żadnych
 danych.
