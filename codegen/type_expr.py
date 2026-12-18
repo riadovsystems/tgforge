@@ -7,7 +7,7 @@ phrases ("On success, a Message is returned") are not handled here. Unknown form
 from __future__ import annotations
 
 import re
-from typing import get_args
+from typing import cast, get_args
 
 from codegen.spec import ArrayOf, OneOf, Primitive, PrimitiveName, TypeName, TypeRef
 
@@ -37,7 +37,7 @@ def _tokenize(text: str) -> list[str]:
 
 def _atom(word: str, text: str) -> TypeRef:
     if word in _PRIMITIVES:
-        return Primitive(name=word)  # type: ignore[arg-type]
+        return Primitive(name=cast(PrimitiveName, word))
     if _NAME.fullmatch(word):
         return TypeName(name=word)
     raise TypeParseError(f"unknown type {word!r} in type expression {text!r}")

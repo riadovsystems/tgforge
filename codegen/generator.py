@@ -2728,8 +2728,8 @@ def _render_shortcut(
         raise GenerationError(f"shortcut {plan.name}: generated line too long")
     doc = _shortcut_doc(plan, obj, texts, unfilled, fallback_texts, split)
     if written is None:
-        arguments = _example_arguments(plan.name, unfilled, context, (obj,), positional=len(positional))
-        example = example_call(plan.name, arguments, sync=sync)
+        example_arguments = _example_arguments(plan.name, unfilled, context, (obj,), positional=len(positional))
+        example = example_call(plan.name, example_arguments, sync=sync)
         if drafts is not None:
             drafts[plan.name] = example
     else:
@@ -4285,8 +4285,12 @@ VERSION_NAME = "BOT_API_VERSION"
 def module_exports(source: bytes | str) -> list[str]:
     """The ``__all__`` list of a rendered module (every generated module assigns it once, as a list literal)."""
     for node in ast.parse(source).body:
-        if isinstance(node, ast.Assign) and [getattr(t, "id", None) for t in node.targets] == ["__all__"]:
-            return [ast.literal_eval(item) for item in node.value.elts]  # type: ignore[attr-defined]
+        if (
+            isinstance(node, ast.Assign)
+            and [getattr(t, "id", None) for t in node.targets] == ["__all__"]
+            and isinstance(node.value, ast.List)
+        ):
+            return [ast.literal_eval(item) for item in node.value.elts]
     raise GenerationError("generated module has no __all__")
 
 

@@ -365,7 +365,7 @@ def parse_types(all_sections: list[Section]) -> tuple[TypeDef, ...]:
     types = tuple(
         msgspec.structs.replace(t, discriminator=_discriminator(t, by_name)) if t.members else t for t in types
     )
-    tags: dict[str, tuple[str, str]] = {}
+    tags: dict[str, tuple[str, str | None]] = {}
     for union in types:
         for member in union.members if union.discriminator is not None else ():
             seen = tags.setdefault(member, (union.name, union.discriminator))

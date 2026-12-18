@@ -121,8 +121,8 @@ def markdown(
     """
     lines = doc.strip("\n").splitlines()
     if first_sentence:
-        paragraph = " ".join(line.strip() for line in "\n".join(lines).split("\n\n", 1)[0].splitlines())
-        sentence = _first_sentence(_inline(paragraph, link, escape))
+        first = " ".join(line.strip() for line in "\n".join(lines).split("\n\n", 1)[0].splitlines())
+        sentence = _first_sentence(_inline(first, link, escape))
         return sentence[:-1] if sentence.endswith("::") else sentence
     blocks: list[str] = []
     index = 0
