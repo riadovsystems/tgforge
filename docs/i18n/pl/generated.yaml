@@ -198,7 +198,7 @@ errors:
   MessageThreadNotFound:
     # en: message_thread_id names no topic of this chat (deleted, or from another chat): take it from a message in the topic, or leave it out to send to the General topic.
     sha256: 07626f437def
-    text: "message_thread_id nie wskazuje żadnego tematu tego czatu (usuniętego lub z innego czatu): weź go z wiadomości w temacie albo pomiń go, aby wysłać do tematu General."
+    text: "message_thread_id nie wskazuje żadnego tematu tego czatu (usuniętego lub z innego czatu): weź go z wiadomości w temacie albo pomiń go, aby wysłać do tematu „Ogólny”."
   NotEnoughRightsToSend:
     # en: The chat's permissions forbid the bot this kind of message (text, photos, ...): ask an administrator to allow it, or make the bot an administrator.
     sha256: f6c1105f98b4
@@ -210,11 +210,11 @@ errors:
   ChatAdminRequired:
     # en: This call needs the bot to be an administrator of the chat: promote it with the right the method's docs name.
     sha256: 65d2fa7b81f3
-    text: "To wywołanie wymaga, by bot był administratorem czatu: mianuj go administratorem z uprawnieniem, które podaje dokumentacja metody."
+    text: "To wywołanie wymaga, by bot był administratorem czatu: awansuj go na administratora z uprawnieniem, które podaje dokumentacja metody."
   UserIsAdministrator:
     # en: Administrators cannot be restricted or banned: demote the user first (a bot can demote only administrators it promoted).
     sha256: f9187c4b1801
-    text: "Administratorów nie można ograniczać ani banować: najpierw odbierz użytkownikowi uprawnienia administratora (bot może je odebrać tylko administratorom, których sam mianował)."
+    text: "Administratorów nie można ograniczać ani blokować: najpierw odbierz użytkownikowi uprawnienia administratora (bot może je odebrać tylko administratorom, których sam awansował)."
   MethodForSupergroupsOnly:
     # en: This method works in supergroups only, not in basic groups: upgrade the group to a supergroup and use its new chat id.
     sha256: b88976ab5c1d
@@ -262,7 +262,7 @@ errors:
   CantInitiateConversation:
     # en: Bots cannot write first: the user must open the bot and press Start (send /start) before the bot can message them.
     sha256: 744cc6638078
-    text: "Boty nie mogą pisać pierwsze: użytkownik musi otworzyć bota i nacisnąć Start (wysłać /start), zanim bot będzie mógł wysyłać mu wiadomości."
+    text: "Boty nie mogą pisać pierwsze: użytkownik musi otworzyć bota i nacisnąć „Rozpocznij” (wysłać /start), zanim bot będzie mógł wysyłać mu wiadomości."
   UserDeactivated:
     # en: The user's account was deleted: remove them from your recipients.
     sha256: 0e81154dea7d

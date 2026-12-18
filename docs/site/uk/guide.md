@@ -243,7 +243,7 @@ def register_errors(bot: Bot) -> None:
 | `ButtonDataInvalid` | `BadRequest` (400) | “button_data_invalid” | callback_data має займати 1-64 байти в UTF-8: скоротіть його або зберігайте дані деінде, а в кнопку кладіть лише ключ. |
 | `NotEnoughRights` | `BadRequest` (400) | “not enough rights” | Бот не має права, потрібного для цього виклику: зробіть його адміністратором із цим правом або розширте дозволи учасників чату. |
 | `PeerIdInvalid` | `BadRequest` (400) | “peer_id_invalid” | chat_id не вказує на чат, доступний ботові: беріть його з оновлення, яке отримав бот; користувач має спершу запустити бота, а бот має бути учасником групи чи каналу. |
-| `MessageThreadNotFound` | `BadRequest` (400) | “message thread not found” | message_thread_id не вказує на жодну тему цього чату (видалену або з іншого чату): візьміть його з повідомлення в темі або не задавайте, щоб надіслати в тему General. |
+| `MessageThreadNotFound` | `BadRequest` (400) | “message thread not found” | message_thread_id не вказує на жодну гілку цього чату (видалену або з іншого чату): візьміть його з повідомлення в гілці або не задавайте, щоб надіслати в загальну гілку. |
 | `NotEnoughRightsToSend` | `BadRequest` (400) | “not enough rights to send” | Дозволи чату забороняють ботові такі повідомлення (текст, фото, ...): попросіть адміністратора їх дозволити або зробіть бота адміністратором. |
 | `NoWriteAccess` | `BadRequest` (400) | “have no write access to the chat” | Бот не може писати в цьому чаті (його обмежено, або дописувати можуть лише адміністратори): зробіть його адміністратором або зніміть обмеження. |
 | `ChatAdminRequired` | `BadRequest` (400) | “chat_admin_required” | Для цього виклику бот має бути адміністратором чату: призначте його адміністратором із правом, яке вказано в документації методу. |
@@ -259,7 +259,7 @@ def register_errors(bot: Bot) -> None:
 | `BotBlocked` | `Forbidden` (403) | “bot was blocked by the user” | Користувач заблокував бота: припиніть йому писати (позначте його неактивним), доки він не розблокує бота, про що повідомить оновлення my_chat_member. |
 | `BotKicked` | `Forbidden` (403) | “bot was kicked from” | Бота видалено з цього чату: припиніть туди писати, доки його не додадуть знову, про що повідомить оновлення my_chat_member. |
 | `BotNotMember` | `Forbidden` (403) | “bot is not a member of” | Спершу додайте бота до чату (адміністратором, щоб дописувати в канал), потім повторіть. |
-| `CantInitiateConversation` | `Forbidden` (403) | “bot can't initiate conversation with a user” | Боти не можуть писати першими: користувач має відкрити бота й натиснути Start (надіслати /start), перш ніж бот зможе йому написати. |
+| `CantInitiateConversation` | `Forbidden` (403) | “bot can't initiate conversation with a user” | Боти не можуть писати першими: користувач має відкрити бота й натиснути «Розпочати» (надіслати /start), перш ніж бот зможе йому написати. |
 | `UserDeactivated` | `Forbidden` (403) | “user is deactivated” | Акаунт користувача видалено: приберіть його зі своїх одержувачів. |
 | `CantSendToBots` | `Forbidden` (403) | “bot can't send messages to” | Боти не можуть писати іншим ботам: пропускайте id чатів ботів (User.is_bot) під час надсилання. |
 | `TerminatedByOtherGetUpdates` | `Conflict` (409) | “terminated by other getupdates request” | Інший процес виконує polling з тим самим токеном: запускайте рівно один екземпляр бота або відкличте токен у @BotFather, якщо не знаєте, де працює інший. |
@@ -280,8 +280,8 @@ Bot API, новіше за цей реліз): ніколи не повторю�
 
 | Скорочення | Викликає | Приймає | Що робить |
 |---|---|---|---|
-| `reply_to` | `send_message` | `Message` | Надіслати текстове повідомлення в чат (і тему) повідомлення як відповідь на нього. |
-| `answer_to` | `send_message` | `Message` | Надіслати текстове повідомлення в чат (і тему) повідомлення, не відповідаючи на нього. |
+| `reply_to` | `send_message` | `Message` | Надіслати текстове повідомлення в чат (і гілку) повідомлення як відповідь на нього. |
+| `answer_to` | `send_message` | `Message` | Надіслати текстове повідомлення в чат (і гілку) повідомлення, не відповідаючи на нього. |
 | `edit_text` | `edit_message_text` | `Message` або `InaccessibleMessage` | Відредагувати текст повідомлення. |
 | `edit_caption` | `edit_message_caption` | `Message` або `InaccessibleMessage` | Відредагувати підпис повідомлення. |
 | `edit_media` | `edit_message_media` | `Message` або `InaccessibleMessage` | Замінити медіа повідомлення (або перетворити текстове повідомлення на медіаповідомлення). |

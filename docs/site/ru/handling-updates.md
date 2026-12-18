@@ -188,7 +188,7 @@ def on_error(error: Exception, update: Update | None) -> None:
 | `ButtonDataInvalid` | `BadRequest` (400) | “button_data_invalid” | callback_data должен занимать 1-64 байта в UTF-8: сократите его или храните данные в другом месте, а в кнопку кладите только ключ. |
 | `NotEnoughRights` | `BadRequest` (400) | “not enough rights” | У бота нет права, нужного для этого вызова: сделайте его администратором с этим правом или расширьте разрешения участников чата. |
 | `PeerIdInvalid` | `BadRequest` (400) | “peer_id_invalid” | chat_id не указывает на чат, доступный боту: берите его из обновления, которое получил бот; пользователь должен сначала запустить бота, а бот должен быть участником группы или канала. |
-| `MessageThreadNotFound` | `BadRequest` (400) | “message thread not found” | message_thread_id не указывает ни на одну тему этого чата (удалённую или из другого чата): возьмите его из сообщения в теме или не задавайте, чтобы отправить в тему General. |
+| `MessageThreadNotFound` | `BadRequest` (400) | “message thread not found” | message_thread_id не указывает ни на одну тему этого чата (удалённую или из другого чата): возьмите его из сообщения в теме или не задавайте, чтобы отправить в тему для общих вопросов. |
 | `NotEnoughRightsToSend` | `BadRequest` (400) | “not enough rights to send” | Разрешения чата запрещают боту такие сообщения (текст, фото, ...): попросите администратора разрешить их или сделайте бота администратором. |
 | `NoWriteAccess` | `BadRequest` (400) | “have no write access to the chat” | Бот не может писать в этом чате (он ограничен, или публиковать могут только администраторы): сделайте его администратором или снимите ограничение. |
 | `ChatAdminRequired` | `BadRequest` (400) | “chat_admin_required” | Для этого вызова бот должен быть администратором чата: назначьте его администратором с правом, которое указано в документации метода. |
@@ -204,7 +204,7 @@ def on_error(error: Exception, update: Update | None) -> None:
 | `BotBlocked` | `Forbidden` (403) | “bot was blocked by the user” | Пользователь заблокировал бота: перестаньте ему писать (отметьте его неактивным), пока он не разблокирует бота, о чём сообщит обновление my_chat_member. |
 | `BotKicked` | `Forbidden` (403) | “bot was kicked from” | Бота удалили из этого чата: перестаньте туда писать, пока его не добавят снова, о чём сообщит обновление my_chat_member. |
 | `BotNotMember` | `Forbidden` (403) | “bot is not a member of” | Сначала добавьте бота в чат (администратором, чтобы публиковать в канале), затем повторите попытку. |
-| `CantInitiateConversation` | `Forbidden` (403) | “bot can't initiate conversation with a user” | Боты не могут писать первыми: пользователь должен открыть бота и нажать Start (отправить /start), прежде чем бот сможет ему написать. |
+| `CantInitiateConversation` | `Forbidden` (403) | “bot can't initiate conversation with a user” | Боты не могут писать первыми: пользователь должен открыть бота и нажать «Старт» (отправить /start), прежде чем бот сможет ему написать. |
 | `UserDeactivated` | `Forbidden` (403) | “user is deactivated” | Аккаунт пользователя удалён: уберите его из списка получателей. |
 | `CantSendToBots` | `Forbidden` (403) | “bot can't send messages to” | Боты не могут писать другим ботам: пропускайте id чатов ботов (User.is_bot) при отправке. |
 | `TerminatedByOtherGetUpdates` | `Conflict` (409) | “terminated by other getupdates request” | Другой процесс выполняет polling с тем же токеном: запускайте ровно один экземпляр бота или отзовите токен в @BotFather, если не знаете, где работает другой. |

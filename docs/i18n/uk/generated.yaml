@@ -198,7 +198,7 @@ errors:
   MessageThreadNotFound:
     # en: message_thread_id names no topic of this chat (deleted, or from another chat): take it from a message in the topic, or leave it out to send to the General topic.
     sha256: 07626f437def
-    text: "message_thread_id не вказує на жодну тему цього чату (видалену або з іншого чату): візьміть його з повідомлення в темі або не задавайте, щоб надіслати в тему General."
+    text: "message_thread_id не вказує на жодну гілку цього чату (видалену або з іншого чату): візьміть його з повідомлення в гілці або не задавайте, щоб надіслати в загальну гілку."
   NotEnoughRightsToSend:
     # en: The chat's permissions forbid the bot this kind of message (text, photos, ...): ask an administrator to allow it, or make the bot an administrator.
     sha256: f6c1105f98b4
@@ -262,7 +262,7 @@ errors:
   CantInitiateConversation:
     # en: Bots cannot write first: the user must open the bot and press Start (send /start) before the bot can message them.
     sha256: 744cc6638078
-    text: "Боти не можуть писати першими: користувач має відкрити бота й натиснути Start (надіслати /start), перш ніж бот зможе йому написати."
+    text: "Боти не можуть писати першими: користувач має відкрити бота й натиснути «Розпочати» (надіслати /start), перш ніж бот зможе йому написати."
   UserDeactivated:
     # en: The user's account was deleted: remove them from your recipients.
     sha256: 0e81154dea7d
@@ -283,11 +283,11 @@ shortcuts:
   reply_to:
     # en: Send a text message into the chat (and topic) of a message, as a reply to it.
     sha256: 092bb37b54a4
-    text: "Надіслати текстове повідомлення в чат (і тему) повідомлення як відповідь на нього."
+    text: "Надіслати текстове повідомлення в чат (і гілку) повідомлення як відповідь на нього."
   answer_to:
     # en: Send a text message into the chat (and topic) of a message, without replying to it.
     sha256: 1b2b695d43fc
-    text: "Надіслати текстове повідомлення в чат (і тему) повідомлення, не відповідаючи на нього."
+    text: "Надіслати текстове повідомлення в чат (і гілку) повідомлення, не відповідаючи на нього."
   edit_text:
     # en: Edit the text of a message.
     sha256: 1f3f5e3e0f1f
